@@ -325,6 +325,7 @@ One table for reviewers - everything needed to verify this project:
 | GeoJSON hash | `POST /api/stellar/geojson-hash` â†’ `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
+| Latest local verification | 2026-11-28: contract `10/10`, backend `58/58`, frontend production build passed. |
 | Demo video | Script + shot list [`docs/demo-script.md`](docs/demo-script.md) (recording = 1 remaining manual step) | 
 
 ## Current Testnet Contract
@@ -503,15 +504,15 @@ stellar contract build --manifest-path contracts/soroban/Cargo.toml
 
 ## Performance and Benchmarking
 
-Measured **2026-08-31** on local dev machine (Windows 11, Node `24.15.0` / npm `11.12.1`, Python `3.14.3`, Rust `1.98.0`, cargo `1.98.0`) and against the deployed Vercel backend. No mocked timings â€” all numbers are from real runs on this commit.
+Benchmarks were measured on **2026-08-31** on a local dev machine (Windows 11, Node `24.15.0` / npm `11.12.1`, Python `3.14.3`, Rust `1.98.0`, cargo `1.98.0`) and against the deployed Vercel backend. Test and build rows were refreshed on **2026-11-28**. No mocked timings — all numbers are from real runs.
 
 **A. Local build & unit tests (deterministic, offline)**
 
 | Target | Command | Result (this machine) |
 | --- | --- | --- |
-| Frontend build | `npx vite build` (3 runs) | `5.86s` / `6.00s` / `6.55s` â€” avg `~6.14s` |
-| Backend tests | `python -m pytest tests -q` (23 tests, SQLite in-memory) | cold `9.95s` (first import), warm `3.62s` / `4.09s` â€” avg warm `~3.9s`, `23 passed` |
-| Contract tests | `cargo test --manifest-path contracts/soroban/Cargo.toml` | compile `~16.1s` + exec `0.02s`, `6 passed` (total `~17.4s` first build, `~0.5s` incremental) |
+| Frontend build | `npm run build` (tsc + vite) | passed, 1,070 modules, `4.86s` (2026-11-28) |
+| Backend tests | `python -m pytest tests -q` (58 tests, SQLite in-memory) | `58 passed` in `~14.9s` (2026-11-28) |
+| Contract tests | `cargo test --manifest-path contracts/soroban/Cargo.toml` | `10 passed`; compile `~6–8s` + exec `0.03s` (2026-11-28) |
 | Canonical hash | `attestation_hash` on representative report (597-byte JSON) | `~94k` hashes/s, `10.6 Âµs`/hash; `canonical_json` alone `~120k` ops/s, `8.3 Âµs`/op |
 
 Hash example: `9bdd0a8739d3d543561045e07559695856dfe5f0dcab371c212d6ffabfc167ea` (597-byte canonical JSON). See `backend/app/services/report_hash.py:41-82` for the `initai-canonical-v1` implementation.
