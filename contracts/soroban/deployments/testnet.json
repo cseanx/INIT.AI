@@ -1,0 +1,22 @@
+{
+  "network": "testnet",
+  "contract_id": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
+  "deployed_at": "2026-12-04T11:27:02Z",
+  "deployer": "GBBU32EB3VNOIGDS6GUJ6JWWONQ6NP73BRG6IVE5D4BV3LCTYEJJFAHY",
+  "deploy_tx": "cd9cae569a9a2172df51b272e395686878ec082ab7feb52fa4d6228d2b0a8e15",
+  "wasm_upload_tx": "6a982b8a200f81bbe6f716208f621265612c1dd7a1f1978304ec2c6347632884",
+  "wasm": {
+    "path": "contracts/soroban/artifacts/initai_spatial_attestation.wasm",
+    "size": 28853,
+    "sha256": "83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5"
+  },
+  "source": "contracts/soroban/src/lib.rs",
+  "toolchain": "1.98.0",
+  "build_command": "cargo build --target wasm32v1-none --release",
+  "entrypoints": [
+    "attest",
+    "verify",
+    "total_attestations"
+  ],
+  "supersedes": "CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4"
+}
