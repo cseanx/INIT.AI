@@ -120,6 +120,11 @@ cargo build --target wasm32v1-none --release
 stellar contract build
 ```
 
+The committed artifact under [`artifacts/`](artifacts/) is the exact deployed
+bytecode. Rust embeds the workspace path in a plain-cargo build, so rebuilding
+from a different directory can change the hash by a few bytes; use
+`artifacts/SHA256SUMS` for the on-chain hash check.
+
 ## Test
 
 Unit tests run against the in-process Soroban environment:
