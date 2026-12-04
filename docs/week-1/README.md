@@ -18,7 +18,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | GitHub PR / weekly branch with commits | This branch; commit list below; PR link above |
 | Screenshots | `docs/week-1/assets/` and embedded in the Week 1 DOCX |
 | Documentation / demo evidence | `docs/INIT-AI-SOW-Proof-of-Work-Week-1.docx`, repository README, contract README |
-| X weekly ship post | Section 5.2 of the Week 1 DOCX; ready-to-publish copy and intent link |
+| X weekly ship post | Published 4 December 2026 — [post](https://x.com/initaiproject/status/2128783372432601511); Section 5.2 of the Week 1 DOCX |
 | Other proof of progress | Stellar Expert contract page, deploy transaction, WASM hash, 10/10 contract test run |
 
 ## Week 1 commits on `main`
@@ -45,3 +45,6 @@ https://stellar.expert/explorer/testnet/contract/CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6
 
 Deploy transaction:
 https://stellar.expert/explorer/testnet/tx/b1e1f808ba59e09affe25fe0bb07e9317736c0cdc16d80700b74bfc57ba22e0f
+
+X ship post:
+https://x.com/initaiproject/status/2128783372432601511
