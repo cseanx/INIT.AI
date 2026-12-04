@@ -58,7 +58,7 @@ Stellar Testnet                   https://soroban-testnet.stellar.org
         │
         ▼
 "Verified on Stellar"             tx hash + contract id shown in the UI;
-                                  verify(hash) readable by anyone forever
+                                  verify(hash) readable while the persistent entry is live (verify extends its TTL)
 ```
 
 ---
@@ -80,7 +80,7 @@ impl SpatialAttestationRegistry {
     /// (wallet signature). Panics if the exact hash was already attested —
     /// one proof per form keeps the registry unambiguous.
     /// When `prev_hash` is Some, validates that it exists and belongs to the
-    /// same report_id, enforcing an on-chain linear revision chain.
+    /// same report_id, validating an on-chain revision link.
     pub fn attest(env, submitter: Address, hash: BytesN<32>, report_id: String, prev_hash: Option<BytesN<32>>) -> Attestation;
 
     /// Returns Some(Attestation) if this exact payload was attested, else None.
@@ -104,17 +104,20 @@ Design notes:
 
 ## Build
 
-Requires Rust stable ≥ 1.85 and the `wasm32v1-none` target:
+Requires Rust 1.98.0 (pinned in `rust-toolchain.toml`) and the `wasm32v1-none`
+target:
 
 ```bash
 rustup target add wasm32v1-none
 
-# Option A — Stellar CLI (preferred; sets the right flags automatically):
-stellar contract build
-#   → target/wasm32v1-none/release/initai_spatial_attestation.wasm
-
-# Option B — plain cargo:
+# Byte-for-byte reproduction of the deployed artifact:
 cargo build --target wasm32v1-none --release
+#   → target/wasm32v1-none/release/initai_spatial_attestation.wasm
+#   → 28,853 bytes, SHA-256 83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5
+
+# Optional: stellar contract build applies an additional optimizer and emits a
+# smaller WASM. Use plain cargo when checking the deployed bytecode hash.
+stellar contract build
 ```
 
 ## Test
@@ -136,17 +139,32 @@ rejection, cross-wallet revision).
 **Latest local run (2026-12-04): 15 passed, 0 failed.**
 Command: `cargo test --manifest-path contracts/soroban/Cargo.toml`.
 
-## Deployment (Stellar Testnet) — DONE (v2 with `prev_hash`)
+## Verify Week 1
+
+[![Contract verification](https://github.com/cseanx/INIT.AI/actions/workflows/contract-verification.yml/badge.svg)](https://github.com/cseanx/INIT.AI/actions/workflows/contract-verification.yml)
+
+The deployed bytecode, checksum, and deployment record are committed under
+[`artifacts/`](artifacts/) and [`deployments/testnet.json`](deployments/testnet.json).
+Run the reviewer check from the repository root:
+
+```bash
+python contracts/soroban/scripts/verify_week1.py
+```
+
+The script runs the tests, rebuilds with the pinned toolchain, and verifies the
+committed and rebuilt WASM against the deployment manifest (size and SHA-256).
+
+## Deployment (Stellar Testnet) — DONE (v3 with corrected TTL)
 
 | | |
 |---|---|
 | **Network** | Stellar Testnet (`--network testnet`, Soroban RPC `https://soroban-testnet.stellar.org`) |
-| **Contract ID** | `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` |
-| **Deployed** | 2026-08-31 · stellar-cli 28.0.0 · wasm32v1-none release 28,844 bytes (wasm hash `19f8b4bddb717f60aa70116e0c6c0e86e45e3488f0d307dafa277c8534ba210e`) |
-| **Explorer** | https://stellar.expert/explorer/testnet/contract/CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4 |
-| **Deploy tx** | https://stellar.expert/explorer/testnet/tx/b1e1f808ba59e09affe25fe0bb07e9317736c0cdc16d80700b74bfc57ba22e0f |
-| **WASM upload tx** | https://stellar.expert/explorer/testnet/tx/fcda513e2e28a59a1bd266c8bd1ff0a3ad036a62fde46441584b5b01f7bcb530 |
-| **Previous contract** | `CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF` (2026-08-24, superseded) |
+| **Contract ID** | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
+| **Deployed** | 2026-12-04 11:27:02 UTC · stellar-cli 28.0.0 · wasm32v1-none release 28,853 bytes (wasm hash `83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5`) |
+| **Explorer** | https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3 |
+| **Deploy tx** | https://stellar.expert/explorer/testnet/tx/cd9cae569a9a2172df51b272e395686878ec082ab7feb52fa4d6228d2b0a8e15 |
+| **WASM upload tx** | https://stellar.expert/explorer/testnet/tx/6a982b8a200f81bbe6f716208f621265612c1dd7a1f1978304ec2c6347632884 |
+| **Previous contract** | `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` (2026-08-31, superseded) · `CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF` (2026-08-24, superseded) |
 
 ### Deploy command (as executed)
 
@@ -162,13 +180,15 @@ stellar contract deploy \
     --wasm contracts/soroban/target/wasm32v1-none/release/initai_spatial_attestation.wasm \
     --source initai-deployer \
     --network testnet
-# → CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4 (2026-08-31, wasm 19f8b4..., 28,844 bytes)
-# previous → CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF (2026-08-24, wasm 59d63c..., 26,688 bytes)
+# → CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3
+#   (2026-12-04, wasm 83f8ce..., 28,853 bytes)
+# previous → CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4 (2026-08-31)
+#         → CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF (2026-08-24)
 ```
 
 To redeploy an updated WASM, rerun `stellar contract deploy …` — you get a
 NEW contract id (Soroban deploys are immutable); update
-`VITE_STELLAR_CONTRACT_ID` accordingly.
+`VITE_SOROBAN_CONTRACT_ID` accordingly.
 
 ### Mainnet (not deployed — runbook gated)
 
@@ -199,7 +219,7 @@ and `VITE_STELLAR_NETWORK=mainnet` plus the new contract id in the frontend.
 Reads are free and simulate without submitting:
 
 ```bash
-CID=CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4
+CID=CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3
 
 stellar contract invoke --id $CID --source-account $(stellar keys address initai-deployer) --network testnet -- total_attestations
 stellar contract invoke --id $CID --source-account $(stellar keys address initai-deployer) --network testnet \
@@ -224,11 +244,13 @@ stellar contract invoke --id $CID --network testnet \
 # Or omit --prev_hash for first version (maps to Option::None)
 ```
 
-Smoke test performed at deployment time (hash = 0xaa×32,
-`report_id="smoke-test"`): attest tx
-`66a6900a24fa4851a5730352af35e1bf5ca8e963ee2fb6d712e7202fd75318f6` (`prev_hash: null`),
-revision `bbbb...` → tx `48f4128e7973a15104de3560aade97d6994a0ff0e15b3459dd1915cb1d1c6985` (`prev_hash: aaaa...`),
-`verify` returns full records with `prev_hash` chain, `total_attestations` → 2.
+Smoke test performed on the v3 deployment (`report_id="smoke-test"`):
+attest `aa…aa` → tx
+`19c519c08ee3140e465f05619f0b92facf6db05dbbe19764d8dfd3a618ec7d13` (`prev_hash: null`);
+second record `bb…bb` → tx `e2a0aa090774ddc34d7a01e6cad86ad35f3d1703f1e2c86f79707fcf04f1f74a`;
+revision `cc…cc` → tx `a1ce5afbd019829fcc611569bcc50d4c767b66721a4f315fdf8401ce932a0edc`
+(`prev_hash: bb…bb`). `verify` returns the linked records and
+`total_attestations` → 3.
 
 ---
 
@@ -360,7 +382,7 @@ non-technical outcomes rendered inside the report panel:
 
 | Outcome | User sees |
 |---|---|
-| `valid` | ✓ "Confirmed on the Stellar Testnet blockchain — this exact report form is permanently recorded." |
+| `valid` | ✓ "Confirmed on the Stellar Testnet blockchain — this exact report form is recorded on-chain; verification extends its storage TTL." |
 | `none` | "This report version has not been recorded on Stellar yet." |
 | `error` | "We couldn't reach the Stellar network just now." + Try again |
 
