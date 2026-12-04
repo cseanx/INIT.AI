@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # The Testnet deployment this repo ships with. Never valid as a Mainnet
 # contract id — the settings validator refuses to start in that combination,
 # which prevents verifying Mainnet transactions against a Testnet contract.
-TESTNET_DEFAULT_CONTRACT_ID = "CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4"
+TESTNET_DEFAULT_CONTRACT_ID = "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"
 
 _STELLAR_DEFAULTS = {
     "testnet": {
