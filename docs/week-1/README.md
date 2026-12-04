@@ -5,7 +5,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | Item | Value |
 |---|---|
 | Weekly branch | `week-1/contract-foundation` |
-| Pull request | _Added after the PR is opened._ |
+| Pull request | [#4 — docs(week-1): contract foundation and Testnet evidence](https://github.com/cseanx/INIT.AI/pull/4) |
 | Base snapshot | `main` @ `49e8ce28eb8eef33fd5e926b8923d75f1aa912d8` |
 | Contract | `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` |
 | Network | Stellar Testnet |
