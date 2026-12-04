@@ -131,6 +131,9 @@ hashes/submitters, authorization enforcement (fails without a signature),
 explicit single-signature mock, and **revision chain** (`prev_hash` links,
 unknown-prev rejection, report_id mismatch rejection, cross-wallet revision).
 
+**Latest local run (2026-11-28): 10 passed, 0 failed.**
+Command: `cargo test --manifest-path contracts/soroban/Cargo.toml`.
+
 ## Deployment (Stellar Testnet) — DONE (v2 with `prev_hash`)
 
 | | |
