@@ -30,6 +30,24 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | [`0ba3e36`](https://github.com/cseanx/INIT.AI/commit/0ba3e36fb058073d9757f216165d82b11041cdc0) | 2026-08-31 | Revision chain with on-chain `prev_hash`. |
 | [`16f8e23`](https://github.com/cseanx/INIT.AI/commit/16f8e23125a4c4dbdf4f2dfef67dae63e0315d23) | 2026-08-31 | Redeploy of `CDYH…GQ4` with `prev_hash`. |
 
+## Week 1 verification commits (this branch)
+
+| Commit | What it records |
+|---|---|
+| [`8bdb9d9`](https://github.com/cseanx/INIT.AI/commit/8bdb9d9) | Refreshed Stellar Expert contract and deploy captures. |
+| [`2c8adec`](https://github.com/cseanx/INIT.AI/commit/2c8adec) | TTL fix: extend persistent entries on write and verify. |
+| [`d2a8d23`](https://github.com/cseanx/INIT.AI/commit/d2a8d23) | Five hardening tests; suite now 15/15. |
+| [`ea036db`](https://github.com/cseanx/INIT.AI/commit/ea036db) | Exact deployed WASM and SHA-256 checksum committed. |
+| [`ddd03f0`](https://github.com/cseanx/INIT.AI/commit/ddd03f0) | Rust 1.98.0 pinned for the contract build. |
+| [`e40b744`](https://github.com/cseanx/INIT.AI/commit/e40b744) | Machine-readable Testnet deployment manifest. |
+| [`99c1f7a`](https://github.com/cseanx/INIT.AI/commit/99c1f7a) | Reviewer verification script. |
+| [`9577086`](https://github.com/cseanx/INIT.AI/commit/9577086) | Contract CI: tests + deployed-artifact verification. |
+| [`6e49eea`](https://github.com/cseanx/INIT.AI/commit/6e49eea) | v3 deployment record and refreshed captures. |
+| [`397be01`](https://github.com/cseanx/INIT.AI/commit/397be01) | Backend Testnet default pointed at v3. |
+| [`59904f9`](https://github.com/cseanx/INIT.AI/commit/59904f9) | Root and Week 1 active-contract references refreshed. |
+| [`a5d94fa`](https://github.com/cseanx/INIT.AI/commit/a5d94fa) | Example environment files updated to v3. |
+| [`e6b71ec`](https://github.com/cseanx/INIT.AI/commit/e6b71ec) | CI verifies the committed artifact without a path-sensitive rebuild. |
+
 ## Reproduce
 
 ```bash
