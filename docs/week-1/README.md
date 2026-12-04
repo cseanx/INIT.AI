@@ -7,7 +7,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | Weekly branch | `week-1/contract-foundation` |
 | Pull request | [#4 — docs(week-1): contract foundation and Testnet evidence](https://github.com/cseanx/INIT.AI/pull/4) |
 | Base snapshot | `main` @ `49e8ce28eb8eef33fd5e926b8923d75f1aa912d8` |
-| Contract | `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` |
+| Contract | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
 | Network | Stellar Testnet |
 | Evidence cut-off | 4 December 2026 |
 
@@ -19,7 +19,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | Screenshots | `docs/week-1/assets/` and embedded in the Week 1 DOCX |
 | Documentation / demo evidence | `docs/INIT-AI-SOW-Proof-of-Work-Week-1.docx`, repository README, contract README |
 | X weekly ship post | Published 4 December 2026 — [post](https://x.com/initaiproject/status/2128783372432601511); Section 5.2 of the Week 1 DOCX |
-| Other proof of progress | Stellar Expert contract page, deploy transaction, WASM hash, 10/10 contract test run |
+| Other proof of progress | Stellar Expert contract page, deploy transaction, WASM hash, 15/15 contract test run |
 
 ## Week 1 commits on `main`
 
@@ -34,17 +34,20 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 
 ```bash
 cargo test --manifest-path contracts/soroban/Cargo.toml
-# 10 passed, 0 failed
+# 15 passed, 0 failed
 
 Get-FileHash contracts/soroban/target/wasm32v1-none/release/initai_spatial_attestation.wasm -Algorithm SHA256
-# 19F8B4BDDB717F60AA70116E0C6C0E86E45E3488F0D307DAFA277C8534BA210E
+# 83F8CE7B35C32867D6FB697A3F891A105B6924DC3E23814EA4A5B5C584766BF5
 ```
 
 Live contract:
-https://stellar.expert/explorer/testnet/contract/CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4
+https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3
 
 Deploy transaction:
-https://stellar.expert/explorer/testnet/tx/b1e1f808ba59e09affe25fe0bb07e9317736c0cdc16d80700b74bfc57ba22e0f
+https://stellar.expert/explorer/testnet/tx/cd9cae569a9a2172df51b272e395686878ec082ab7feb52fa4d6228d2b0a8e15
+
+WASM upload transaction:
+https://stellar.expert/explorer/testnet/tx/6a982b8a200f81bbe6f716208f621265612c1dd7a1f1978304ec2c6347632884
 
 X ship post:
 https://x.com/initaiproject/status/2128783372432601511
