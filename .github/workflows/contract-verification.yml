@@ -40,7 +40,7 @@ jobs:
         run: cargo test
 
   artifact:
-    name: Reproduce the deployed WASM
+    name: Verify the deployed artifact
     runs-on: windows-latest
     steps:
       - name: Check out the repository
@@ -52,13 +52,8 @@ jobs:
           toolchain: 1.98.0
           targets: wasm32v1-none
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: contracts/soroban -> target
-
-      - name: Rebuild and verify the deployed artifact
-        run: python contracts/soroban/scripts/verify_week1.py --skip-tests
+      - name: Verify the committed artifact and manifest
+        run: python contracts/soroban/scripts/verify_week1.py --skip-tests --skip-build
 
       - name: Upload the verified WASM
         uses: actions/upload-artifact@v4

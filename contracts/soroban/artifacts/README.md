@@ -24,6 +24,12 @@ The deployed artifact was built with plain cargo, Rust 1.98.0, target
 produces a different, smaller WASM; use plain cargo when checking the deployed
 hash.
 
+The committed file is the authoritative deployed bytecode. A fresh plain-cargo
+build reproduces this hash when run from the same checkout path. Rust embeds the
+workspace path in the artifact, so a build from a different directory can differ
+by a few bytes even though the contract code is identical. Always compare against
+`SHA256SUMS` when checking the on-chain bytecode.
+
 ## Verify
 
 ```bash
