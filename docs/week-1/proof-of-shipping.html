@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INIT.AI — Week 1 Proof of Shipping</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #1b1f24;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  a { color: #0b57d0; text-decoration: none; }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 16mm 16mm 14mm;
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+  }
+  .page:last-child { page-break-after: auto; }
+  .kicker { color: #5b6470; font-size: 10.5pt; }
+  h1 {
+    font-size: 26pt;
+    line-height: 1.08;
+    letter-spacing: -0.4pt;
+    margin: 5pt 0 8pt;
+    font-weight: 700;
+  }
+  .meta { color: #5b6470; font-size: 10.5pt; margin-bottom: 18pt; }
+  .meta a { color: #0b57d0; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9pt;
+    margin: 0 0 18pt;
+  }
+  .stat {
+    border: 1px solid #e3e6ea;
+    border-radius: 7pt;
+    padding: 10pt 11pt 11pt;
+    min-height: 66pt;
+  }
+  .stat b {
+    display: block;
+    font-size: 16pt;
+    line-height: 1.15;
+    font-weight: 700;
+    margin-bottom: 4pt;
+    letter-spacing: -0.2pt;
+  }
+  .stat span { display: block; font-size: 10.5pt; line-height: 1.35; }
+  .stat .small { font-size: 9pt; color: #5b6470; }
+  h2 {
+    font-size: 15pt;
+    line-height: 1.2;
+    margin: 16pt 0 8pt;
+    padding-bottom: 4pt;
+    border-bottom: 1.4pt solid #1b1f24;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 12pt;
+    line-height: 1.25;
+    margin: 14pt 0 6pt;
+    font-weight: 700;
+  }
+  p { margin: 0 0 8pt; }
+  .summary { max-width: 100%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    margin: 0 0 6pt;
+  }
+  th {
+    background: #f2f4f6;
+    border: 1px solid #e3e6ea;
+    padding: 5pt 6pt;
+    text-align: left;
+    font-weight: 700;
+    font-size: 9.5pt;
+  }
+  td {
+    border: 1px solid #e3e6ea;
+    padding: 5pt 6pt;
+    vertical-align: top;
+  }
+  td.feature { font-weight: 700; }
+  .num { color: #8a94a1; font-weight: 400; }
+  .proof { font-size: 8.6pt; line-height: 1.6; }
+  .proof code, code.hash {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    color: #0b57d0;
+  }
+  .muted { color: #5b6470; }
+  .note { color: #5b6470; font-size: 9pt; line-height: 1.45; margin-top: 8pt; }
+  .callout {
+    border: 1px solid #e3e6ea;
+    border-radius: 7pt;
+    padding: 10pt 12pt;
+    background: #f8fafb;
+    margin: 8pt 0;
+  }
+  .callout b { font-weight: 700; }
+  .cmd {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #0f1419;
+    color: #d7dde5;
+    border-radius: 6pt;
+    padding: 10pt 12pt;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .verify-table td:first-child { width: 28%; font-weight: 700; }
+  .verify-table td:last-child { width: 72%; }
+  .figure { margin: 0 0 10pt; }
+  .figure img {
+    display: block;
+    width: 100%;
+    border: 1px solid #dfe3e7;
+    border-radius: 4pt;
+  }
+  .figure.small { width: 58%; margin-left: auto; margin-right: auto; }
+  .figure.small img { border-radius: 5pt; }
+  .cap {
+    color: #5b6470;
+    font-size: 9pt;
+    line-height: 1.4;
+    margin: 5pt 0 11pt;
+  }
+  .cap b { color: #1b1f24; font-weight: 700; }
+  .hero {
+    border-radius: 8pt;
+    padding: 22pt 24pt 18pt;
+    background:
+      radial-gradient(900px 420px at 85% 15%, rgba(255, 77, 61, 0.28), transparent 55%),
+      linear-gradient(140deg, #0a1016 0%, #101820 55%, #2a0d0b 100%);
+    color: #fff;
+    margin-bottom: 10pt;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 8pt; font-weight: 700; font-size: 13pt; letter-spacing: 0.2pt; }
+  .brand img { height: 22pt; filter: brightness(0) invert(1); }
+  .hero-tag { color: #aab4c0; font-size: 8pt; letter-spacing: 1.2pt; text-transform: uppercase; }
+  .hero-main { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 26pt; align-items: center; margin-top: 20pt; }
+  .hero-kicker { color: #ff6b5e; font-size: 8pt; letter-spacing: 1.5pt; text-transform: uppercase; margin-bottom: 6pt; }
+  .hero h3 { font-size: 31pt; line-height: 0.98; letter-spacing: -0.8pt; margin: 0 0 8pt; font-weight: 700; }
+  .hero p { color: #aab4c0; font-size: 9.5pt; line-height: 1.45; margin: 0; max-width: 230pt; }
+  .hero-list { border-top: 1px solid rgba(255,255,255,0.14); }
+  .hero-item { display: flex; align-items: center; gap: 10pt; padding: 8pt 0; border-bottom: 1px solid rgba(255,255,255,0.14); font-size: 9.5pt; }
+  .hero-item .n { color: #ff6b5e; font-family: Consolas, monospace; font-size: 8pt; width: 16pt; }
+  .hero-item .dot { width: 12pt; height: 12pt; border-radius: 3pt; background: #ff4d3d; flex: none; position: relative; }
+  .hero-item .dot::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 7pt; color: #fff; }
+  .hero-item span:last-child { flex: 1; }
+  .hero-foot { display: flex; justify-content: space-between; color: #8f9ba8; font-size: 8pt; margin-top: 16pt; }
+  .hero-foot .live { color: #69d49a; }
+  .commit-table { font-size: 8.5pt; }
+  .commit-table th { font-size: 8.5pt; padding: 4pt 6pt; }
+  .commit-table td { padding: 3.4pt 6pt; }
+  .commit-table td:first-child { width: 15%; }
+  .commit-table td:nth-child(2) { width: 13%; }
+  .commit-table td:last-child { width: 72%; }
+  .commit-table code { font-size: 8.3pt; }
+  .page-title { display: flex; align-items: end; justify-content: space-between; gap: 12pt; }
+  .page-title h2 { flex: 1; margin-top: 0; }
+  .page-title .pageno { color: #8a94a1; font-size: 9pt; padding-bottom: 8pt; }
+  .rule { border-top: 1.4pt solid #1b1f24; margin: 6pt 0 12pt; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<div class="page">
+  <div class="kicker">INIT.AI · Planned vs shipped, proven on Stellar</div>
+  <h1>Week 1 — Proof of Shipping</h1>
+  <div class="meta">
+    Dec 4 – Dec 5, 2026 · Repository
+    <a href="https://github.com/cseanx/INIT.AI">https://github.com/cseanx/INIT.AI</a>
+    · Live app <a href="https://www.initai.site">www.initai.site</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>23</b><span>commits</span></div>
+    <div class="stat"><b>1</b><span>pull request</span><span class="small">#4 · open for review</span></div>
+    <div class="stat"><b>39</b><span>file changes</span></div>
+    <div class="stat"><b>+1,567 /<br>−74</b><span>lines added /<br>removed</span></div>
+  </div>
+
+  <h2>Summary</h2>
+  <p class="summary">
+    Week 1 turned the existing SpatialAttestationRegistry into a deployed, reproducible v3 on
+    Stellar Testnet. The fix corrects a persistent-storage TTL bug, the suite now covers 15
+    boundary and failure cases, the exact 28,853-byte WASM and checksum are committed with a
+    machine-readable deployment manifest, CI runs the tests and verifies the artifact, and the
+    production app now points at the new contract. The published ship post records the 15/15 run
+    and the three required tags.
+  </p>
+
+  <h2>What shipped</h2>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
+    <thead><tr><th>Feature</th><th>What it does</th><th>Proof (commit / PR)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="feature"><span class="num">01.</span> TTL fix + v3 Testnet deployment</td>
+        <td>Persistent entries now extend to the network maximum on write and verify. The fixed contract is live at <code class="hash">CCAV…NRX3</code>; deploy tx <code class="hash">cd9c…a8e15</code>.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/2c8adec"><code>2c8adec</code></a> <a href="https://github.com/cseanx/INIT.AI/pull/4">#4</a><br><a href="https://github.com/cseanx/INIT.AI/commit/6e49eea"><code>6e49eea</code></a> <a href="https://github.com/cseanx/INIT.AI/pull/4">#4</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">02.</span> Write-once attestations + revision links</td>
+        <td>A digest is write-once across wallets and report ids; revisions must reference an existing attestation for the same report. Tests cover duplicate and failure paths.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d2a8d23"><code>d2a8d23</code></a> <a href="https://github.com/cseanx/INIT.AI/pull/4">#4</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">03.</span> 15/15 contract tests</td>
+        <td>Five hardening tests cover duplicate across submitters, duplicate revisions, failed-revision rollback, unauthorized no-write, and TTL extension.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d2a8d23"><code>d2a8d23</code></a> <a href="https://github.com/cseanx/INIT.AI/pull/4">#4</a><br><span class="muted">test run</span></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">04.</span> Reproducible WASM + CI</td>
+        <td>Exact deployed 28,853-byte WASM, SHA-256 <code class="hash">83f8ce…766bf5</code>, checksum, manifest, and pinned Rust 1.98.0. CI runs the tests and verifies the committed artifact.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/ea036db"><code>ea036db</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/e6b71ec"><code>e6b71ec</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9577086"><code>9577086</code></a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">05.</span> Contract v3 across the stack + ship post</td>
+        <td>Backend default, env examples, and production deployments now pin v3. The Week 1 post is published with 15/15 and the required tags.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/397be01"><code>397be01</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/a5d94fa"><code>a5d94fa</code></a><br><a href="https://x.com/initaiproject/status/2129149671520313796">X post</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="note">
+    Contract hashes and PR numbers link to GitHub, where each change, its author, and its date
+    can be checked. The full commit list is on page 6. The screenshots begin on page 3.
+  </p>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page">
+  <div class="page-title"><h2>Also shipped this week</h2><div class="pageno">2 / 6</div></div>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
+    <thead><tr><th>Item</th><th>Details</th><th>Proof</th></tr></thead>
+    <tbody>
+      <tr><td class="feature">Refreshed evidence captures</td><td>New Stellar Expert, PR, and commit captures replace the earlier blurry evidence.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/8bdb9d9"><code>8bdb9d9</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/314c5ef"><code>314c5ef</code></a></td></tr>
+      <tr><td class="feature">Deployment manifest + changelog</td><td>Machine-readable Testnet record and a v1/v2/v3 changelog for the contract.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/e40b744"><code>e40b744</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/10d241e"><code>10d241e</code></a></td></tr>
+      <tr><td class="feature">Reviewer verification script</td><td>One command runs the tests, rebuilds the WASM, and checks size/hash against the manifest.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/99c1f7a"><code>99c1f7a</code></a></td></tr>
+      <tr><td class="feature">Week 1 DOCX rebuilt</td><td>Formal evidence record refreshed for v3, 15/15, the new ship post, and the captured checks.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/0f02447"><code>0f02447</code></a></td></tr>
+      <tr><td class="feature">Vercel deploy fix</td><td>Frontend CLI deploys no longer upload <code>node_modules</code>, backend, contracts, or build output.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/4e8d2c8"><code>4e8d2c8</code></a></td></tr>
+      <tr><td class="feature">Production on v3</td><td>Frontend bundle, <code>api.initai.site</code>, and <code>api.mimaropa.initai.site</code> all return the new contract id.</td><td class="proof">verified live<br><span class="muted">5 Dec 2026</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Verification</h2>
+  <table class="verify-table">
+    <tbody>
+      <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · created 2026-12-04 11:27:02 UTC</td></tr>
+      <tr><td>Deploy transaction</td><td><a href="https://stellar.expert/explorer/testnet/tx/cd9cae569a9a2172df51b272e395686878ec082ab7feb52fa4d6228d2b0a8e15">cd9cae56…2d2b0a8e15</a> · successful contract creation</td></tr>
+      <tr><td>WASM</td><td>28,853 bytes · SHA-256 <code class="hash">83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5</code></td></tr>
+      <tr><td>Contract tests</td><td>15 passed, 0 failed · <code>cargo test --manifest-path contracts/soroban/Cargo.toml</code></td></tr>
+      <tr><td>CI</td><td>Contract tests + Verify the deployed artifact · green on PR #4 head</td></tr>
+      <tr><td>Production frontend</td><td>Live bundle contains <code class="hash">CCAVDEWZ…NRX3</code></td></tr>
+      <tr><td>Production API</td><td><code>GET /api/reports/13/xdr-prepare</code> returns <code class="hash">CCAVDEWZ…NRX3</code></td></tr>
+      <tr><td>Ship post</td><td><a href="https://x.com/initaiproject/status/2129149671520313796">X post</a> · 5 Dec 2026, 5:43 PM · 15/15 · three required tags</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>Reviewer commands</b>
+    <div class="cmd">cargo test --manifest-path contracts/soroban/Cargo.toml
+python contracts/soroban/scripts/verify_week1.py</div>
+    <div class="note">The script verifies the committed WASM against the deployment manifest. The exact deployed bytecode is under <code>contracts/soroban/artifacts/</code>.</div>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">3 / 6</div></div>
+  <div class="rule"></div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <div class="brand"><img src="../../public/assets/images/logo.svg" alt=""> INIT.AI</div>
+      <div class="hero-tag">Week 01 / 04</div>
+    </div>
+    <div class="hero-main">
+      <div>
+        <div class="hero-kicker">Proof of shipping</div>
+        <h3>What we<br>shipped</h3>
+        <p>Contract foundation · Stellar Testnet<br>15/15 tests · reproducible artifact · live on v3</p>
+      </div>
+      <div class="hero-list">
+        <div class="hero-item"><span class="n">01</span><span class="dot"></span><span>TTL fix + v3 Testnet</span></div>
+        <div class="hero-item"><span class="n">02</span><span class="dot"></span><span>Write-once + revision links</span></div>
+        <div class="hero-item"><span class="n">03</span><span class="dot"></span><span>15/15 contract tests</span></div>
+        <div class="hero-item"><span class="n">04</span><span class="dot"></span><span>Reproducible WASM + CI</span></div>
+        <div class="hero-item"><span class="n">05</span><span class="dot"></span><span>Production on v3</span></div>
+      </div>
+    </div>
+    <div class="hero-foot"><span>www.initai.site</span><span class="live">● live on Stellar Testnet</span></div>
+  </div>
+  <div class="cap"><b>Figure 1 – Week 1 build-log summary:</b> the five headline items shipped Dec 4 – Dec 5, 2026.</div>
+
+  <div class="figure">
+    <img src="assets/stellar-contract.png" alt="Stellar Expert contract page">
+  </div>
+  <div class="cap"><b>Figure 2 – Live contract on Stellar Expert:</b> <code>CCAV…NRX3</code>, deployed 4 December 2026, with the smoke-test invocations.</div>
+</div>
+
+<!-- PAGE 4 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">4 / 6</div></div>
+  <div class="rule"></div>
+
+  <div class="figure">
+    <img src="assets/contract-tests.png" alt="15/15 contract test run">
+  </div>
+  <div class="cap"><b>Figure 3 – Contract test run:</b> 15 passed, 0 failed, 0 ignored on 5 December 2026.</div>
+
+  <div class="figure">
+    <img src="assets/ci-checks.png" alt="GitHub Actions contract verification">
+  </div>
+  <div class="cap"><b>Figure 4 – CI on PR #4:</b> Contract tests and Verify the deployed artifact both pass on the current head.</div>
+</div>
+
+<!-- PAGE 5 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">5 / 6</div></div>
+  <div class="rule"></div>
+
+  <div class="figure small">
+    <img src="assets/ship-post.png" alt="Published Week 1 X post">
+  </div>
+  <div class="cap" style="text-align:center"><b>Figure 5 – Published Week 1 X post:</b> 15/15, the three required tags, and the live timestamp.</div>
+
+  <div class="figure">
+    <img src="assets/github-pr.png" alt="GitHub pull request #4">
+  </div>
+  <div class="cap"><b>Figure 6 – Pull request #4:</b> the Week 1 evidence package, v3 contract, 15/15 tests, and published ship post.</div>
+</div>
+
+<!-- PAGE 6 -->
+<div class="page">
+  <div class="page-title"><h2>Commit log (Dec 4 – Dec 5, 2026)</h2><div class="pageno">6 / 6</div></div>
+  <div class="rule"></div>
+  <table class="commit-table">
+    <thead><tr><th>Commit</th><th>Date</th><th>Message</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/94afe25"><code>94afe25</code></a></td><td>2026-12-04</td><td>docs(week-1): add submission evidence index</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/0799072"><code>0799072</code></a></td><td>2026-12-04</td><td>docs(week-1): add proof document and captured evidence</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/59ade81"><code>59ade81</code></a></td><td>2026-12-04</td><td>docs(week-1): refresh PR captures in proof document</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/03e39af"><code>03e39af</code></a></td><td>2026-12-04</td><td>docs(week-1): record published ship post and refresh PR capture</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/8bdb9d9"><code>8bdb9d9</code></a></td><td>2026-12-04</td><td>docs(week-1): refresh Stellar Expert evidence captures</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/2c8adec"><code>2c8adec</code></a></td><td>2026-12-04</td><td>fix(contract): extend persistent storage TTL on write and verify</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/d2a8d23"><code>d2a8d23</code></a></td><td>2026-12-04</td><td>test(contract): cover TTL extension and failure paths</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/ea036db"><code>ea036db</code></a></td><td>2026-12-04</td><td>build(contract): commit deployed Testnet WASM and checksum</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/ddd03f0"><code>ddd03f0</code></a></td><td>2026-12-04</td><td>build(contract): pin Rust 1.98.0 for reproducible builds</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/e40b744"><code>e40b744</code></a></td><td>2026-12-04</td><td>docs(contract): add machine-readable Testnet deployment manifest</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/99c1f7a"><code>99c1f7a</code></a></td><td>2026-12-04</td><td>chore(contract): add Week 1 verification script</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/9577086"><code>9577086</code></a></td><td>2026-12-04</td><td>ci(contract): test and reproduce the WASM artifact</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/6e49eea"><code>6e49eea</code></a></td><td>2026-12-04</td><td>docs(contract): record v3 Testnet deployment and captures</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/397be01"><code>397be01</code></a></td><td>2026-12-04</td><td>fix(backend): point Testnet verification at v3 contract</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/59904f9"><code>59904f9</code></a></td><td>2026-12-04</td><td>docs: refresh active contract references for v3</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/a5d94fa"><code>a5d94fa</code></a></td><td>2026-12-04</td><td>fix(config): update Testnet contract id examples</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/e6b71ec"><code>e6b71ec</code></a></td><td>2026-12-04</td><td>fix(ci): verify committed artifact without path-sensitive rebuild</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/712b949"><code>712b949</code></a></td><td>2026-12-04</td><td>docs(week-1): list verification commits</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/314c5ef"><code>314c5ef</code></a></td><td>2026-12-04</td><td>docs(week-1): refresh PR and commit captures for v3</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/10d241e"><code>10d241e</code></a></td><td>2026-12-04</td><td>docs(contract): add contract changelog</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/0f02447"><code>0f02447</code></a></td><td>2026-12-05</td><td>docs(week-1): rebuild proof document for v3 and 15/15 post</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/4e8d2c8"><code>4e8d2c8</code></a></td><td>2026-12-05</td><td>fix(deploy): exclude build and backend dirs from Vercel uploads</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/9eb8609"><code>9eb8609</code></a></td><td>2026-12-05</td><td>docs(week-1): correct ship post date</td></tr>
+    </tbody>
+  </table>
+  <p class="note">
+    Commit hashes link to GitHub, where each change, its author, and its date can be checked.
+    Statistics come from <code>git log --shortstat</code> over non-merge commits in the date range.
+    The contract tests and artifact verification are green on the PR head.
+  </p>
+</div>
+
+</body>
+</html>
