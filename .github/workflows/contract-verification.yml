@@ -1,0 +1,65 @@
+name: Contract verification
+
+on:
+  push:
+    paths:
+      - "contracts/soroban/**"
+      - ".github/workflows/contract-verification.yml"
+  pull_request:
+    paths:
+      - "contracts/soroban/**"
+      - ".github/workflows/contract-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Contract tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts/soroban
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust 1.98.0
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.98.0
+          targets: wasm32v1-none
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts/soroban -> target
+
+      - name: Run the contract test suite
+        run: cargo test
+
+  artifact:
+    name: Verify the deployed artifact
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust 1.98.0
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.98.0
+          targets: wasm32v1-none
+
+      - name: Verify the committed artifact and manifest
+        run: python contracts/soroban/scripts/verify_week1.py --skip-tests --skip-build
+
+      - name: Upload the verified WASM
+        uses: actions/upload-artifact@v4
+        with:
+          name: initai-spatial-attestation-wasm
+          path: |
+            contracts/soroban/artifacts/initai_spatial_attestation.wasm
+            contracts/soroban/artifacts/SHA256SUMS
+          if-no-files-found: error

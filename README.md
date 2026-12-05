@@ -4,9 +4,9 @@
 
 **Monitor urban heat. Verify what matters on Stellar.**
 
-[![Status](https://img.shields.io/badge/Status-Testnet_Alpha-18181b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF) [![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?style=flat-square&logo=stellar&logoColor=white)](https://developers.stellar.org/docs/learn/fundamentals/contract-development) [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev) [![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![Rust](https://img.shields.io/badge/Rust-Soroban-dea584?style=flat-square&logo=rust&logoColor=black)](https://soroban.stellar.org) [![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
+[![Status](https://img.shields.io/badge/Status-Testnet_Alpha-18181b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) [![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?style=flat-square&logo=stellar&logoColor=white)](https://developers.stellar.org/docs/learn/fundamentals/contract-development) [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev) [![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![Rust](https://img.shields.io/badge/Rust-Soroban-dea584?style=flat-square&logo=rust&logoColor=black)](https://soroban.stellar.org) [![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
-[Live dApp](https://www.initai.site) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
+[Live dApp](https://www.initai.site) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
 
 > **Important:** The deployed INIT.AI instance runs on **Stellar Testnet**. The code is Mainnet-capable behind an explicit two-key opt-in, but **no Mainnet contract is deployed** and no production audit or official endorsement is claimed. Attestations are wallet-submitted, not LGU-certified. See [`contracts/soroban/MAINNET-RUNBOOK.md`](contracts/soroban/MAINNET-RUNBOOK.md).
 
@@ -312,9 +312,9 @@ One table for reviewers - everything needed to verify this project:
 | Item | Value / Link |
 | --- | --- |
 | Network | Stellar **Testnet** (deployed, default) · **Mainnet-capable** behind a two-key opt-in — no Mainnet contract deployed; see [`contracts/soroban/MAINNET-RUNBOOK.md`](contracts/soroban/MAINNET-RUNBOOK.md) |
-| Contract ID | [`CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4`](https://stellar.expert/explorer/testnet/contract/CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4) |
+| Contract ID | [`CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3`](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) |
 | Contract source | [`contracts/soroban/`](contracts/soroban/) (Rust + soroban-sdk 27, unit-tested, `prev_hash` on-chain) |
-| WASM artifact | `target/wasm32v1-none/release/initai_spatial_attestation.wasm` â€” **28,844 bytes**, **SHA-256** `19f8b4bddb717f60aa70116e0c6c0e86e45e3488f0d307dafa277c8534ba210e` â€” built `2026-08-31` with **on-chain `prev_hash`** via `stellar contract build` / `cargo build --target wasm32v1-none --release` (Rust `1.98.0`, `soroban-sdk 27.0.1`, `opt-level="z"` + `lto=true`) â€” `target/` is gitignored; verify with `Get-FileHash -Algorithm SHA256` or `sha256sum` â€” wasm hash `19f8b4...` matches deploy (Soroban deploys are immutable) |
+| WASM artifact | `contracts/soroban/artifacts/initai_spatial_attestation.wasm` — **28,853 bytes**, **SHA-256** `83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5` — built `2026-12-04` with the TTL fix via `cargo build --target wasm32v1-none --release` (Rust `1.98.0`, `soroban-sdk 27.0.6`, `opt-level="z"` + `lto=true`) — committed artifact and checksum under [`contracts/soroban/artifacts/`](contracts/soroban/artifacts/); verify with `python contracts/soroban/scripts/verify_week1.py` |
 | Live dApp | [https://www.initai.site](https://www.initai.site) |
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) (FastAPI/OpenAPI) |
 | Canonicalization spec | [`docs/canonical-v1.md`](docs/canonical-v1.md) (`initai-canonical-v1`) + [spec section](#canonicalization-specification-initai-canonical-v1) - rules + `backend/app/services/report_hash.py` (reports) + `backend/app/services/geojson_hash.py` (GeoJSON annex) |
@@ -325,15 +325,16 @@ One table for reviewers - everything needed to verify this project:
 | GeoJSON hash | `POST /api/stellar/geojson-hash` â†’ `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
+| Latest local verification | 2026-12-04: contract `15/15`, backend `58/58`, frontend production build passed. |
 | Demo video | Script + shot list [`docs/demo-script.md`](docs/demo-script.md) (recording = 1 remaining manual step) | 
 
 ## Current Testnet Contract
 
 | Contract | Address | Explorer | Source |
 | --- | --- | --- | --- |
-| `SpatialAttestationRegistry` | `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` | [View on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4) | [`contracts/soroban/`](contracts/soroban/) |
+| `SpatialAttestationRegistry` | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` | [View on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) | [`contracts/soroban/`](contracts/soroban/) |
 
-> Deployed `2026-08-31` with stellar-cli `28.0.0` (wasm `19f8b4...`, 28,844 bytes) â€” wasm hash on-chain matches build. Previous deployment `CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF` (2026-08-24) is superseded. After any redeploy, update this table, `.env.example`, `backend/.env.example`, and `backend/app/core/config.py` together.
+> Deployed `2026-12-04 11:27:02 UTC` with stellar-cli `28.0.0` (wasm `83f8ce...`, 28,853 bytes) — wasm hash on-chain matches the committed artifact. Previous deployments `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` (2026-08-31) and `CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF` (2026-08-24) are superseded. After any redeploy, update this table, `.env.example`, `backend/.env.example`, and `backend/app/core/config.py` together.
 >
 > **Mainnet:** not deployed (checked `2026-09-22`; the deployer has no funded Mainnet account). The contract and app are Mainnet-capable — use the guarded script and checklist in [`contracts/soroban/MAINNET-RUNBOOK.md`](contracts/soroban/MAINNET-RUNBOOK.md). Never point production at Mainnet with the Testnet contract id; the backend refuses that combination at startup.
 
@@ -341,7 +342,9 @@ One table for reviewers - everything needed to verify this project:
 
 Each Testnet receipt is labeled with its attestation type and a non-sensitive
 digest prefix (full digests live in the database and on-chain, not here).
-Contract `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` (wasm `19f8b4...`). Previous contract `CBQSI2...UBXF` had 2 attestations (archived).
+Previous contract `CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4` (wasm `19f8b4...`) receipts. The active v3 contract is `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` (wasm `83f8ce...`).
+
+**Active v3 contract smoke test (2026-12-04):** `aa…aa` → tx [`19c519c0…18ec7d13`](https://stellar.expert/explorer/testnet/tx/19c519c08ee3140e465f05619f0b92facf6db05dbbe19764d8dfd3a618ec7d13); `bb…bb` → tx [`e2a0aa09…1f74a`](https://stellar.expert/explorer/testnet/tx/e2a0aa090774ddc34d7a01e6cad86ad35f3d1703f1e2c86f79707fcf04f1f74a); revision `cc…cc` (`prev_hash: bb…bb`) → tx [`a1ce5afb…a0edc`](https://stellar.expert/explorer/testnet/tx/a1ce5afbd019829fcc611569bcc50d4c767b66721a4f315fdf8401ce932a0edc); `total_attestations` → `3`.
 
 | # | Report ref | Type | Date (UTC) | Source wallet | Digest prefix | `prev_hash` | Transaction |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -376,7 +379,7 @@ The implementation visibly handles expected failures, not just the happy path:
 **1. Duplicate-attestation rejection (on-chain):**
 
 ```bash
-stellar contract invoke --id CDYHVMVLSKZ... --network testnet --source initai-deployer \
+stellar contract invoke --id CCAVDEWZ4K46... --network testnet --source initai-deployer \
   -- attest --submitter <wallet> --hash <already-attested-hash> --report_id "7"
 # -> error: "attestation already exists for this report hash"
 ```
@@ -385,11 +388,11 @@ stellar contract invoke --id CDYHVMVLSKZ... --network testnet --source initai-de
 
 ```bash
 # Unknown prev -> panic "prev_hash references unknown attestation"
-stellar contract invoke --id CDYHVMVLSKZ... --network testnet --source initai-deployer \
+stellar contract invoke --id CCAVDEWZ4K46... --network testnet --source initai-deployer \
   -- attest --submitter <wallet> --hash <new-hash> --report_id "7" --prev_hash '"ffffffff...ffff"'
 
 # Mismatched report_id -> panic "prev_hash must reference same report_id"
-stellar contract invoke --id CDYHVMVLSKZ... --network testnet --source initai-deployer \
+stellar contract invoke --id CCAVDEWZ4K46... --network testnet --source initai-deployer \
   -- attest --submitter <wallet> --hash <new-hash2> --report_id "8" --prev_hash '"aaaaaaaa...aaaa"'
 # aaaa... belongs to report 7, not 8
 ```
@@ -503,15 +506,15 @@ stellar contract build --manifest-path contracts/soroban/Cargo.toml
 
 ## Performance and Benchmarking
 
-Measured **2026-08-31** on local dev machine (Windows 11, Node `24.15.0` / npm `11.12.1`, Python `3.14.3`, Rust `1.98.0`, cargo `1.98.0`) and against the deployed Vercel backend. No mocked timings â€” all numbers are from real runs on this commit.
+Benchmarks were measured on **2026-08-31** on a local dev machine (Windows 11, Node `24.15.0` / npm `11.12.1`, Python `3.14.3`, Rust `1.98.0`, cargo `1.98.0`) and against the deployed Vercel backend. Test and build rows were refreshed on **2026-11-28**. No mocked timings — all numbers are from real runs.
 
 **A. Local build & unit tests (deterministic, offline)**
 
 | Target | Command | Result (this machine) |
 | --- | --- | --- |
-| Frontend build | `npx vite build` (3 runs) | `5.86s` / `6.00s` / `6.55s` â€” avg `~6.14s` |
-| Backend tests | `python -m pytest tests -q` (23 tests, SQLite in-memory) | cold `9.95s` (first import), warm `3.62s` / `4.09s` â€” avg warm `~3.9s`, `23 passed` |
-| Contract tests | `cargo test --manifest-path contracts/soroban/Cargo.toml` | compile `~16.1s` + exec `0.02s`, `6 passed` (total `~17.4s` first build, `~0.5s` incremental) |
+| Frontend build | `npm run build` (tsc + vite) | passed, 1,070 modules, `4.86s` (2026-11-28) |
+| Backend tests | `python -m pytest tests -q` (58 tests, SQLite in-memory) | `58 passed` in `~14.9s` (2026-11-28) |
+| Contract tests | `cargo test --manifest-path contracts/soroban/Cargo.toml` | `10 passed`; compile `~6–8s` + exec `0.03s` (2026-11-28) |
 | Canonical hash | `attestation_hash` on representative report (597-byte JSON) | `~94k` hashes/s, `10.6 Âµs`/hash; `canonical_json` alone `~120k` ops/s, `8.3 Âµs`/op |
 
 Hash example: `9bdd0a8739d3d543561045e07559695856dfe5f0dcab371c212d6ffabfc167ea` (597-byte canonical JSON). See `backend/app/services/report_hash.py:41-82` for the `initai-canonical-v1` implementation.

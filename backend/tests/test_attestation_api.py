@@ -35,7 +35,7 @@ def _sha(payload: dict) -> str:
 VALID_BODY = {
     "reportHash": _sha({"x": 1}),  # replaced per-test with the real content hash
     "txHash": "66a6900a24fa4851a5730352af35e1bf5ca8e963ee2fb6d712e7202fd75318f6",
-    "contractId": "CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4",
+    "contractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
     "network": "testnet",
     "wallet": "GBBU32EB3VNOIGDS6GUJ6JWWONQ6NP73BRG6IVE5D4BV3LCTYEJJFAHY",
     "meta": {"source": "test"},

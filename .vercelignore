@@ -5,3 +5,14 @@
 backend/.env
 backend/.env.*
 !.env.example
+
+# Large local/build directories not needed for the frontend deployment.
+.git
+node_modules
+backend
+contracts
+docs
+.openchamber
+.vercel
+*.docx
+*.pdf
