@@ -5,7 +5,7 @@ extern crate std;
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke},
+    testutils::{storage::Persistent as _, Address as _, Ledger as _, MockAuth, MockAuthInvoke},
     Env, IntoVal, String,
 };
 
@@ -222,4 +222,130 @@ fn attest_revision_can_be_from_different_submitter_same_report() {
     let a2 = client.attest(&bob, &h2, &report_id, &Some(h1.clone()));
     assert_eq!(a2.submitter, bob);
     assert_eq!(a2.prev_hash, Some(h1));
+}
+
+// --- Week 1 hardening: boundary and failure-path tests ---
+
+#[test]
+#[should_panic(expected = "attestation already exists for this report hash")]
+fn duplicate_hash_is_rejected_across_submitters_and_reports() {
+    // A digest is globally write-once: a different wallet cannot re-attest the
+    // same payload under a different report id.
+    let env = Env::default();
+    let contract_id = env.register(SpatialAttestationRegistry, ());
+    let client = SpatialAttestationRegistryClient::new(&env, &contract_id);
+    env.mock_all_auths();
+
+    let alice = Address::generate(&env);
+    let bob = Address::generate(&env);
+    let hash = sample_hash(&env, 50);
+
+    client.attest(&alice, &hash, &String::from_str(&env, "100"), &None);
+    client.attest(&bob, &hash, &String::from_str(&env, "200"), &None);
+}
+
+#[test]
+#[should_panic(expected = "attestation already exists for this report hash")]
+fn duplicate_revision_hash_is_rejected() {
+    let env = Env::default();
+    let contract_id = env.register(SpatialAttestationRegistry, ());
+    let client = SpatialAttestationRegistryClient::new(&env, &contract_id);
+    env.mock_all_auths();
+
+    let submitter = Address::generate(&env);
+    let report_id = String::from_str(&env, "7");
+    let hash_v1 = sample_hash(&env, 51);
+    let hash_v2 = sample_hash(&env, 52);
+
+    client.attest(&submitter, &hash_v1, &report_id, &None);
+    client.attest(&submitter, &hash_v2, &report_id, &Some(hash_v1.clone()));
+    // Re-submitting the same revision must not overwrite the existing proof.
+    client.attest(&submitter, &hash_v2, &report_id, &Some(hash_v1));
+}
+
+#[test]
+fn failed_revision_does_not_increment_total() {
+    let env = Env::default();
+    let contract_id = env.register(SpatialAttestationRegistry, ());
+    let client = SpatialAttestationRegistryClient::new(&env, &contract_id);
+    env.mock_all_auths();
+
+    let submitter = Address::generate(&env);
+    let report_id = String::from_str(&env, "7");
+    let valid_hash = sample_hash(&env, 53);
+    let unknown_prev = sample_hash(&env, 54);
+    let rejected_hash = sample_hash(&env, 55);
+
+    client.attest(&submitter, &valid_hash, &report_id, &None);
+    assert_eq!(client.total_attestations(), 1);
+
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        client.attest(
+            &submitter,
+            &rejected_hash,
+            &report_id,
+            &Some(unknown_prev.clone()),
+        );
+    }));
+    assert!(result.is_err(), "unknown prev_hash must reject the revision");
+    assert_eq!(client.total_attestations(), 1);
+    assert!(client.verify(&rejected_hash).is_none());
+}
+
+#[test]
+fn unauthorized_attest_leaves_no_record() {
+    let env = Env::default();
+    let contract_id = env.register(SpatialAttestationRegistry, ());
+    let client = SpatialAttestationRegistryClient::new(&env, &contract_id);
+    // Deliberately no mock_all_auths: the write must be rejected atomically.
+    let submitter = Address::generate(&env);
+    let hash = sample_hash(&env, 56);
+
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        client.attest(
+            &submitter,
+            &hash,
+            &String::from_str(&env, "8"),
+            &None,
+        );
+    }));
+    assert!(result.is_err(), "attest without authorization must fail");
+    assert_eq!(client.total_attestations(), 0);
+    assert!(client.verify(&hash).is_none());
+}
+
+#[test]
+fn attest_extends_persistent_ttl() {
+    let env = Env::default();
+    let contract_id = env.register(SpatialAttestationRegistry, ());
+    let client = SpatialAttestationRegistryClient::new(&env, &contract_id);
+    env.mock_all_auths();
+
+    let submitter = Address::generate(&env);
+    let hash = sample_hash(&env, 57);
+    client.attest(&submitter, &hash, &String::from_str(&env, "9"), &None);
+
+    env.as_contract(&contract_id, || {
+        let attestation_ttl = env
+            .storage()
+            .persistent()
+            .get_ttl(&DataKey::Attestation(hash.clone()));
+        let total_ttl = env.storage().persistent().get_ttl(&DataKey::Total);
+        assert!(attestation_ttl >= EXTEND_TO_LEDGERS - 1);
+        assert!(attestation_ttl <= EXTEND_TO_LEDGERS);
+        assert!(total_ttl >= EXTEND_TO_LEDGERS - 1);
+        assert!(total_ttl <= EXTEND_TO_LEDGERS);
+    });
+
+    // A later verify refreshes the entry's TTL without rewriting the record.
+    env.ledger().with_mut(|li| li.sequence_number += 10_000);
+    client.verify(&hash);
+    env.as_contract(&contract_id, || {
+        let refreshed = env
+            .storage()
+            .persistent()
+            .get_ttl(&DataKey::Attestation(hash));
+        assert!(refreshed >= EXTEND_TO_LEDGERS - 1);
+        assert!(refreshed <= EXTEND_TO_LEDGERS);
+    });
 }

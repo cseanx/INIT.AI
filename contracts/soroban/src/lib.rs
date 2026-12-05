@@ -51,9 +51,10 @@ pub enum DataKey {
     Total,
 }
 
-/// Persistent-storage bump: extend by ~1 year after each touch.
-const EXTEND_WARM_ENTRIES: u32 = 100;
-const EXTEND_TO_LEDGERS: u32 = 530_000;
+/// Persistent-storage bump: extend entries to the network maximum (~1 year)
+/// whenever they are written or read.
+const EXTEND_TO_LEDGERS: u32 = 6_312_000;
+const EXTEND_THRESHOLD: u32 = EXTEND_TO_LEDGERS - 1;
 
 /// INIT.AI's registry of spatial data attestations.
 #[contract]
@@ -112,7 +113,7 @@ impl SpatialAttestationRegistry {
         env.storage().persistent().set(&key, &attestation);
         env.storage()
             .persistent()
-            .extend_ttl(&key, EXTEND_WARM_ENTRIES, EXTEND_TO_LEDGERS);
+            .extend_ttl(&key, EXTEND_THRESHOLD, EXTEND_TO_LEDGERS);
 
         let total_key = DataKey::Total;
         let total: u32 = env.storage().persistent().get(&total_key).unwrap_or(0);
@@ -120,7 +121,7 @@ impl SpatialAttestationRegistry {
         env.storage().persistent().set(&total_key, &new_total);
         env.storage()
             .persistent()
-            .extend_ttl(&total_key, EXTEND_WARM_ENTRIES, EXTEND_TO_LEDGERS);
+            .extend_ttl(&total_key, EXTEND_THRESHOLD, EXTEND_TO_LEDGERS);
 
         attestation
     }
@@ -136,7 +137,7 @@ impl SpatialAttestationRegistry {
         if attestation.is_some() {
             env.storage()
                 .persistent()
-                .extend_ttl(&key, EXTEND_WARM_ENTRIES, EXTEND_TO_LEDGERS);
+                .extend_ttl(&key, EXTEND_THRESHOLD, EXTEND_TO_LEDGERS);
         }
         attestation
     }
