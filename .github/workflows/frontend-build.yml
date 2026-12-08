@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "src/**"
+      - "tests/**"
+      - "shared/**"
       - "public/**"
       - "index.html"
       - "package.json"
@@ -14,6 +16,8 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "tests/**"
+      - "shared/**"
       - "public/**"
       - "index.html"
       - "package.json"
