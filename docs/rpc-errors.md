@@ -77,13 +77,12 @@ The `code` value is stable for UI mapping and tests.
 | `REPORT_MISMATCH` | `prev_hash` belongs to a different report. | 200, `ok:false` | Revisions must link within the same report. |
 | `CONTRACT_ERROR` | Any other contract or simulation failure. | 200, `ok:false` | The transaction could not be simulated; try again shortly. |
 | `INVALID_XDR` | Missing or malformed transaction envelope. | 422 | The transaction XDR is missing or malformed. |
-| `RPC_UNREACHABLE` | Connection or timeout reaching Soroban RPC. | 502 | Could not reach Stellar Testnet; check the connection and retry. |
+| `RPC_UNREACHABLE` | Connection error reaching Soroban RPC. | 502 | Could not reach Stellar Testnet; check the connection and retry. |
 | `RPC_HTTP_ERROR` | Non-2xx response or invalid JSON from RPC. | 502 | Stellar RPC returned an HTTP or payload error. |
+| `TIMEOUT` | The RPC connection timed out. | 502 | Stellar RPC timed out; retry shortly. |
 
-`TIMEOUT` and `UNKNOWN` remain reserved names in the service documentation.
-They are not currently emitted as distinct classifier results:
-transport timeouts are classified as `RPC_UNREACHABLE`, and unclassified
-contract failures fall back to `CONTRACT_ERROR`.
+`UNKNOWN` remains a reserved fallback name. Transport timeouts are emitted as
+`TIMEOUT`; unclassified contract failures fall back to `CONTRACT_ERROR`.
 
 Client-side wallet errors use the same user-facing vocabulary:
 
@@ -110,6 +109,8 @@ Client-side wallet errors use the same user-facing vocabulary:
 | Unfunded account | RPC `getAccount` 404 | Friendbot guidance | `attestation.ts` |
 | Insufficient XLM | Client wallet / RPC fee path | Insufficient-balance guidance | `wallet.ts` |
 | RPC unreachable | Client submit or backend proxy | `RPC_UNREACHABLE`, HTTP 502 | `stellar_simulate.py`; `test_simulate_rpc_unreachable_502` |
+| RPC timeout | Backend proxy | `TIMEOUT`, HTTP 502 | `stellar_simulate.py`; `test_simulate_timeout_502` |
+| Invalid or oversized XDR | Backend validation | `INVALID_XDR`, HTTP 422 | `test_simulate_invalid_base64_422`; `test_simulate_oversized_xdr_422` |
 | Confirmation timeout | Client poll deadline | Timeout guidance; transaction may still land | `attestation.ts` `waitForConfirmation` |
 | Expired time bounds | RPC submit | Explicit failure; retry with a fresh transaction | `attestation.ts` |
 | Transaction failed on-chain | Confirmation poll | Failed state, no success claim | `attestation.ts` |
@@ -121,9 +122,10 @@ Client-side wallet errors use the same user-facing vocabulary:
 
 ### Unit tests
 
-`backend/tests/test_stellar_simulate.py` contains ten tests, all passing:
+`backend/tests/test_stellar_simulate.py` contains fourteen tests, all passing:
 
 - `test_rpc_post_sends_user_agent`
+- `test_rpc_post_timeout_is_classified`
 - `test_simulate_ok`
 - `test_simulate_duplicate_maps_code`
 - `test_simulate_unknown_prev_maps_code`
@@ -131,16 +133,19 @@ Client-side wallet errors use the same user-facing vocabulary:
 - `test_simulate_contract_error_fallback`
 - `test_simulate_rpc_http_error_502`
 - `test_simulate_rpc_unreachable_502`
+- `test_simulate_timeout_502`
 - `test_simulate_invalid_xdr_422`
+- `test_simulate_invalid_base64_422`
+- `test_simulate_oversized_xdr_422`
 - `test_geojson_hash_endpoint`
 
 Run from `backend/`:
 
 ```bash
-python -m pytest tests/test_stellar_simulate.py -q   # 10 passed
+python -m pytest tests/test_stellar_simulate.py -q   # 14 passed
 ```
 
-The complete backend suite is **63 passed** on 2026-12-08.
+The complete backend suite is **75 passed** on 2026-12-08.
 
 ### Live Testnet
 
@@ -180,8 +185,8 @@ curl -X POST https://api.initai.site/api/stellar/simulate \
 
 ## 6. Reviewer checklist
 
-1. Run the simulation tests and confirm ten passes.
-2. Run the full backend suite and confirm 63 passes.
+1. Run the simulation tests and confirm fourteen passes.
+2. Run the full backend suite and confirm 75 passes.
 3. Confirm the current contract ID on Stellar Expert.
 4. Confirm `total_attestations` returns 3 on the v3 contract.
 5. Open the dApp and inspect the current "Verify on Stellar" review step.
