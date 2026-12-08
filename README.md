@@ -318,14 +318,14 @@ One table for reviewers - everything needed to verify this project:
 | Live dApp | [https://www.initai.site](https://www.initai.site) |
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) (FastAPI/OpenAPI) |
 | Canonicalization spec | [`docs/canonical-v1.md`](docs/canonical-v1.md) (`initai-canonical-v1`) + [spec section](#canonicalization-specification-initai-canonical-v1) - rules + `backend/app/services/report_hash.py` (reports) + `backend/app/services/geojson_hash.py` (GeoJSON annex) |
-| Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (6 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (9 GeoJSON vectors) |
+| Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (7 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (10 GeoJSON vectors) |
 | XDR-prepare | `GET /api/reports/{id}/xdr-prepare` â†’ `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |
 | Simulation | `POST /api/stellar/simulate {xdr}` â†’ `{ok, code, message}` â€” structured codes in [`docs/rpc-errors.md`](docs/rpc-errors.md) |
 | Validation | [`docs/qa-checklist.md`](docs/qa-checklist.md) (E2E matrix + live results) + [`docs/lgu-quickstart.md`](docs/lgu-quickstart.md) (LGU guide) + [`docs/demo-script.md`](docs/demo-script.md) |
 | GeoJSON hash | `POST /api/stellar/geojson-hash` â†’ `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
-| Latest local verification | 2026-12-04: contract `15/15`, backend `58/58`, frontend production build passed. |
+| Latest local verification | 2026-12-08: contract `15/15`, backend `62/62`, frontend production build passed. |
 | Demo video | Script + shot list [`docs/demo-script.md`](docs/demo-script.md) (recording = 1 remaining manual step) | 
 
 ## Current Testnet Contract
