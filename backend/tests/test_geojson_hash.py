@@ -3,6 +3,7 @@
 Run: `python -m pytest tests/test_geojson_hash.py -q` (from `backend/`).
 """
 
+import copy
 import hashlib
 import json
 import sys
@@ -105,6 +106,33 @@ def test_nfc_normalization_is_stable():
     decomposed["features"][0]["properties"]["name"] = "Mun\u0303oz, Jose\u0301"
     assert geojson_hash(composed) == geojson_hash(decomposed)
     assert "Muñoz" in canonical_geojson(composed)
+
+
+def test_nested_unicode_property_is_normalized():
+    composed = sample_fc()
+    decomposed = sample_fc()
+    composed["features"][0]["properties"]["meta"] = {"label": "Muñoz"}
+    decomposed["features"][0]["properties"]["meta"] = {"label": "Mun\u0303oz"}
+    assert geojson_hash(composed) == geojson_hash(decomposed)
+    assert "Muñoz" in canonical_geojson(composed)
+
+
+def test_bbox_is_rounded_to_six_decimals():
+    a = sample_fc()
+    b = sample_fc()
+    a["bbox"] = [121.0, 14.6, 121.18, 14.78]
+    b["bbox"] = [121.0000000001, 14.6000000001, 121.1800000001, 14.7800000001]
+    assert geojson_hash(a) == geojson_hash(b)
+
+
+def test_feature_order_is_preserved():
+    a = sample_fc()
+    second = copy.deepcopy(a["features"][0])
+    second["properties"]["id"] = "lst-003"
+    a["features"] = [a["features"][0], second]
+    b = copy.deepcopy(a)
+    b["features"] = [b["features"][1], b["features"][0]]
+    assert geojson_hash(a) != geojson_hash(b)
 
 
 def test_unicode_not_escaped():
