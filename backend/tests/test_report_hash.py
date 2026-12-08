@@ -81,9 +81,18 @@ def test_known_vector_matches_manual_sha256():
     manual = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     expected = hashlib.sha256(manual.encode("utf-8")).hexdigest()
     assert attestation_hash(make_report()) == expected
+    # Fixed reviewer-facing vector documented in docs/canonical-v1.md.
+    assert attestation_hash(make_report()) == "3c4f65ba6f5f906a461877379c75bac37e4a56497bdb43eb664e390381d2d59c"
     # Spot-check the compact/sorted shape is really in play:
     assert '"avgSurfaceTemp":36.5' in manual
     assert manual.startswith('{"area":"')
+
+
+def test_nfc_normalization_is_stable():
+    composed = make_report(prepared_by="Muñoz, José")
+    decomposed = make_report(prepared_by="Mun\u0303oz, Jose\u0301")
+    assert attestation_hash(composed) == attestation_hash(decomposed)
+    assert "Muñoz" in canonical_json(composed)
 
 
 def test_unicode_is_not_escaped():
