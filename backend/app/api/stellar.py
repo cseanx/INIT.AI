@@ -134,7 +134,7 @@ def simulate(body: SimulateRequest) -> SimulateResponse:
             network_label=network_cfg.label,
         )
     except StellarRpcError as exc:
-        status = 502 if exc.code in ("RPC_UNREACHABLE", "RPC_HTTP_ERROR") else 422
+        status = 502 if exc.code in ("RPC_UNREACHABLE", "RPC_HTTP_ERROR", "TIMEOUT") else 422
         raise HTTPException(status_code=status, detail={"code": exc.code, "message": str(exc), "detail": exc.detail})
     return SimulateResponse(ok=result.ok, code=result.code, message=result.message, data=result.data)
 
