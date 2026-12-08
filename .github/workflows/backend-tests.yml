@@ -19,6 +19,10 @@ jobs:
     name: Canonicalization and RPC tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Settings requires a database URL at import time; the tests override
+      # the session with an in-memory SQLite database.
+      DATABASE_URL: sqlite:///./ci.db
     defaults:
       run:
         working-directory: backend
