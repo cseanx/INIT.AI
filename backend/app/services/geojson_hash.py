@@ -90,10 +90,12 @@ def _normalize_coords(obj: Any) -> Any:
     if isinstance(obj, int):
         return obj
     if isinstance(obj, float):
-        if obj.is_integer():
-            # Coordinates like 121.0 -> 121 (matches JS `121`)
-            return int(obj)
-        return round(obj, _COORD_PRECISION)
+        rounded = round(obj, _COORD_PRECISION)
+        if rounded.is_integer():
+            # Coordinates like 121.0000000001 round to 121 and must serialize
+            # as `121` (not `121.0`), matching JavaScript.
+            return int(rounded)
+        return rounded
     return obj
 
 
