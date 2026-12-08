@@ -52,3 +52,4 @@ backend/.env
 docs/*
 !docs/canonical-v1.md
 !docs/rpc-errors.md
+!docs/week-2/
