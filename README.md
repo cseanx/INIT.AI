@@ -325,7 +325,7 @@ One table for reviewers - everything needed to verify this project:
 | GeoJSON hash | `POST /api/stellar/geojson-hash` â†’ `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
-| Latest local verification | 2026-12-08: contract `15/15`, backend `62/62`, frontend production build passed. |
+| Latest local verification | 2026-12-08: contract `15/15`, backend `63/63`, frontend production build passed. |
 | Demo video | Script + shot list [`docs/demo-script.md`](docs/demo-script.md) (recording = 1 remaining manual step) | 
 
 ## Current Testnet Contract

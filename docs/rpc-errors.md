@@ -121,8 +121,9 @@ Client-side wallet errors use the same user-facing vocabulary:
 
 ### Unit tests
 
-`backend/tests/test_stellar_simulate.py` contains nine tests, all passing:
+`backend/tests/test_stellar_simulate.py` contains ten tests, all passing:
 
+- `test_rpc_post_sends_user_agent`
 - `test_simulate_ok`
 - `test_simulate_duplicate_maps_code`
 - `test_simulate_unknown_prev_maps_code`
@@ -136,10 +137,10 @@ Client-side wallet errors use the same user-facing vocabulary:
 Run from `backend/`:
 
 ```bash
-python -m pytest tests/test_stellar_simulate.py -q   # 9 passed
+python -m pytest tests/test_stellar_simulate.py -q   # 10 passed
 ```
 
-The complete backend suite is **62 passed** on 2026-12-08.
+The complete backend suite is **63 passed** on 2026-12-08.
 
 ### Live Testnet
 
@@ -179,8 +180,8 @@ curl -X POST https://api.initai.site/api/stellar/simulate \
 
 ## 6. Reviewer checklist
 
-1. Run the simulation tests and confirm nine passes.
-2. Run the full backend suite and confirm 62 passes.
+1. Run the simulation tests and confirm ten passes.
+2. Run the full backend suite and confirm 63 passes.
 3. Confirm the current contract ID on Stellar Expert.
 4. Confirm `total_attestations` returns 3 on the v3 contract.
 5. Open the dApp and inspect the current "Verify on Stellar" review step.
