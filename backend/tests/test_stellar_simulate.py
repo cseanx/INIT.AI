@@ -47,6 +47,30 @@ def _mock_rpc(monkeypatch, payload):
     )
 
 
+class _FakeRpcResponse:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return b'{"jsonrpc":"2.0","id":1,"result":{}}'
+
+
+def test_rpc_post_sends_user_agent(monkeypatch):
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["headers"] = {key.lower(): value for key, value in request.header_items()}
+        return _FakeRpcResponse()
+
+    monkeypatch.setattr(sim.urllib.request, "urlopen", fake_urlopen)
+    payload = sim._rpc_post("https://example.invalid", "simulateTransaction", {"transaction": "x"})
+    assert payload == {"jsonrpc": "2.0", "id": 1, "result": {}}
+    assert captured["headers"]["user-agent"].startswith("INIT.AI-backend/")
+
+
 def test_simulate_ok(monkeypatch, client):
     _mock_rpc(monkeypatch, {"result": {"results": [{"xdr": "AAAA"}], "cost": {"cpuInsns": "1"}}})
     res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
