@@ -46,3 +46,6 @@ jobs:
 
       - name: Build the frontend
         run: npm run build
+
+      - name: Run canonicalization parity tests
+        run: npm test
