@@ -43,7 +43,13 @@ def _rpc_post(rpc_url: str, method: str, params: dict, network_label: str = "Tes
     request = urllib.request.Request(
         rpc_url.rstrip("/"),
         data=body,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            # Public Soroban RPC endpoints sit behind Cloudflare, which blocks
+            # the default Python-urllib user agent (HTTP 403).
+            "User-Agent": "INIT.AI-backend/1.0 (+https://www.initai.site)",
+        },
         method="POST",
     )
     try:
