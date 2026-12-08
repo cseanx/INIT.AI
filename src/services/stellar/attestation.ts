@@ -21,6 +21,7 @@ const CONFIRM_POLL_MS = 3_000;
 /** Deterministic JSON: object keys sorted recursively, arrays in order.
  *  Stable across sessions and machines. */
 export function canonicalize(value: unknown): string {
+    if (typeof value === 'string') return JSON.stringify(value.normalize('NFC'));
     if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
     if (Array.isArray(value)) return `[${value.map(canonicalize).join(',')}]`;
     const record = value as Record<string, unknown>;
@@ -28,7 +29,7 @@ export function canonicalize(value: unknown): string {
         '{' +
         Object.keys(record)
             .sort()
-            .map((k) => `${JSON.stringify(k)}:${canonicalize(record[k])}`)
+            .map((k) => `${JSON.stringify(k.normalize('NFC'))}:${canonicalize(record[k])}`)
             .join(',') +
         '}'
     );
