@@ -72,7 +72,7 @@ await sha256Hex(canonicalize(payload))
 
 ### Report test vectors
 
-`backend/tests/test_report_hash.py` contains seven tests:
+`backend/tests/test_report_hash.py` contains ten tests:
 
 | # | Vector | What it asserts |
 |---|---|---|
@@ -83,6 +83,9 @@ await sha256Hex(canonicalize(payload))
 | 5 | known vector | Matches a manual SHA-256 over the canonical JSON and the fixed digest below. |
 | 6 | Unicode | Raw `Muñoz, José` UTF-8 remains stable. |
 | 7 | NFC normalization | Composed and decomposed spellings hash identically. |
+| 8 | nested Unicode | NFC applies inside arrays and recommendation text. |
+| 9 | naive timestamp | A naive `generated_at` is treated as UTC. |
+| 10 | empty/null fields | Empty arrays and null optional fields serialize stably. |
 
 **Known digest for the test fixture** (`make_report()` in
 `backend/tests/test_report_hash.py`, verified 2026-12-08):
@@ -94,8 +97,11 @@ await sha256Hex(canonicalize(payload))
 Run from `backend/`:
 
 ```bash
-python -m pytest tests/test_report_hash.py -q   # 7 passed
+python -m pytest tests/test_report_hash.py -q   # 10 passed
 ```
+
+The same fixture is published in `shared/canonical-v1-vectors.json` and is
+loaded by the browser parity test in `tests/canonical.test.ts`.
 
 ---
 
@@ -117,7 +123,7 @@ annex hashes spatial inputs off-chain for provenance.
 
 ### GeoJSON test vectors
 
-`backend/tests/test_geojson_hash.py` contains ten tests:
+`backend/tests/test_geojson_hash.py` contains thirteen tests:
 
 | # | Vector | What it asserts |
 |---|---|---|
@@ -131,6 +137,9 @@ annex hashes spatial inputs off-chain for provenance.
 | 8 | string round trip | `geojson_hash_of_str` matches object hashing. |
 | 9 | invalid JSON | Invalid JSON raises `ValueError`. |
 | 10 | NFC normalization | Composed and decomposed property text hash identically. |
+| 11 | nested Unicode | NFC applies inside nested property objects. |
+| 12 | bbox rounding | `bbox` coordinates receive the same 6-decimal treatment. |
+| 13 | feature order | Reordering `features` changes the digest. |
 
 **Known digest for the test fixture** (`sample_fc()` in
 `backend/tests/test_geojson_hash.py`, verified 2026-12-08):
@@ -142,7 +151,7 @@ annex hashes spatial inputs off-chain for provenance.
 Run from `backend/`:
 
 ```bash
-python -m pytest tests/test_geojson_hash.py -q   # 10 passed
+python -m pytest tests/test_geojson_hash.py -q   # 13 passed
 ```
 
 Endpoint: `POST /api/stellar/geojson-hash` accepts arbitrary GeoJSON and
@@ -160,6 +169,11 @@ returns `{canonicalJson, hash}`. It is public and requires no authentication.
 | Unicode NFC | `_nfc()` before serialization | `value.normalize("NFC")` in `canonicalize()` |
 | `36.0` → `36` | `_num()` | Native `JSON.stringify(36.0) === "36"` |
 | Coordinates | `round(x, 6)` in `coordinates` / `bbox` | Same rule in the GeoJSON annex |
+
+The browser parity test (`tests/canonical.test.ts`) loads
+`shared/canonical-v1-vectors.json` and asserts the same `3c4f…d59c` digest with
+the actual browser `canonicalize` / `sha256Hex` functions. Run it with
+`npm test`.
 
 The client prefers `GET /api/reports/{id}/xdr-prepare` when online; it returns
 the server-authoritative hash, `prevHash`, contract ID, and invocation args.
@@ -199,8 +213,9 @@ service. The report fixture in the test file is the reviewer-facing example.
 
 Reviewer checklist:
 
-1. Run the 7 report tests and 10 GeoJSON tests.
-2. Confirm the known fixture digests above.
-3. Compare the Python and JavaScript serialization rules.
-4. Confirm the public GeoJSON endpoint returns the same canonical JSON that
+1. Run the 10 report tests and 13 GeoJSON tests.
+2. Run `npm test` and confirm the browser parity test passes.
+3. Confirm the known fixture digests above.
+4. Compare the Python and JavaScript serialization rules.
+5. Confirm the public GeoJSON endpoint returns the same canonical JSON that
    the service produces.
