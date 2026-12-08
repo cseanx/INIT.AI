@@ -79,6 +79,26 @@ def test_simulate_report_mismatch_maps_code(monkeypatch, client):
     assert res.json()["code"] == "REPORT_MISMATCH"
 
 
+def test_simulate_contract_error_fallback(monkeypatch, client):
+    _mock_rpc(monkeypatch, {"result": {"error": "HostError: unexpected contract failure"}})
+    res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
+    assert res.status_code == 200
+    assert res.json()["ok"] is False
+    assert res.json()["code"] == "CONTRACT_ERROR"
+
+
+def test_simulate_rpc_http_error_502(monkeypatch, client):
+    def boom(rpc_url, method, params, network_label="Testnet"):
+        raise sim.StellarRpcError(
+            "RPC_HTTP_ERROR", "Stellar RPC returned HTTP 503."
+        )
+
+    monkeypatch.setattr(sim, "_rpc_post", boom)
+    res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
+    assert res.status_code == 502
+    assert res.json()["detail"]["code"] == "RPC_HTTP_ERROR"
+
+
 def test_simulate_rpc_unreachable_502(monkeypatch, client):
     def boom(rpc_url, method, params, network_label="Testnet"):
         raise sim.StellarRpcError(

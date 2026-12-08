@@ -3,6 +3,7 @@
 Run: `python -m pytest tests/test_xdr_prepare.py -q` (from `backend/`).
 """
 
+import hashlib
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -63,6 +64,9 @@ def test_xdr_prepare_first_version_has_null_prev(client):
     assert data["prevHash"] is None
     assert data["function"] == "attest"
     assert data["network"] == "testnet"
+    assert data["contractId"] == settings.stellar_testnet_contract_id
+    assert data["contractId"].startswith("CCAV")
+    assert hashlib.sha256(data["canonicalPayload"].encode("utf-8")).hexdigest() == data["hash"]
     assert len(data["args"]) == 4
     assert data["args"][1]["value"] == data["hash"]
     assert data["args"][3]["value"] is None
