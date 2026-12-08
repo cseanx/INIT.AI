@@ -3,6 +3,7 @@
 Run: `python -m pytest tests/test_stellar_simulate.py -q` (from `backend/`).
 """
 
+import base64
 import sys
 from pathlib import Path
 
@@ -69,6 +70,39 @@ def test_rpc_post_sends_user_agent(monkeypatch):
     payload = sim._rpc_post("https://example.invalid", "simulateTransaction", {"transaction": "x"})
     assert payload == {"jsonrpc": "2.0", "id": 1, "result": {}}
     assert captured["headers"]["user-agent"].startswith("INIT.AI-backend/")
+
+
+def test_rpc_post_timeout_is_classified(monkeypatch):
+    def fake_urlopen(request, timeout):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(sim.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(sim.StellarRpcError) as exc:
+        sim._rpc_post("https://example.invalid", "simulateTransaction", {"transaction": "x"})
+    assert exc.value.code == "TIMEOUT"
+
+
+def test_simulate_timeout_502(monkeypatch, client):
+    def timeout(rpc_url, method, params, network_label="Testnet"):
+        raise sim.StellarRpcError("TIMEOUT", "Stellar RPC timed out.")
+
+    monkeypatch.setattr(sim, "_rpc_post", timeout)
+    res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
+    assert res.status_code == 502
+    assert res.json()["detail"]["code"] == "TIMEOUT"
+
+
+def test_simulate_invalid_base64_422(client):
+    res = client.post("/api/stellar/simulate", json={"xdr": "!" * 20})
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "INVALID_XDR"
+
+
+def test_simulate_oversized_xdr_422(client):
+    huge = base64.b64encode(b"x" * (sim.MAX_XDR_BYTES + 1)).decode("ascii")
+    res = client.post("/api/stellar/simulate", json={"xdr": huge})
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "INVALID_XDR"
 
 
 def test_simulate_ok(monkeypatch, client):
