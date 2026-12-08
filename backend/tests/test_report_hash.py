@@ -95,6 +95,49 @@ def test_nfc_normalization_is_stable():
     assert "Muñoz" in canonical_json(composed)
 
 
+def test_nested_unicode_is_normalized():
+    composed = make_report(
+        datasets=["Muñoz"],
+        sections=["José"],
+        recommendations="Muñoz",
+    )
+    decomposed = make_report(
+        datasets=["Mun\u0303oz"],
+        sections=["Jose\u0301"],
+        recommendations="Mun\u0303oz",
+    )
+    assert attestation_hash(composed) == attestation_hash(decomposed)
+    assert "Muñoz" in canonical_json(composed)
+    assert "José" in canonical_json(composed)
+
+
+def test_naive_generated_at_is_treated_as_utc():
+    aware = make_report(generated_at=datetime(2026, 8, 1, 6, 30, tzinfo=timezone.utc))
+    naive = make_report(generated_at=datetime(2026, 8, 1, 6, 30))
+    assert attestation_hash(aware) == attestation_hash(naive)
+    assert '"generatedAt":"2026-08-01T06:30:00+00:00"' in canonical_json(naive)
+
+
+def test_empty_and_null_fields_serialize_stably():
+    report = make_report(
+        area=None,
+        city=None,
+        coverage=None,
+        prepared_by=None,
+        datasets=[],
+        areas=[],
+        sections=[],
+        recommendations="",
+        peak_area=None,
+        generated_at=None,
+    )
+    canonical = canonical_json(report)
+    assert '"datasets":[]' in canonical
+    assert '"preparedBy":null' in canonical
+    assert '"generatedAt":null' in canonical
+    assert attestation_hash(report) == attestation_hash(report)
+
+
 def test_unicode_is_not_escaped():
     report = make_report(prepared_by="Muñoz, José")
     manual = json.dumps(
