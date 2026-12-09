@@ -5,7 +5,7 @@ import Card from '../components/common/Card';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import StellarVerifyPanel from '../components/reports/StellarVerifyPanel';
-import { useApiData } from '../hooks/useApiData';
+import { useApiResource } from '../hooks/useApiResource';
 import { api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import { discardLocalReport, loadCurrentReport, loadStoredReports } from '../reports/reportService';
@@ -59,7 +59,7 @@ export default function ReportEditor() {
     const idParam = searchParams.get('id');
     // Read-only mode: /report/edit?id=X&mode=view hides save/delete controls.
     const viewMode = searchParams.get('mode') === 'view';
-    const hotspots = useApiData(api.getHotspots);
+    const snapshotResource = useApiResource(api.getHotspotSnapshot);
     const [report, setReport] = useState<Report | null | undefined>(undefined);
     const [recommendations, setRecommendations] = useState('');
     const [saving, setSaving] = useState(false);
@@ -223,7 +223,7 @@ export default function ReportEditor() {
 
     const priorityCount =
         report.city === 'Quezon City'
-            ? (hotspots ?? []).filter((b) => b.priority).length
+            ? (snapshotResource.data?.barangays ?? []).filter((b) => b.priority).length
             : 0;
     const period = reportPeriod(report.periodStart, report.periodEnd);
 
@@ -295,6 +295,23 @@ export default function ReportEditor() {
                                         Not yet on server
                                     </span>
                                 ) : null}
+                                {report.snapshotHash ? (
+                                    <span
+                                        className="rounded-full border border-mint/25 bg-mint/10 px-[10px] py-[4px] text-mint"
+                                        title={`Metrics derived from the ${report.snapshotPeriodStart} to ${report.snapshotPeriodEnd} snapshot (${report.snapshotMethodVersion ?? 'method'}).`}
+                                    >
+                                        <i className="fa-solid fa-satellite mr-[5px]"></i>
+                                        Snapshot{' '}
+                                        {report.snapshotPeriodStart ?? '—'} to{' '}
+                                        {report.snapshotPeriodEnd ?? '—'} ·{' '}
+                                        {report.snapshotHash.slice(0, 8)}
+                                    </span>
+                                ) : report.city === 'Quezon City' ? (
+                                    <span className="rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-[10px] py-[4px] text-[#ffb03a]">
+                                        <i className="fa-solid fa-triangle-exclamation mr-[5px]"></i>
+                                        No snapshot provenance
+                                    </span>
+                                ) : null}
                             </div>
                         </div>
                         <div className="flex items-center gap-[8px]">
@@ -335,7 +352,7 @@ export default function ReportEditor() {
                         <Stat label="Peak Surface Temp" value={report.peakTemp != null ? `${report.peakTemp}°C` : '—'} icon="fa-fire" />
                         <Stat label="Avg Canopy Coverage" value={report.avgCanopy != null ? `${report.avgCanopy}%` : '—'} icon="fa-tree" />
                         <Stat label="Critical / High Zones" value={report.criticalCount != null ? `${report.criticalCount} / ${report.highCount ?? '—'}` : '—'} icon="fa-triangle-exclamation" />
-                        <Stat label="Active Mitigation" value={report.mitigationProjects != null ? `${report.mitigationProjects}` : '—'} icon="fa-seedling" />
+                        <Stat label="Recommended Interventions" value={report.mitigationProjects != null ? `${report.mitigationProjects}` : '-'} icon="fa-seedling" />
                     </div>
                 </div>
 
@@ -360,8 +377,8 @@ export default function ReportEditor() {
                                         currently tracks {report.criticalCount ?? 0} critical, {report.highCount ?? 0} high,
                                         and {report.moderateCount ?? 0} moderate heat zones with{' '}
                                         <strong className="text-white">{report.avgCanopy ?? '—'}%</strong> average canopy
-                                        coverage, supported by {report.mitigationProjects ?? 0} recorded mitigation
-                                        projects.
+                                        coverage, supported by {report.mitigationProjects ?? 0} recommended
+                                        interventions.
                                     </p>
                                 </SectionBlock>
                             );
@@ -402,9 +419,9 @@ export default function ReportEditor() {
                                 <SectionBlock key="canopy" icon={meta.icon} title="Canopy Analysis">
                                     <p className="text-[13px] leading-relaxed text-[#ccc]">
                                         Average canopy coverage in {report.city ?? 'the city'} is{' '}
-                                        <strong className="text-white">{report.avgCanopy ?? '—'}%</strong>. The Canopy
-                                        Assessment page provides per-barangay coverage and change-over-time
-                                        projections.
+                                        <strong className="text-white">{report.avgCanopy ?? '-'}%</strong>. The Canopy
+                                        Assessment page provides per-barangay current tree cover;
+                                        historical canopy change is not available in this pilot.
                                     </p>
                                 </SectionBlock>
                             );
@@ -466,8 +483,8 @@ export default function ReportEditor() {
                                     <ul className="list-disc pl-[18px] text-[13px] leading-relaxed text-[#ccc]">
                                         <li>Satellite land-surface temperature (LST) layers for {report.city ?? 'the city'}</li>
                                         <li>INIT.AI hotspot registry ({(report.criticalCount ?? 0) + (report.highCount ?? 0)} critical/high)</li>
-                                        <li>Canopy assessment survey ({report.avgCanopy ?? '—'}% avg coverage)</li>
-                                        <li>LGU mitigation project records ({report.mitigationProjects ?? 0} projects)</li>
+                                        <li>Canopy assessment survey ({report.avgCanopy ?? '-'}% avg coverage)</li>
+                                        <li>Mitigation recommendations ({report.mitigationProjects ?? 0} interventions)</li>
                                     </ul>
                                 </SectionBlock>
                             );

@@ -33,7 +33,7 @@ npm run preview    # serve the production build
 
 - All chart instances are destroyed on unmount (`components/common/ChartCanvas.tsx`).
 - Pages are lazy-loaded; Chart.js is split into its own chunk.
-- The Heat Map's LST overlay is real NASA GIBS MODIS daily or 8-day land-surface temperature (1 km, day/night, about a three-to-four-day daily delay), rendered on the INIT.AI 10-40°C color scale. The Quezon City 8-day hotspot pilot is real too: raw NASA MODIS Aqua `MYD11A2` daytime LST with `QC_Day` clear-sky filtering, a p90 per PSA/NAMRIA barangay, and ESA WorldCover 2021 tree/built-up fractions. Hotspots are 1 km satellite pixels, not barangay sensors; the inspector, canopy time series, mitigation, and other environmental metrics remain prototype data.
+- The Heat Map's LST overlay is real NASA GIBS MODIS daily or 8-day land-surface temperature (1 km, day/night, about a three-to-four-day daily delay), rendered on the INIT.AI 10-40°C color scale. The Quezon City 8-day hotspot pilot is real too: raw NASA MODIS Aqua `MYD11A2` daytime LST with `QC_Day` clear-sky filtering, a p90 per PSA/NAMRIA barangay, and ESA WorldCover 2021 land-cover fractions. Hotspots are 1 km satellite pixels, not barangay sensors. Dashboard aggregates, canopy current cover, mitigation recommendations, inspector readings, and report metrics now derive from that same snapshot; historical canopy change, population exposure, and hourly temperature remain explicitly unavailable.
 
 
 ## 1. The Problem
@@ -98,6 +98,13 @@ The current pilot is **Quezon City only**. It uses the latest NASA MODIS Aqua
   relative to Quezon City, not an absolute health standard.
 - **Resolution:** 1 km satellite pixels. A barangay reading is a zonal summary
   of those pixels and must not be read as a barangay-level sensor.
+- **Snapshot summary:** every barangay, including below-threshold and no-data
+  areas, plus city means, severity counts, and WorldCover land-cover shares.
+- **Provenance:** each snapshot carries a SHA-256 `snapshot_hash`. Reports pin
+  the period, method version, and hash that produced their metrics.
+- **Mitigation:** recommendations are rule-based from measured heat, tree cover,
+  and built-up share. No cooling estimate is claimed until a verified model is
+  added.
 
 Other cities show an explicit unavailable state. The snapshot is refreshed by
 `python -m app.jobs.hotspots_qc --persist` from `backend/`; the API serves the

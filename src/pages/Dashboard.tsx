@@ -10,9 +10,9 @@ import DashboardChart from '../components/dashboard/DashboardChart';
 import MiniHotspotList from '../components/dashboard/MiniHotspotList';
 import HeatScale from '../components/common/HeatScale';
 import { api } from '../services/api';
-import { dashboardStats } from '../data/mockData';
-import { useApiData } from '../hooks/useApiData';
+import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
+import type { StatCardData } from '../types';
 
 const PRIMARY_BTN_CLASSES =
     'cursor-pointer rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[13px_20px] text-[14px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)] sm:p-[14px_24px] sm:text-[14.5px]';
@@ -23,27 +23,90 @@ export default function Dashboard() {
     const navigate = useNavigate();
     const { selected: activeCity, setSelected: setActiveCity } = useCity();
     const isPilotCity = activeCity === 'Quezon City';
-    const hotspotData = useApiData(api.getHotspots);
+    const snapshotResource = useApiResource(api.getHotspotSnapshot);
     // The snapshot is Quezon City only; other cities get an explicit
     // unavailable state instead of borrowed QC readings.
-    const barangays = isPilotCity ? hotspotData : null;
-    const topHotspot = barangays
-        ? [...barangays].sort((a, b) => b.temp - a.temp)[0]
-        : undefined;
-    const stats = dashboardStats.map((stat) =>
-        stat.label === 'Active Hotspots'
-            ? {
-                  ...stat,
-                  value: barangays ? String(barangays.length) : '—',
-                  trendIcon: 'fa-satellite',
-                  trend: isPilotCity ? '8-day' : 'QC',
-                  trendNote: isPilotCity ? 'MODIS snapshot' : 'pilot only',
-              }
-            : stat,
-    );
+    const snapshot = isPilotCity ? snapshotResource.data : null;
+    const barangays = snapshot?.items ?? null;
+    const priorityHotspots = barangays?.filter((b) => b.priority) ?? [];
+    const summary = snapshot?.summary ?? null;
+    const previous = summary?.previous ?? null;
+    const topHotspot = barangays?.[0] ?? null;
+    const chartData = snapshot?.barangays.filter((b) => b.p90_lst != null) ?? [];
+
+    const tempDelta =
+        summary && previous ? summary.mean_lst_c - previous.mean_lst_c : null;
+    const hotspotDelta =
+        summary && previous ? summary.hotspot_count - previous.hotspot_count : null;
+
+    const stats: StatCardData[] = [
+        {
+            icon: 'fa-temperature-high',
+            tone: 'red',
+            value: summary ? summary.mean_lst_c.toFixed(1) : '—',
+            valueSuffix: '°C',
+            label: 'Avg. Surface Temp',
+            trendIcon: tempDelta == null ? 'fa-minus' : tempDelta >= 0 ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down',
+            trend:
+                tempDelta == null
+                    ? '—'
+                    : `${tempDelta >= 0 ? '+' : '−'}${Math.abs(tempDelta).toFixed(1)}°C`,
+            trendNote: previous ? 'vs previous 8-day' : 'no previous period',
+            trendTone: tempDelta == null ? 'neutral' : tempDelta >= 0 ? 'negative' : 'positive',
+        },
+        {
+            icon: 'fa-fire',
+            tone: 'orange',
+            value: summary ? String(summary.hotspot_count) : '—',
+            label: 'Active Hotspots',
+            trendIcon: 'fa-satellite',
+            trend:
+                hotspotDelta == null
+                    ? '8-day'
+                    : `${hotspotDelta >= 0 ? '+' : '−'}${Math.abs(hotspotDelta)}`,
+            trendNote: previous ? 'vs previous 8-day' : 'MODIS snapshot',
+            trendTone:
+                hotspotDelta == null ? 'neutral' : hotspotDelta >= 0 ? 'negative' : 'positive',
+        },
+        {
+            icon: 'fa-tree',
+            tone: 'green',
+            value: summary ? summary.canopy_mean_pct.toFixed(1) : '—',
+            valueSuffix: '%',
+            label: 'Canopy Coverage',
+            trendIcon: 'fa-tree',
+            trend: '2021',
+            trendNote: 'ESA WorldCover',
+            trendTone: 'neutral',
+        },
+        {
+            icon: 'fa-location-dot',
+            tone: 'blue',
+            value: summary ? String(summary.with_data_count) : '—',
+            label: 'Barangays with Data',
+            trendIcon: 'fa-circle-check',
+            trend: summary ? `of ${summary.barangay_count}` : '—',
+            trendNote: 'clear-sky ≥30%',
+            trendTone: 'neutral',
+        },
+    ];
 
     return (
         <Page>
+            {isPilotCity && snapshotResource.error ? (
+                <div className="mb-4 flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
+                    <i className="fa-solid fa-triangle-exclamation text-[12px]"></i>
+                    No real snapshot could be loaded. Dashboard metrics are unavailable,
+                    not estimated.
+                </div>
+            ) : null}
+            {snapshot?.meta.is_stale ? (
+                <div className="mb-4 flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
+                    <i className="fa-solid fa-clock text-[12px]"></i>
+                    Snapshot is {snapshot.meta.data_age_days} days old. The 8-day product
+                    normally lags about a week; check the refresh workflow.
+                </div>
+            ) : null}
             <BentoCard className="hero-panel relative mb-4 flex w-full flex-col items-start justify-between gap-8 overflow-hidden rounded-[24px] border border-white/8 bg-white/5 p-[24px] backdrop-blur-[25px] shadow-[0_20px_60px_rgba(0,0,0,.35)] sm:mb-5 sm:rounded-[28px] sm:p-[32px] lg:flex-row lg:items-center lg:gap-10 lg:p-[40px_44px]">
                 <div className="relative z-10 w-full min-w-0 lg:w-[55%]">
                     <h1 className="mb-4 bg-none text-[32px] font-bold leading-[1.1] text-white sm:text-[38px] lg:mb-[18px] lg:text-[44px]">
@@ -73,8 +136,12 @@ export default function Dashboard() {
                     <p className="hero-demo-note mt-5 flex items-center gap-2 text-[12px] text-[#d8c2c2]">
                         <i className="fa-solid fa-satellite text-[12px] text-[#ff8fa3]"></i>
                         {isPilotCity
-                            ? 'Real 8-day hotspots; other dashboard metrics remain prototype.'
-                            : 'Hotspot pilot covers Quezon City; other dashboard metrics remain prototype.'}
+                            ? snapshot
+                                ? `Real 8-day snapshot · ${snapshot.meta.period_start} to ${snapshot.meta.period_end}${snapshot.meta.is_stale ? ' · stale, refresh needed' : ''}`
+                                : snapshotResource.loading
+                                  ? 'Loading the real Quezon City snapshot…'
+                                  : 'No real Quezon City snapshot is available.'
+                            : 'Hotspot metrics cover Quezon City only.'}
                     </p>
                 </div>
 
@@ -105,6 +172,12 @@ export default function Dashboard() {
                                 °C
                             </span>
                         </p>
+                        {topHotspot ? (
+                            <p className="mt-1 text-[11px] text-[#888]">
+                                {topHotspot.valid_pixels ?? '—'} valid 1 km pixels ·{' '}
+                                {topHotspot.sample_confidence ?? 'unknown'} sample
+                            </p>
+                        ) : null}
 
                         <HeatScale
                             className="mt-6 max-w-[320px]"
@@ -183,6 +256,13 @@ export default function Dashboard() {
                     <StatCard key={stat.label} stat={stat} />
                 ))}
             </StatGrid>
+            {summary?.previous ? (
+                <p className="mt-2 text-[11px] leading-[1.5] text-[#777]">
+                    Both periods use this snapshot&rsquo;s severity thresholds. Hotspot
+                    counts are relative to the current city distribution, not an absolute
+                    danger standard.
+                </p>
+            ) : null}
 
             <Card>
                 <SplitPanel
@@ -200,7 +280,7 @@ export default function Dashboard() {
                                 }
                             />
                             {isPilotCity ? (
-                                <MiniHotspotList hotspots={(barangays ?? []).slice(0, 4)} />
+                                <MiniHotspotList hotspots={priorityHotspots.slice(0, 4)} />
                             ) : (
                                 <div className="flex min-h-[180px] items-center justify-center rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-5 text-center text-[12.5px] leading-[1.6] text-[#888]">
                                     Priority hotspots are available for the Quezon City
@@ -217,7 +297,7 @@ export default function Dashboard() {
                                     Canopy vs heat is part of the Quezon City pilot only.
                                 </div>
                             ) : barangays ? (
-                                <DashboardChart data={barangays} />
+                                <DashboardChart data={chartData} />
                             ) : (
                                 <div className="min-h-[200px] flex-1" aria-hidden="true" />
                             )}

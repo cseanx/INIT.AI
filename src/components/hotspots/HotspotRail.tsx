@@ -65,7 +65,7 @@ export default function HotspotRail({
                     </span>
                 </p>
                 <p className="mt-2 text-[12.5px] text-[#999]">
-                    p90 surface reading · rank {rank} of {total} in the city ranking
+                    p90 surface reading · rank {rank} of {total} shown
                 </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-white/8 py-4">
@@ -125,6 +125,13 @@ export default function HotspotRail({
                     <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#ccc]">
                         {hotspot.driver}
                     </p>
+                    {hotspot.valid_pixel_pct != null ? (
+                        <p className="mt-1 text-[11.5px] text-[#888]">
+                            {hotspot.valid_pixel_pct}% clear-sky coverage ·{' '}
+                            {hotspot.valid_pixels ?? 0} valid 1 km pixels ·{' '}
+                            {hotspot.sample_confidence ?? 'unknown'} sample
+                        </p>
+                    ) : null}
                 </div>
 
                 <div className="mt-5">

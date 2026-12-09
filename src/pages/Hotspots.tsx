@@ -272,10 +272,16 @@ export default function Hotspots() {
                             {snapshot.meta.no_data_count > 0
                                 ? ` · ${snapshot.meta.no_data_count} without clear-sky data`
                                 : ''}
+                            {snapshot.meta.is_stale
+                                ? ` · stale (${snapshot.meta.data_age_days} days old)`
+                                : ''}
                             <span className="text-[#666]">
                                 {snapshot.meta.storage === 'bundled'
                                     ? ' · bundled snapshot'
                                     : ' · latest snapshot'}
+                                {snapshot.meta.snapshot_hash
+                                    ? ` · ${snapshot.meta.snapshot_hash.slice(0, 8)}`
+                                    : ''}
                             </span>
                         </>
                     ) : (

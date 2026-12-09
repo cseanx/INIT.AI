@@ -1,11 +1,8 @@
 import type {
     AuthUser,
     Barangay,
-    CanopySnapshot,
     HealthResponse,
-    HeatSnapshot,
     HotspotSnapshot,
-    MitigationProject,
     Report,
     ReportPayload,
     UserPreferences,
@@ -18,12 +15,6 @@ import type {
     SimulateResult,
     XdrPrepareParams,
 } from '../types/stellar';
-import {
-    canopySnapshot,
-    heatSnapshot,
-    mitigationProjects,
-    reports,
-} from '../data/mockData';
 import { loadStoredReports } from '../reports/reportService';
 
 /* ==========================
@@ -72,6 +63,10 @@ function isHotspotSnapshot(data: unknown): data is HotspotSnapshot {
         typeof snapshot.meta?.period_start === 'string' &&
         typeof snapshot.meta?.period_end === 'string' &&
         typeof snapshot.meta?.source === 'string' &&
+        typeof snapshot.summary?.mean_lst_c === 'number' &&
+        Array.isArray(snapshot.summary?.land_cover) &&
+        Array.isArray(snapshot.barangays) &&
+        Array.isArray(snapshot.recommendations) &&
         isBarangayArray(snapshot.items)
     );
 }
@@ -110,6 +105,11 @@ function fromBackendReport(raw: unknown): Report {
         moderateCount: asNum(pick('moderateCount', 'moderate_count')),
         avgCanopy: asNum(pick('avgCanopy', 'avg_canopy')),
         mitigationProjects: asNum(pick('mitigationProjects', 'mitigation_projects')),
+        snapshotHash: asStr(pick('snapshotHash', 'snapshot_hash')),
+        snapshotPeriodStart: asStr(pick('snapshotPeriodStart', 'snapshot_period_start')),
+        snapshotPeriodEnd: asStr(pick('snapshotPeriodEnd', 'snapshot_period_end')),
+        snapshotMethodVersion: asStr(pick('snapshotMethodVersion', 'snapshot_method_version')),
+        snapshotGeneratedAt: asStr(pick('snapshotGeneratedAt', 'snapshot_generated_at')),
         generatedAt: asStr(pick('generatedAt', 'generated_at')),
         // Attestation summary — absent on old deployments/local reports.
         attestationCount: asNum(pick('attestationCount', 'attestation_count')) ?? undefined,
@@ -117,42 +117,6 @@ function fromBackendReport(raw: unknown): Report {
             (pick('attestedCurrent', 'attested_current') as boolean | undefined) ?? undefined,
         attestedAt: asStr(pick('attestedAt', 'attested_at')),
     };
-}
-
-function isHeatSnapshot(data: unknown): data is HeatSnapshot {
-    const snapshot = data as HeatSnapshot | null;
-    return (
-        !!snapshot &&
-        Array.isArray(snapshot.readings) &&
-        snapshot.readings.every(
-            (r) => typeof r?.barangay === 'string' && typeof r?.temperature === 'number',
-        )
-    );
-}
-
-function isCanopySnapshot(data: unknown): data is CanopySnapshot {
-    const snapshot = data as CanopySnapshot | null;
-    return (
-        !!snapshot &&
-        Array.isArray(snapshot.barData) &&
-        !!snapshot.trend &&
-        Array.isArray(snapshot.trend.labels) &&
-        Array.isArray(snapshot.landCover) &&
-        Array.isArray(snapshot.priorityZones)
-    );
-}
-
-function isMitigationProjectArray(data: unknown): data is MitigationProject[] {
-    return (
-        Array.isArray(data) &&
-        data.every(
-            (p) =>
-                typeof p?.id === 'string' &&
-                typeof p?.icon === 'string' &&
-                typeof p?.impact === 'string' &&
-                typeof p?.progress === 'number',
-        )
-    );
 }
 
 function isReportArray(data: unknown): data is Report[] {
@@ -269,22 +233,24 @@ export const api = {
         fromApi('/api/health', { status: 'ok' }, (d): d is HealthResponse =>
             typeof (d as HealthResponse | null)?.status === 'string',
         ),
-    getHeat: (): Promise<HeatSnapshot> =>
-        fromApi('/api/heat', heatSnapshot, isHeatSnapshot),
     getHotspots: async (): Promise<Barangay[]> =>
         (await fetchHotspotSnapshot()).items,
     getHotspotSnapshot: fetchHotspotSnapshot,
-    getCanopy: (): Promise<CanopySnapshot> =>
-        fromApi('/api/canopy', canopySnapshot, isCanopySnapshot),
-    getMitigation: (): Promise<MitigationProject[]> =>
-        fromApi('/api/mitigation', mitigationProjects, isMitigationProjectArray),
-getReports: async (network?: string): Promise<Report[]> => {
-        const qs = network ? `?network=${encodeURIComponent(network)}` : '';
-        const remote = await fromApi(`/api/reports${qs}`, reports, isReportArray);
+    getReports: async (network?: string): Promise<Report[]> => {
         const local = loadStoredReports();
-        return local.length
-            ? [...local, ...remote.map(fromBackendReport)]
-            : remote.map(fromBackendReport);
+        const qs = network ? `?network=${encodeURIComponent(network)}` : '';
+        try {
+            const response = await fetch(`${API_BASE}/api/reports${qs}`, {
+                credentials: 'include',
+            });
+            if (!response.ok) return local;
+            const data: unknown = await response.json();
+            const remote = isReportArray(data) ? data.map(fromBackendReport) : [];
+            return [...local, ...remote];
+        } catch {
+            // No mock report list: offline users see only reports they saved.
+            return local;
+        }
     },
     getReport: async (id: number | string, network?: string): Promise<Report> =>
         fromBackendReport(

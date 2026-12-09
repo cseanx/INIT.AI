@@ -1,0 +1,112 @@
+"""Read and summarize the latest real hotspot snapshot.
+
+The snapshot job writes every barangay, a city summary, and mitigation
+recommendations. This module is the single server-side reader for that data,
+so the API and report builder cannot accidentally fall back to demo rows.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import HotspotSnapshot
+
+PILOT_CITY = "Quezon City"
+STALE_AFTER_DAYS = 21
+BUNDLED_SNAPSHOT = (
+    Path(__file__).resolve().parents[1] / "data" / "hotspots_qc_latest.json"
+)
+
+
+def _parse_date(value: str | None) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def add_freshness(payload: dict[str, Any], today: date | None = None) -> dict[str, Any]:
+    """Annotate the response with data age without mutating stored payloads."""
+    meta = dict(payload.get("meta") or {})
+    period_end = _parse_date(meta.get("period_end"))
+    current = today or datetime.now(UTC).date()
+    age = (current - period_end).days if period_end is not None else None
+    meta["data_age_days"] = age
+    meta["stale_after_days"] = STALE_AFTER_DAYS
+    meta["is_stale"] = age is not None and age > STALE_AFTER_DAYS
+    result = dict(payload)
+    result["meta"] = meta
+    return result
+
+
+def load_latest_snapshot(db: Session, city: str = PILOT_CITY) -> dict[str, Any] | None:
+    """Return the newest complete snapshot, or None for a non-pilot city."""
+    if city != PILOT_CITY:
+        return None
+
+    snapshot = db.scalars(
+        select(HotspotSnapshot)
+        .where(HotspotSnapshot.city == city)
+        .order_by(HotspotSnapshot.generated_at.desc())
+        .limit(1)
+    ).first()
+
+    if snapshot is not None:
+        payload = dict(snapshot.payload)
+        meta = dict(payload.get("meta") or {})
+        # Old v1 rows did not include every barangay or a city summary.
+        if meta.get("summary_version") and payload.get("summary"):
+            meta["storage"] = "database"
+            payload["meta"] = meta
+            return payload
+
+    if BUNDLED_SNAPSHOT.exists():
+        payload = json.loads(BUNDLED_SNAPSHOT.read_text(encoding="utf-8"))
+        meta = dict(payload.get("meta") or {})
+        if meta.get("summary_version") and payload.get("summary"):
+            meta["storage"] = "bundled"
+            payload["meta"] = meta
+            return payload
+
+    return None
+
+
+def report_metrics(payload: dict[str, Any]) -> dict[str, Any]:
+    """Real report numbers and provenance from the snapshot.
+
+    The report hash still covers the report content only; provenance is
+    stored alongside it so the UI can show which snapshot produced the
+    numbers without changing the existing canonical-v1 contract.
+    """
+    meta = payload.get("meta") or {}
+    summary = payload.get("summary") or {}
+    items = payload.get("items") or []
+    peak = max(items, key=lambda item: item.get("p90_lst") or -999, default=None)
+
+    return {
+        "avg_surface_temp": summary.get("mean_lst_c"),
+        "peak_temp": peak.get("p90_lst") if peak else None,
+        "peak_area": peak.get("name") if peak else None,
+        "critical_count": (summary.get("severity_counts") or {}).get("critical"),
+        "high_count": (summary.get("severity_counts") or {}).get("high"),
+        "moderate_count": (summary.get("severity_counts") or {}).get("moderate"),
+        "avg_canopy": summary.get("canopy_mean_pct"),
+        "mitigation_projects": len(payload.get("recommendations") or []),
+        "snapshot_hash": meta.get("snapshot_hash"),
+        "snapshot_period_start": meta.get("period_start"),
+        "snapshot_period_end": meta.get("period_end"),
+        "snapshot_method_version": meta.get("method_version"),
+        "snapshot_generated_at": (
+            datetime.fromisoformat(meta["generated_at"])
+            if meta.get("generated_at")
+            else None
+        ),
+    }

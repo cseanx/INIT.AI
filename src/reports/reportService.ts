@@ -1,15 +1,16 @@
 /* ==========================
    REPORT SERVICE — local data abstraction.
-   Stores drafts in localStorage and derives report content from existing
-   INIT.AI datasets (mockData). The backend persists generated reports
+   Stores drafts in localStorage and derives report content from the real
+   hotspot snapshot. The backend persists generated reports
    (POST/PUT /api/reports); localStorage `initai_reports_store` only holds
    reports created while the API was unreachable, and they are re-pushed
    the next time they are saved from the editor.
-   Recommendation text is rule-based from local datasets, never claimed
+   Recommendation text is rule-based from the snapshot, never claimed
    to be AI-generated.
 ========================== */
 
 import type {
+    HotspotSnapshot,
     Report,
     ReportDatasetKey,
     ReportDraft,
@@ -18,7 +19,6 @@ import type {
     ReportSummaryData,
     ReportType,
 } from '../types';
-import { barangays, mitigationProjects, priorityHotspots } from '../data/mockData';
 
 const DRAFTS_KEY = 'initai_report_drafts';
 const GENERATED_KEY = 'initai_reports_store';
@@ -150,6 +150,11 @@ function normalizeStored(raw: unknown): Report {
         moderateCount: (s.moderateCount as number | null) ?? (r.moderateCount as number | null) ?? null,
         avgCanopy: (s.avgCanopy as number | null) ?? (r.avgCanopy as number | null) ?? null,
         mitigationProjects: (s.mitigationProjects as number | null) ?? (r.mitigationProjects as number | null) ?? null,
+        snapshotHash: (r.snapshotHash as string | null) ?? null,
+        snapshotPeriodStart: (r.snapshotPeriodStart as string | null) ?? null,
+        snapshotPeriodEnd: (r.snapshotPeriodEnd as string | null) ?? null,
+        snapshotMethodVersion: (r.snapshotMethodVersion as string | null) ?? null,
+        snapshotGeneratedAt: (r.snapshotGeneratedAt as string | null) ?? null,
         generatedAt: (r.generatedAt as string | null) ?? null,
     };
 }
@@ -173,51 +178,58 @@ export function loadCurrentReport(): Report | null {
 
 /* ---------- dataset-derived summary (no invented measurements) ---------- */
 
-function mean(values: number[]): number {
-    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-}
-
-export function buildSummary(): ReportSummaryData {
-    const temps = barangays.map((b) => b.temp);
-    const peak = [...barangays].sort((a, b) => b.temp - a.temp)[0];
+export function buildSummary(snapshot: HotspotSnapshot): ReportSummaryData {
+    const peak = snapshot.items[0] ?? null;
     return {
-        avgSurfaceTemp: Number(mean(temps).toFixed(1)),
-        peakTemp: peak?.temp ?? 0,
+        avgSurfaceTemp: snapshot.summary.mean_lst_c,
+        peakTemp: peak?.temp ?? snapshot.summary.mean_p90_c,
         peakArea: peak?.name ?? '',
-        criticalCount: barangays.filter((b) => b.severity === 'critical').length,
-        highCount: barangays.filter((b) => b.severity === 'high').length,
-        moderateCount: barangays.filter((b) => b.severity === 'moderate').length,
-        avgCanopy: Number(mean(barangays.map((b) => b.canopy)).toFixed(1)),
-        mitigationProjects: mitigationProjects.length,
+        criticalCount: snapshot.summary.severity_counts.critical,
+        highCount: snapshot.summary.severity_counts.high,
+        moderateCount: snapshot.summary.severity_counts.moderate,
+        avgCanopy: snapshot.summary.canopy_mean_pct,
+        mitigationProjects: snapshot.recommendations.length,
     };
 }
 
 /* ---------- rule-based recommendations (local logic, not AI) ---------- */
 
-export function generateRecommendations(draft: ReportDraft): string {
+export function generateRecommendations(
+    draft: ReportDraft,
+    snapshot: HotspotSnapshot,
+): string {
     const lines: string[] = [];
-    const avgCanopy = mean(barangays.map((b) => b.canopy));
-    const top = [...priorityHotspots].sort((a, b) => b.temp - a.temp).slice(0, 3);
-    lines.push(
-        `Prioritize urban tree planting in ${top.map((b) => b.name).join(', ')} — the hottest priority zones in ${draft.city} (peak ${top[0]?.temp.toFixed(1)}°C).`,
-    );
+    const recommendations = snapshot.recommendations.slice(0, 3);
+    const top = snapshot.items.slice(0, 3);
 
-    if (avgCanopy < 25 || draft.datasets.includes('canopy')) {
-        const lowest = [...barangays].sort((a, b) => a.canopy - b.canopy)[0];
+    if (recommendations.length > 0) {
         lines.push(
-            `Address canopy deficits in ${lowest?.name} (${lowest?.canopy}% cover) and other low-cover barangays; every +10% canopy projects to a meaningful local surface-temperature drop.`,
+            `Prioritize these actions: ${recommendations
+                .map((rec) => `${rec.action} in ${rec.barangay}`)
+                .join('; ')}. These are the highest-ranked interventions from the ${snapshot.meta.period_start} to ${snapshot.meta.period_end} snapshot.`,
+        );
+        lines.push(
+            'No verified cooling estimate is attached to these recommendations yet.',
+        );
+    } else if (top.length > 0) {
+        lines.push(
+            `Prioritize ${top.map((b) => b.name).join(', ')} — the hottest priority zones in ${draft.city} (peak ${top[0]?.temp.toFixed(1)}°C p90).`,
         );
     }
 
-    const inProgress = mitigationProjects.filter((p) => p.status === 'In Progress');
-    if (inProgress.length) {
-        lines.push(
-            `Continue active mitigation: ${inProgress.map((p) => p.title).join(', ')} (projected ${inProgress[0]?.impact}).`,
-        );
+    if (draft.datasets.includes('canopy') || snapshot.summary.canopy_mean_pct < 25) {
+        const lowest = [...snapshot.barangays]
+            .filter((b) => b.tree_cover_pct != null)
+            .sort((a, b) => a.tree_cover_pct - b.tree_cover_pct)[0];
+        if (lowest) {
+            lines.push(
+                `Address canopy deficits in ${lowest.name} (${lowest.tree_cover_pct}% tree cover) and other low-cover barangays. No verified cooling estimate is attached to this recommendation yet.`,
+            );
+        }
     }
 
     lines.push(
-        `Re-run the assessment next reporting period to measure canopy and temperature change against this baseline.`,
+        `Re-run the assessment next reporting period to measure temperature change against the ${snapshot.meta.period_start} to ${snapshot.meta.period_end} baseline. Historical canopy change is not available in this pilot.`,
     );
     return lines.join('\n');
 }
@@ -229,9 +241,12 @@ function formatDate(date: Date): string {
 }
 
 /** Build the POST /api/reports payload from a builder draft. All numbers
- *  come from the current INIT.AI datasets via buildSummary(). */
-export function buildReportPayload(draft: ReportDraft): ReportPayload {
-    const summary = buildSummary();
+ *  come from the real hotspot snapshot passed by the report builder. */
+export function buildReportPayload(
+    draft: ReportDraft,
+    snapshot: HotspotSnapshot,
+): ReportPayload {
+    const summary = buildSummary(snapshot);
     const area =
         draft.coverage === 'Entire city'
             ? `${draft.city} (All Areas)`
@@ -261,6 +276,11 @@ export function buildReportPayload(draft: ReportDraft): ReportPayload {
         moderateCount: summary.moderateCount,
         avgCanopy: summary.avgCanopy,
         mitigationProjects: summary.mitigationProjects,
+        snapshotHash: snapshot.meta.snapshot_hash ?? null,
+        snapshotPeriodStart: snapshot.meta.period_start,
+        snapshotPeriodEnd: snapshot.meta.period_end,
+        snapshotMethodVersion: snapshot.meta.method_version,
+        snapshotGeneratedAt: snapshot.meta.generated_at,
         generatedAt: new Date().toISOString(),
     };
 }
