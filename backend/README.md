@@ -113,11 +113,13 @@ alembic downgrade -1      # roll back one step
 Requires an up-to-date schema (`alembic upgrade head` first):
 
 ```bash
-python -m app.db.seed
+python -m app.db.seed                  # demo users only
+python -m app.db.seed --demo-domain    # also insert the old prototype rows
 ```
 
-The seed upserts the demo users (fixing password hashes on re-runs) and
-inserts domain data only when missing.
+The seed upserts the demo users (fixing password hashes on re-runs). Domain
+data is opt-in so a fresh database does not start with fake reports or
+readings; the live product reads the real hotspot snapshot.
 
 ### Demo accounts (development only)
 
