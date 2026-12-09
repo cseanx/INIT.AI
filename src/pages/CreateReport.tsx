@@ -5,7 +5,7 @@ import Card from '../components/common/Card';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import MenuSelect from '../components/settings/MenuSelect';
-import { useApiData } from '../hooks/useApiData';
+import { useApiResource } from '../hooks/useApiResource';
 import { api } from '../services/api';
 import { useAuth } from '../auth/AuthContext';
 import type { ReportCoverage, ReportDatasetKey, ReportDraft, ReportSectionKey, ReportType } from '../types';
@@ -129,7 +129,7 @@ function SectionCard({
 export default function CreateReport() {
     const navigate = useNavigate();
     const { user } = useAuth();
-    const hotspots = useApiData(api.getHotspots);
+    const snapshotResource = useApiResource(api.getHotspotSnapshot);
     const initialDraft = useRef<ReportDraft | null>(null);
     if (!initialDraft.current) {
         initialDraft.current = newDraft({ preparedBy: user?.name ?? '' });
@@ -168,15 +168,20 @@ export default function CreateReport() {
     }, [dirty]);
 
     const barangayNames = useMemo(
-        () => (draft.city === 'Quezon City' ? (hotspots ?? []).map((b) => b.name) : []),
-        [hotspots, draft.city],
+        () =>
+            draft.city === 'Quezon City'
+                ? (snapshotResource.data?.barangays ?? []).map((b) => b.name)
+                : [],
+        [snapshotResource.data, draft.city],
     );
     const priorityAreas = useMemo(
         () =>
             draft.city === 'Quezon City'
-                ? (hotspots ?? []).filter((b) => b.priority).map((b) => b.name)
+                ? (snapshotResource.data?.barangays ?? [])
+                      .filter((b) => b.priority)
+                      .map((b) => b.name)
                 : [],
-        [hotspots, draft.city],
+        [snapshotResource.data, draft.city],
     );
 
     const visibleAreas = useMemo(() => {
@@ -254,8 +259,20 @@ export default function CreateReport() {
         setErrors(fields.size ? [...fields].map((f) => errorMessages[f]) : []);
         if (fields.size) return;
 
+        if (draft.city !== 'Quezon City' || !snapshotResource.data) {
+            setToast({
+                id: Date.now(),
+                text:
+                    draft.city !== 'Quezon City'
+                        ? 'Real report metrics are only available for the Quezon City pilot.'
+                        : 'The real Quezon City snapshot is still loading. Try again in a moment.',
+                tone: 'error',
+            });
+            return;
+        }
+
         setGenerating(true);
-        const payload = buildReportPayload(draft);
+        const payload = buildReportPayload(draft, snapshotResource.data);
         try {
             const created = await api.reports.create(payload);
             setGenerating(false);
@@ -266,7 +283,7 @@ export default function CreateReport() {
             setGenerating(false);
             setToast({
                 id: Date.now(),
-                text: 'Server unreachable — report saved locally.',
+                text: 'Server unreachable - report saved locally.',
                 tone: 'error',
             });
             navigate('/report/edit');
@@ -283,7 +300,21 @@ export default function CreateReport() {
     }
 
     function handleGenerateRecommendations() {
-        setDraft((d) => ({ ...d, recommendations: generateRecommendations(d) }));
+        if (draft.city !== 'Quezon City' || !snapshotResource.data) {
+            setToast({
+                id: Date.now(),
+                text:
+                    draft.city !== 'Quezon City'
+                        ? 'Recommendations are derived from the Quezon City pilot snapshot only.'
+                        : 'The real Quezon City snapshot is still loading. Try again in a moment.',
+                tone: 'error',
+            });
+            return;
+        }
+        setDraft((d) => ({
+            ...d,
+            recommendations: generateRecommendations(d, snapshotResource.data!),
+        }));
     }
 
     return (
@@ -301,6 +332,34 @@ export default function CreateReport() {
                         </button>
                     }
                 />
+
+                <p className="mb-4 flex flex-wrap items-center gap-2 rounded-[12px] border border-white/8 bg-white/[.03] px-3 py-2 text-[12px] text-[#999]">
+                    <i className="fa-solid fa-satellite text-[11px] text-mint"></i>
+                    {draft.city !== 'Quezon City' ? (
+                        <>Report metrics require the Quezon City pilot snapshot.</>
+                    ) : snapshotResource.data ? (
+                        <>
+                            Metrics pinned to{' '}
+                            <strong className="font-semibold text-[#ccc]">
+                                {snapshotResource.data.meta.period_start} to{' '}
+                                {snapshotResource.data.meta.period_end}
+                            </strong>
+                            {snapshotResource.data.meta.snapshot_hash ? (
+                                <>
+                                    {' '}
+                                    · snapshot{' '}
+                                    <code className="font-mono text-[11px] text-[#aaa]">
+                                        {snapshotResource.data.meta.snapshot_hash.slice(0, 12)}
+                                    </code>
+                                </>
+                            ) : null}
+                        </>
+                    ) : snapshotResource.loading ? (
+                        <>Loading the real Quezon City snapshot…</>
+                    ) : (
+                        <>No real snapshot is available; report generation is unavailable.</>
+                    )}
+                </p>
 
                 <nav
                     aria-label="Report progress"

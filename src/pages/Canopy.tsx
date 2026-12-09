@@ -1,148 +1,124 @@
 import { api } from '../services/api';
-import { useApiData } from '../hooks/useApiData';
+import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
 import Page from '../components/layout/Page';
 import StatGrid from '../components/layout/StatGrid';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
 import StatCard from '../components/dashboard/StatCard';
-import {
-    CanopyBarChart,
-    CanopyTrendChart,
-    CanopyTrajectoryChart,
-} from '../components/canopy/CanopyCharts';
+import { CanopyBarChart } from '../components/canopy/CanopyCharts';
 import LandCoverDonut from '../components/canopy/LandCoverDonut';
 import PriorityZones from '../components/canopy/PriorityZones';
-import { canopyStats } from '../data/mockData';
 import { InsightStrip, SplitPanel } from '../components/common/LayoutPrimitives';
+import type {
+    CanopyBarDatum,
+    PriorityZone,
+    StatCardData,
+} from '../types';
 
 export default function Canopy() {
-    const canopy = useApiData(api.getCanopy);
     const { selected: activeCity, setSelected: setActiveCity } = useCity();
     const isPilotCity = activeCity === 'Quezon City';
-    const hotspotData = useApiData(api.getHotspots);
-    // Real tree cover and hotspots come from the QC pilot; other cities keep
-    // the prototype canopy tiles but get no borrowed barangay readings.
-    const barangays = isPilotCity ? hotspotData : null;
+    const resource = useApiResource(api.getHotspotSnapshot);
+    const snapshot = isPilotCity ? resource.data : null;
+    const summary = snapshot?.summary ?? null;
+    const barangays = snapshot?.barangays ?? [];
+    const withData = barangays.filter((b) => b.p90_lst != null);
 
-    const total = barangays?.length ?? 0;
-    const trajectory = barangays?.filter(
-        (b) => typeof b.canopyChange === 'number',
-    );
-    const trajectoryTotal = trajectory?.length ?? 0;
-    const losing =
-        trajectory?.filter((b) => typeof b.canopyChange === 'number' && b.canopyChange < 0)
-            .length ?? 0;
-    const thinShrinking =
-        trajectory?.filter(
-            (b) =>
-                b.canopy < 18 &&
-                typeof b.canopyChange === 'number' &&
-                b.canopyChange < 0,
-        ).length ?? 0;
+    const stats: StatCardData[] = [
+        {
+            icon: 'fa-tree',
+            tone: 'green',
+            value: summary ? summary.tree_area_ha.toLocaleString() : '—',
+            valueSuffix: ' ha',
+            label: 'Tree Cover Area',
+            trendIcon: 'fa-satellite',
+            trend: '2021',
+            trendNote: 'ESA WorldCover',
+            trendTone: 'neutral',
+        },
+        {
+            icon: 'fa-leaf',
+            tone: 'green',
+            value: summary ? summary.canopy_mean_pct.toFixed(1) : '—',
+            valueSuffix: '%',
+            label: 'Canopy Coverage',
+            trendIcon: 'fa-location-dot',
+            trend: summary ? `${summary.barangay_count}` : '—',
+            trendNote: 'barangays',
+            trendTone: 'neutral',
+        },
+        {
+            icon: 'fa-building',
+            tone: 'orange',
+            value: summary ? summary.built_mean_pct.toFixed(1) : '—',
+            valueSuffix: '%',
+            label: 'Impervious Surface',
+            trendIcon: 'fa-layer-group',
+            trend: 'area-weighted',
+            trendNote: 'all barangays',
+            trendTone: 'neutral',
+        },
+    ];
+
+    const barData: CanopyBarDatum[] = [...barangays]
+        .sort((a, b) => a.tree_cover_pct - b.tree_cover_pct)
+        .slice(0, 12)
+        .map((b) => ({ name: b.name, value: Math.round(b.tree_cover_pct) }));
+
+    const zones: PriorityZone[] = snapshot
+        ? snapshot.recommendations
+              .filter((rec) => rec.category === 'tree-canopy')
+              .slice(0, 6)
+              .map((rec) => ({
+                  name: rec.barangay,
+                  cover: Math.round(rec.tree_cover_pct),
+                  priority: rec.priority === 'critical' ? 'Critical' : 'High',
+                  tags: ['Low canopy', `${rec.p90_lst.toFixed(1)}°C p90`],
+              }))
+        : [];
+
+    const fallbackZones: PriorityZone[] = [...withData]
+        .sort((a, b) => a.tree_cover_pct - b.tree_cover_pct)
+        .slice(0, 6)
+        .map((b) => ({
+            name: b.name,
+            cover: Math.round(b.tree_cover_pct),
+            priority: (b.p90_lst ?? 0) >= (summary?.thresholds.critical_p90_c ?? 99)
+                ? 'Critical'
+                : 'High',
+            tags: ['Low canopy', `${(b.p90_lst ?? 0).toFixed(1)}°C p90`],
+        }));
+
+    const displayZones = zones.length > 0 ? zones : fallbackZones;
 
     return (
         <Page>
-            <p className="mb-4 flex items-center gap-2 text-[12px] text-[#888]">
-                <i className="fa-solid fa-flask text-[11.5px] text-accent"></i>
-                City-wide canopy statistics, trends, and priority zones remain prototype.
-                Barangay tree cover in the detail card is real (ESA WorldCover 2021).
+            <p className="mb-4 flex items-start gap-2 text-[12px] leading-[1.6] text-[#888]">
+                <i className="fa-solid fa-satellite mt-[2px] text-[11.5px] text-mint"></i>
+                Current tree cover and land cover are real (ESA WorldCover 2021). Historical
+                canopy change is not available until a multi-year canopy epoch is added.
             </p>
-            <StatGrid columns={3}>
-                {canopyStats.map((stat, index) => (
-                    <StatCard
-                        key={stat.label}
-                        stat={stat}
-                        className={
-                            canopyStats.length % 2 === 1 && index === canopyStats.length - 1
-                                ? 'max-[1199px]:col-span-2 min-[1200px]:col-span-1'
-                                : ''
-                        }
-                    />
-                ))}
-            </StatGrid>
 
-            {canopy ? (
-                <Card>
-                    <PanelHead
-                        title="Land Cover Composition"
-                        actions={
-                            <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
-                                City-wide · 2026 classification
-                            </span>
-                        }
-                    />
-                    <LandCoverDonut data={canopy.landCover} />
-                    <InsightStrip icon="fa-tree">
-                        Built-up cover leads every other class — replanting is
-                        concentrated in the lowest-canopy barangays below.
-                    </InsightStrip>
-                </Card>
+            {isPilotCity && resource.error ? (
+                <div className="mb-4 flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
+                    <i className="fa-solid fa-triangle-exclamation text-[12px]"></i>
+                    No real snapshot could be loaded. Canopy values are unavailable, not
+                    estimated.
+                </div>
             ) : null}
 
-            {canopy ? (
+            {!isPilotCity ? (
                 <Card>
-                    <SplitPanel
-                        left={
-                            <>
-                                <PanelHead title="Canopy Coverage by Barangay" />
-                                <div className="relative h-[240px] sm:h-[260px]">
-                                    <CanopyBarChart data={canopy} />
-                                </div>
-                            </>
-                        }
-                        right={
-                            <>
-                                <PanelHead title="5-Year Canopy Trend" />
-                                <div className="relative h-[240px] sm:h-[260px]">
-                                    <CanopyTrendChart data={canopy} />
-                                </div>
-                                <p className="mt-[10px] text-center text-xs font-semibold text-[#ff5577]">
-                                    Overall canopy change: −2.8% since 2021
-                                </p>
-                            </>
-                        }
-                    />
-                </Card>
-            ) : null}
-
-            {canopy ? (
-                <Card>
-                    <PanelHead
-                        title="Priority Replanting Zones"
-                        actions={
-                            <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
-                                {canopy.priorityZones.length} zones · ranked by urgency
-                            </span>
-                        }
-                    />
-                    <PriorityZones zones={canopy.priorityZones} />
-                </Card>
-            ) : null}
-
-            <Card>
-                <PanelHead
-                    title="Canopy Detail by Barangay"
-                    actions={
-                        barangays ? (
-                            <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
-                                {trajectoryTotal > 0
-                                    ? `${trajectoryTotal} barangays · canopy vs 5-yr change`
-                                    : `${total} hotspots · current tree cover`}
-                            </span>
-                        ) : null
-                    }
-                />
-                {!isPilotCity ? (
+                    <PanelHead title="Canopy pilot" />
                     <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
                         <i className="fa-solid fa-satellite-dish text-[20px] text-[#777]"></i>
                         <p className="text-[13px] font-semibold text-[#ddd]">
-                            Barangay tree cover and hotspots cover Quezon City only
+                            Canopy values cover Quezon City only
                         </p>
                         <p className="max-w-[46ch] text-[12px] leading-[1.6] text-[#888]">
-                            The real canopy layer and 8-day hotspot snapshot in this pilot
-                            are built for Quezon City. {activeCity} keeps the prototype
-                            canopy tiles above.
+                            The real land-cover layer in this pilot is built for Quezon
+                            City. {activeCity} has no borrowed canopy values.
                         </p>
                         <button
                             type="button"
@@ -153,35 +129,109 @@ export default function Canopy() {
                             Switch to Quezon City
                         </button>
                     </div>
-                ) : barangays ? (
-                    <>
-                        <div
-                            className="relative h-[290px] sm:h-[340px]"
-                            role="img"
-                            aria-label={
-                                trajectoryTotal > 0
-                                    ? `Canopy cover versus five-year change for ${trajectoryTotal} barangays`
-                                    : 'Five-year canopy change is not available yet'
+                </Card>
+            ) : (
+                <>
+                    <StatGrid columns={3}>
+                        {stats.map((stat, index) => (
+                            <StatCard
+                                key={stat.label}
+                                stat={stat}
+                                className={
+                                    stats.length % 2 === 1 && index === stats.length - 1
+                                        ? 'max-[1199px]:col-span-2 min-[1200px]:col-span-1'
+                                        : ''
+                                }
+                            />
+                        ))}
+                    </StatGrid>
+
+                    {summary ? (
+                        <Card>
+                            <PanelHead
+                                title="Land Cover Composition"
+                                actions={
+                                    <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
+                                        City-wide · ESA WorldCover 2021
+                                    </span>
+                                }
+                            />
+                            <LandCoverDonut data={summary.land_cover} />
+                            <InsightStrip icon="fa-tree">
+                                Built-up cover is {summary.built_mean_pct.toFixed(1)}% and
+                                tree cover is {summary.canopy_mean_pct.toFixed(1)}% across
+                                Quezon City. Replanting is concentrated in the lowest-cover
+                                barangays below.
+                            </InsightStrip>
+                        </Card>
+                    ) : null}
+
+                    <Card>
+                        <SplitPanel
+                            left={
+                                <>
+                                    <PanelHead title="Lowest Tree Cover by Barangay" />
+                                    <div className="relative h-[240px] sm:h-[260px]">
+                                        <CanopyBarChart data={barData} />
+                                    </div>
+                                </>
                             }
-                        >
-                            <CanopyTrajectoryChart data={barangays} />
+                            right={
+                                <>
+                                    <PanelHead title="Historical Canopy Change" />
+                                    <div className="flex h-[240px] flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-5 text-center sm:h-[260px]">
+                                        <i className="fa-solid fa-clock-rotate-left text-[20px] text-[#777]"></i>
+                                        <p className="text-[13px] font-semibold text-[#ddd]">
+                                            Not available yet
+                                        </p>
+                                        <p className="max-w-[40ch] text-[12px] leading-[1.6] text-[#888]">
+                                            A five-year canopy epoch is needed before this
+                                            chart can show real change. The pilot reports
+                                            current tree cover only.
+                                        </p>
+                                    </div>
+                                </>
+                            }
+                        />
+                    </Card>
+
+                    {displayZones.length > 0 ? (
+                        <Card>
+                            <PanelHead
+                                title="Priority Replanting Zones"
+                                actions={
+                                    <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
+                                        {displayZones.length} zones · derived from canopy + heat
+                                    </span>
+                                }
+                            />
+                            <PriorityZones zones={displayZones} />
+                        </Card>
+                    ) : null}
+
+                    <Card>
+                        <PanelHead
+                            title="Canopy Detail by Barangay"
+                            actions={
+                                <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
+                                    {barangays.length} barangays · current tree cover
+                                </span>
+                            }
+                        />
+                        <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-10 text-center">
+                            <i className="fa-solid fa-circle-info text-[18px] text-[#777]"></i>
+                            <p className="text-[13px] font-semibold text-[#ddd]">
+                                Canopy change is unavailable
+                            </p>
+                            <p className="max-w-[52ch] text-[12px] leading-[1.6] text-[#888]">
+                                Current tree cover is real per barangay. Five-year change
+                                needs a historical canopy epoch, so this pilot does not draw
+                                a change chart or a fake trajectory.
+                            </p>
                         </div>
-                        {trajectoryTotal > 0 ? (
-                            <InsightStrip icon="fa-arrow-trend-down">
-                                {losing} of {trajectoryTotal} barangays lost canopy over five
-                                years — {thinShrinking} of them sit below the 18% line and are
-                                still shrinking.
-                            </InsightStrip>
-                        ) : (
-                            <InsightStrip icon="fa-circle-info">
-                                Current tree cover is real (ESA WorldCover 2021). Five-year
-                                change needs a historical canopy epoch, so this chart shows an
-                                explicit unavailable state rather than demo values.
-                            </InsightStrip>
-                        )}
-                    </>
-                ) : null}
-            </Card>
+                    </Card>
+                </>
+            )}
         </Page>
     );
 }

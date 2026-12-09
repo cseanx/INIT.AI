@@ -31,6 +31,11 @@ _REPORTS_ALTERS = [
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS avg_canopy DOUBLE PRECISION",
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS mitigation_projects INTEGER",
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS generated_at TIMESTAMPTZ",
+    "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_hash VARCHAR(64)",
+    "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_period_start VARCHAR(10)",
+    "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_period_end VARCHAR(10)",
+    "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_method_version VARCHAR(64)",
+    "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_generated_at TIMESTAMPTZ",
 ]
 
 _REPORT_ATTESTATION_ALTERS = [

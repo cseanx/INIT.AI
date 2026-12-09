@@ -19,6 +19,7 @@ from app.schemas.report import (
     XdrPrepareResponse,
 )
 from app.services.readings import fetch_all
+from app.services.hotspot_data import PILOT_CITY, load_latest_snapshot, report_metrics
 from app.services.report_hash import attestation_hash, canonical_json
 from app.services.stellar_verify import (
     TransactionVerificationError,
@@ -46,6 +47,44 @@ def _selected_network(network: str | None) -> str:
             detail="network must be 'testnet' or 'mainnet'.",
         )
     return selected
+
+
+_REPORT_METRIC_FIELDS = (
+    "avg_surface_temp",
+    "peak_temp",
+    "peak_area",
+    "critical_count",
+    "high_count",
+    "moderate_count",
+    "avg_canopy",
+    "mitigation_projects",
+    "snapshot_hash",
+    "snapshot_period_start",
+    "snapshot_period_end",
+    "snapshot_method_version",
+    "snapshot_generated_at",
+)
+
+
+def _apply_snapshot_metrics(db: Session, report: Report) -> None:
+    """Replace client-supplied numbers with the latest real snapshot.
+
+    Quezon City reports must have a real snapshot; other cities have no
+    hotspot product yet, so their metrics stay explicitly null.
+    """
+    if report.city == PILOT_CITY:
+        payload = load_latest_snapshot(db, report.city)
+        if payload is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No real hotspot snapshot is available for Quezon City.",
+            )
+        metrics = report_metrics(payload)
+    else:
+        metrics = {field: None for field in _REPORT_METRIC_FIELDS}
+
+    for field, value in metrics.items():
+        setattr(report, field, value)
 
 
 def _serialize_with_attestations(
@@ -389,7 +428,12 @@ def create_report(
     _user: User = Depends(get_current_user),
 ) -> Report:
     data = body.model_dump(exclude={"area"})
+    # Environmental metrics are server-derived, never trusted from the client.
+    for field in _REPORT_METRIC_FIELDS:
+        data.pop(field, None)
     report = Report(**data)
+    _apply_snapshot_metrics(db, report)
+    report.generated_at = datetime.now(timezone.utc)
     db.add(report)
     db.commit()
     db.refresh(report)
@@ -405,8 +449,14 @@ def update_report(
     _user: User = Depends(get_current_user),
 ) -> ReportOut:
     report = _get_report(db, report_id)
-    for field, value in body.model_dump(exclude_unset=True).items():
+    patch = body.model_dump(exclude_unset=True)
+    # Ignore client-supplied metrics/provenance; recompute after the edit.
+    for field in _REPORT_METRIC_FIELDS:
+        patch.pop(field, None)
+    for field, value in patch.items():
         setattr(report, field, value)
+    _apply_snapshot_metrics(db, report)
+    report.generated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(report)
     # Re-serialize after the content change: an edit may invalidate existing

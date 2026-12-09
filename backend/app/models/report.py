@@ -45,6 +45,14 @@ class Report(Base):
     avg_canopy: Mapped[float | None] = mapped_column()
     mitigation_projects: Mapped[int | None] = mapped_column()
 
+    # Provenance: which real snapshot produced the computed metrics above.
+    # Kept out of canonical-v1 so existing attestations remain verifiable.
+    snapshot_hash: Mapped[str | None] = mapped_column(String(64))
+    snapshot_period_start: Mapped[str | None] = mapped_column(String(10))
+    snapshot_period_end: Mapped[str | None] = mapped_column(String(10))
+    snapshot_method_version: Mapped[str | None] = mapped_column(String(64))
+    snapshot_generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Legacy: seeded reports referenced a single barangay.

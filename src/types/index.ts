@@ -50,6 +50,84 @@ export interface Barangay {
     valid_pixels?: number;
     built_pct?: number;
     tree_cover_pct?: number;
+    sample_confidence?: 'low' | 'medium' | 'high';
+}
+
+/** Every barangay in the snapshot, including below-threshold and no-data
+ *  areas. `severity` is null when the area is below the hotspot threshold. */
+export interface SnapshotBarangay {
+    name: string;
+    psgc: string;
+    temp: number | null;
+    mean_lst: number | null;
+    p90_lst: number | null;
+    canopy: number;
+    tree_cover_pct: number;
+    built_pct: number;
+    canopyChange: number | null;
+    trend: number | null;
+    area: number;
+    valid_pixel_pct: number;
+    valid_pixels: number;
+    sample_confidence: 'low' | 'medium' | 'high';
+    driver: string;
+    priority: boolean;
+    severity: Severity | null;
+}
+
+export interface HotspotSummary {
+    summary_version: string;
+    barangay_count: number;
+    with_data_count: number;
+    no_data_count: number;
+    hotspot_count: number;
+    mean_lst_c: number;
+    mean_p90_c: number;
+    median_p90_c: number;
+    canopy_mean_pct: number;
+    built_mean_pct: number;
+    tree_area_ha: number;
+    severity_counts: {
+        critical: number;
+        high: number;
+        moderate: number;
+        low: number;
+    };
+    land_cover: LandCoverDatum[];
+    thresholds: Record<string, number>;
+    previous: {
+        period_start: string;
+        period_end: string;
+        with_data_count: number;
+        hotspot_count: number;
+        mean_lst_c: number;
+        mean_p90_c: number;
+        severity_counts: {
+            critical: number;
+            high: number;
+            moderate: number;
+            low: number;
+        };
+        thresholds_used: string;
+    } | null;
+    exposure: null;
+    exposure_note: string;
+}
+
+export interface MitigationRecommendation {
+    id: string;
+    barangay: string;
+    psgc: string;
+    category: 'tree-canopy' | 'cool-surfaces';
+    action: string;
+    rationale: string;
+    priority: Severity;
+    tree_cover_pct: number;
+    built_pct: number;
+    p90_lst: number;
+    area_ha: number;
+    estimated_effect: number | null;
+    note: string;
 }
 
 export interface HotspotMeta {
@@ -62,6 +140,7 @@ export interface HotspotMeta {
     canopy_source: string;
     boundary_source: string;
     method_version: string;
+    summary_version?: string;
     valid_pixel_min_pct: number;
     total_barangays: number;
     hotspot_count: number;
@@ -69,12 +148,19 @@ export interface HotspotMeta {
     below_threshold_count: number;
     no_data_areas?: string[];
     thresholds?: Record<string, number>;
+    snapshot_hash?: string;
     storage?: 'database' | 'bundled';
+    data_age_days?: number | null;
+    stale_after_days?: number;
+    is_stale?: boolean;
 }
 
 export interface HotspotSnapshot {
     meta: HotspotMeta;
+    summary: HotspotSummary;
+    barangays: SnapshotBarangay[];
     items: Barangay[];
+    recommendations: MitigationRecommendation[];
 }
 
 export interface HeatReading {
@@ -152,6 +238,13 @@ export interface Report {
     moderateCount: number | null;
     avgCanopy: number | null;
     mitigationProjects: number | null;
+
+    /** Snapshot provenance for the computed metrics. */
+    snapshotHash?: string | null;
+    snapshotPeriodStart?: string | null;
+    snapshotPeriodEnd?: string | null;
+    snapshotMethodVersion?: string | null;
+    snapshotGeneratedAt?: string | null;
 
     generatedAt?: string | null;
 

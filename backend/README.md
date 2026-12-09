@@ -86,10 +86,16 @@ rebuild and persist the current period even when it is already bundled.
 
 The job reads NASA MODIS Aqua `MYD11A2` 8-day daytime LST and `QC_Day` from the
 Microsoft Planetary Computer, computes zonal p90 values on the 142 PSA/NAMRIA
-Quezon City barangay polygons, joins ESA WorldCover 2021 tree/built-up
-fractions, and derives severity from city quantiles. It needs network access but
+Quezon City barangay polygons, joins ESA WorldCover 2021 land-cover fractions,
+and derives severity from city quantiles. It needs network access but
 no API key. A barangay needs at least 30% clear-sky pixels; otherwise it is
 reported as missing data.
+
+The payload includes every barangay (not just hotspots), a city summary,
+land-cover composition, mitigation recommendations, and a SHA-256
+`snapshot_hash`. Report creation recomputes its metrics server-side from this
+snapshot and stores the hash, period, and method version as provenance; the
+client cannot submit its own environmental numbers.
 
 The bundled JSON is also copied to
 `../public/data/hotspots_qc_latest.json` for the frontend fallback.
@@ -136,10 +142,7 @@ All routes are mounted under `/api`.
 | GET    | /api/health | – | Service health check |
 | GET    | /api/cities | – | List cities |
 | GET    | /api/barangays | – | List barangays (with city name) |
-| GET    | /api/heat | – | Heat readings, newest first |
-| GET    | /api/hotspots/latest?city=Quezon%20City | – | Newest real hotspot snapshot (DB, else bundled JSON) |
-| GET    | /api/canopy | – | Canopy readings, newest first |
-| GET    | /api/mitigation | – | Mitigation projects |
+| GET    | /api/hotspots/latest?city=Quezon%20City | - | Newest real hotspot snapshot (DB, else bundled JSON) |
 | GET    | /api/preferences | ✓ | Get the current user's preferences |
 | PUT    | /api/preferences | ✓ | Update the current user's preferences |
 | GET    | /api/reports | – | Reports, newest first (incl. attestation summary) |

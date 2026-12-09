@@ -48,7 +48,7 @@ export const ROUTES: RouteMeta[] = [
         label: 'Mitigation',
         icon: 'fa-seedling',
         title: 'Mitigation',
-        sub: 'Recommended interventions and projected impact',
+        sub: 'Rule-based actions from real heat and canopy data',
     },
     {
         path: '/reports',

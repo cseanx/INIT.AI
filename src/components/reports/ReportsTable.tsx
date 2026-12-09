@@ -144,6 +144,29 @@ export default function ReportsTable({
                                     </strong>
                                     <div className="mt-[6px] flex flex-wrap items-center gap-[8px] text-[12px] text-[#999]">
                                         <span className={PILL_CLASSES}>{r.type}</span>
+                                        {r.snapshotHash ? (
+                                            <span
+                                                className="inline-flex items-center gap-1 rounded-full border border-mint/25 bg-mint/10 px-2 py-0.5 text-[11px] font-semibold text-mint"
+                                                title={`Metrics pinned to snapshot ${r.snapshotPeriodStart} to ${r.snapshotPeriodEnd} (${r.snapshotHash.slice(0, 8)}).`}
+                                            >
+                                                <i
+                                                    className="fa-solid fa-satellite text-[10px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                                Pinned
+                                            </span>
+                                        ) : r.city === 'Quezon City' ? (
+                                            <span
+                                                className="inline-flex items-center gap-1 rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-2 py-0.5 text-[11px] font-semibold text-[#ffb03a]"
+                                                title="This report predates snapshot pinning. Open and save it to recompute metrics from the latest real snapshot."
+                                            >
+                                                <i
+                                                    className="fa-solid fa-triangle-exclamation text-[10px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                                Unpinned
+                                            </span>
+                                        ) : null}
                                         <span className="inline-flex items-center gap-1">
                                             <i
                                                 className="fa-solid fa-user text-[11.5px] text-accent"

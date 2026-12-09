@@ -1,12 +1,12 @@
 ﻿import { useMemo } from 'react';
 import type { ChartConfiguration, Plugin } from 'chart.js';
-import type { Barangay, CanopySnapshot, ResolvedTheme } from '../../types';
+import type { Barangay, CanopyBarDatum, CanopySnapshot, ResolvedTheme } from '../../types';
 import { baseChartOptions, chartTheme, ensureTextContrast } from '../../utils/chartTheme';
 import { usePreferences } from '../../preferences/PreferencesContext';
 import ChartCanvas from '../common/ChartCanvas';
 
 function useBarConfig(
-    data: CanopySnapshot,
+    data: CanopyBarDatum[],
     resolvedTheme: ResolvedTheme,
 ) {
     return useMemo<ChartConfiguration<'bar'>>(() => {
@@ -14,12 +14,12 @@ function useBarConfig(
         return {
             type: 'bar',
             data: {
-                labels: data.barData.map((d) => d.name),
+                labels: data.map((d) => d.name),
                 datasets: [
                     {
                         label: 'Canopy %',
-                        data: data.barData.map((d) => d.value),
-                        backgroundColor: data.barData.map((d) =>
+                        data: data.map((d) => d.value),
+                        backgroundColor: data.map((d) =>
                             d.value < 18 ? th.red : d.value < 30 ? th.orange : th.green,
                         ),
                         borderRadius: 6,
@@ -41,7 +41,7 @@ function useBarConfig(
                 scales: {
                     x: {
                         min: 0,
-                        max: 50,
+                        max: 60,
                         ticks: { color: th.text, callback: (v) => `${v}%` },
                         grid: { color: th.grid },
                     },
@@ -449,7 +449,7 @@ export function CanopyTrajectoryChart({ data }: { data: Barangay[] }) {
     return <ChartCanvas id="canopyTrajectoryChart" config={config} />;
 }
 
-export function CanopyBarChart({ data }: { data: CanopySnapshot }) {
+export function CanopyBarChart({ data }: { data: CanopyBarDatum[] }) {
     const { resolvedTheme } = usePreferences();
     return <ChartCanvas id="canopyBarChart" config={useBarConfig(data, resolvedTheme)} />;
 }

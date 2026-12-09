@@ -2,21 +2,24 @@
 
 This is the pilot pipeline for QC: read the raw MODIS Aqua 8-day LST COG and
 its QC layer from the Microsoft Planetary Computer, compute per-barangay
-statistics against PSA/NAMRIA boundaries, join ESA WorldCover tree/built-up
+statistics against PSA/NAMRIA boundaries, join ESA WorldCover land-cover
 fractions, and write a snapshot consumed by the API and the bundled frontend
 fallback.
+
+The snapshot carries every barangay (including below-threshold and no-data
+areas), a city summary, and mitigation recommendations derived from the same
+data. That lets the product show real values or an explicit unavailable state
+instead of falling back to demo numbers.
 
 Run from `backend/`:
 
     python -m app.jobs.hotspots_qc --persist
-
-The defaults use the latest Aqua 8-day item that intersects Quezon City. The
-map's weekly layer uses the same period; the API reads the persisted snapshot.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -36,12 +39,29 @@ STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 CITY = "Quezon City"
 QC_BBOX = (120.90, 14.50, 121.20, 14.85)
 MIN_VALID_PCT = 30.0
+METHOD_VERSION = "qc-8day-v2"
+SUMMARY_VERSION = "qc-summary-v1"
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "app" / "data"
 BOUNDARY_PATH = DATA_DIR / "barangays_qc.geojson"
 OUTPUT_PATH = DATA_DIR / "hotspots_qc_latest.json"
 PUBLIC_OUTPUT_PATH = BACKEND_DIR.parent / "public" / "data" / "hotspots_qc_latest.json"
+
+# ESA WorldCover 2021 classes present in / around Quezon City.
+LAND_COVER_CLASSES: dict[int, tuple[str, str]] = {
+    10: ("Tree cover", "#2f7d4f"),
+    20: ("Shrubland", "#8bbf6b"),
+    30: ("Grassland", "#c9d76b"),
+    40: ("Cropland", "#d9b45b"),
+    50: ("Built-up", "#b65c5c"),
+    60: ("Bare / sparse", "#c9b18a"),
+    80: ("Water", "#5b8fbf"),
+    90: ("Wetland", "#6fa9a0"),
+    95: ("Mangrove", "#3f7f73"),
+}
+
+SEVERITY_RANK = {"critical": 3, "high": 2, "moderate": 1}
 
 
 def _open_client() -> Client:
@@ -125,7 +145,12 @@ def _read_worldcover_grid() -> tuple[np.ndarray, Any]:
     return data, transform
 
 
-def _feature_mask(feature: dict[str, Any], shape: tuple[int, int], transform: Any, crs: Any) -> np.ndarray:
+def _feature_mask(
+    feature: dict[str, Any],
+    shape: tuple[int, int],
+    transform: Any,
+    crs: Any,
+) -> np.ndarray:
     geometry = transform_geom("EPSG:4326", crs, feature["geometry"], precision=6)
     return rasterize(
         [(geometry, 1)],
@@ -133,6 +158,26 @@ def _feature_mask(feature: dict[str, Any], shape: tuple[int, int], transform: An
         transform=transform,
         fill=0,
         all_touched=True,
+        dtype="uint8",
+    ).astype(bool)
+
+
+def _city_mask(
+    features: list[dict[str, Any]],
+    shape: tuple[int, int],
+    transform: Any,
+    crs: Any,
+) -> np.ndarray:
+    geometries = [
+        transform_geom("EPSG:4326", crs, feature["geometry"], precision=6)
+        for feature in features
+    ]
+    return rasterize(
+        [(geometry, 1) for geometry in geometries],
+        out_shape=shape,
+        transform=transform,
+        fill=0,
+        all_touched=False,
         dtype="uint8",
     ).astype(bool)
 
@@ -160,6 +205,292 @@ def _driver(tree_pct: float, built_pct: float) -> str:
     return f"{built_pct:.0f}% built-up · {tree_pct:.0f}% tree cover"
 
 
+def _sample_confidence(valid_pixels: int) -> str:
+    """A 1 km product cannot resolve small barangays equally well."""
+    if valid_pixels >= 6:
+        return "high"
+    if valid_pixels >= 3:
+        return "medium"
+    return "low"
+
+
+def _severity(p90: float | None, thresholds: dict[str, float]) -> str | None:
+    if p90 is None:
+        return None
+    if p90 >= thresholds["critical_p90_c"]:
+        return "critical"
+    if p90 >= thresholds["high_p90_c"]:
+        return "high"
+    if p90 >= thresholds["moderate_p90_c"]:
+        return "moderate"
+    return None
+
+
+def _weighted_mean(values: list[float], weights: list[int]) -> float | None:
+    total_weight = sum(weights)
+    if not values or total_weight <= 0:
+        return None
+    return float(sum(value * weight for value, weight in zip(values, weights)) / total_weight)
+
+
+def _land_cover(
+    features: list[dict[str, Any]],
+    wc_data: np.ndarray,
+    wc_transform: Any,
+) -> list[dict[str, Any]]:
+    mask = _city_mask(features, wc_data.shape, wc_transform, "EPSG:4326")
+    values = wc_data[mask]
+    if values.size == 0:
+        return []
+
+    total = int(values.size)
+    entries: list[dict[str, Any]] = []
+    for code, (label, color) in LAND_COVER_CLASSES.items():
+        count = int((values == code).sum())
+        if count:
+            entries.append(
+                {
+                    "class_code": code,
+                    "label": label,
+                    "value": round(count / total * 100, 1),
+                    "color": color,
+                }
+            )
+
+    known = set(LAND_COVER_CLASSES)
+    other = int((~np.isin(values, list(known))).sum())
+    if other:
+        entries.append(
+            {
+                "class_code": 0,
+                "label": "Other / unclassified",
+                "value": round(other / total * 100, 1),
+                "color": "#7c7c86",
+            }
+        )
+
+    entries.sort(key=lambda entry: entry["value"], reverse=True)
+    return entries
+
+
+def _read_previous_stats(
+    item: Any,
+    features: list[dict[str, Any]],
+) -> tuple[dict[str, dict[str, float]], str, str]:
+    prev_c, prev_valid, transform, crs = _read_lst_grid(item)
+    stats: dict[str, dict[str, float]] = {}
+    for feature in features:
+        props = feature["properties"]
+        psgc = str(props.get("adm4_psgc") or "")
+        mask = _feature_mask(feature, prev_c.shape, transform, crs)
+        total_pixels = int(mask.sum())
+        values = prev_c[mask & prev_valid]
+        if values.size == 0 or total_pixels == 0:
+            continue
+        valid_pct = values.size / total_pixels * 100
+        if valid_pct < MIN_VALID_PCT:
+            continue
+        stats[psgc] = {
+            "p90": float(np.percentile(values, 90)),
+            "mean": float(values.mean()),
+            "valid_pixels": int(values.size),
+        }
+    return (
+        stats,
+        str(item.properties["start_datetime"])[:10],
+        str(item.properties["end_datetime"])[:10],
+    )
+
+
+def _previous_summary(
+    stats: dict[str, dict[str, float]],
+    thresholds: dict[str, float],
+    period_start: str,
+    period_end: str,
+) -> dict[str, Any]:
+    p90_values = [entry["p90"] for entry in stats.values()]
+    severities = [_severity(value, thresholds) for value in p90_values]
+    counts = {
+        "critical": sum(1 for value in severities if value == "critical"),
+        "high": sum(1 for value in severities if value == "high"),
+        "moderate": sum(1 for value in severities if value == "moderate"),
+        "low": sum(1 for value in severities if value is None),
+    }
+    return {
+        "period_start": period_start,
+        "period_end": period_end,
+        "with_data_count": len(stats),
+        "hotspot_count": counts["critical"] + counts["high"] + counts["moderate"],
+        "mean_lst_c": round(
+            _weighted_mean(
+                [entry["mean"] for entry in stats.values()],
+                [entry["valid_pixels"] for entry in stats.values()],
+            )
+            or 0.0,
+            1,
+        ),
+        "mean_p90_c": round(float(np.mean(p90_values)) if p90_values else 0.0, 1),
+        "severity_counts": counts,
+        "thresholds_used": "current",
+    }
+
+
+def _summary(
+    records: list[dict[str, Any]],
+    items: list[dict[str, Any]],
+    thresholds: dict[str, float],
+    land_cover: list[dict[str, Any]],
+    previous: dict[str, Any] | None,
+) -> dict[str, Any]:
+    with_data = [record for record in records if record["p90_lst"] is not None]
+    p90_values = [record["p90_lst"] for record in with_data]
+    severity_counts = {
+        "critical": sum(1 for record in records if record["severity"] == "critical"),
+        "high": sum(1 for record in records if record["severity"] == "high"),
+        "moderate": sum(1 for record in records if record["severity"] == "moderate"),
+        "low": sum(1 for record in with_data if record["severity"] is None),
+    }
+    canopy_area = sum(
+        record["area"] * record["tree_cover_pct"] / 100
+        for record in records
+        if record["area"] > 0
+    )
+    total_area = sum(record["area"] for record in records if record["area"] > 0)
+    canopy_mean = (
+        sum(record["area"] * record["tree_cover_pct"] for record in records if record["area"] > 0)
+        / total_area
+        if total_area > 0
+        else 0.0
+    )
+    built_mean = (
+        sum(record["area"] * record["built_pct"] for record in records if record["area"] > 0)
+        / total_area
+        if total_area > 0
+        else 0.0
+    )
+
+    return {
+        "summary_version": SUMMARY_VERSION,
+        "barangay_count": len(records),
+        "with_data_count": len(with_data),
+        "no_data_count": len(records) - len(with_data),
+        "hotspot_count": len(items),
+        "mean_lst_c": round(
+            _weighted_mean(
+                [record["mean_lst"] for record in with_data],
+                [record["valid_pixels"] for record in with_data],
+            )
+            or 0.0,
+            1,
+        ),
+        "mean_p90_c": round(float(np.mean(p90_values)) if p90_values else 0.0, 1),
+        "median_p90_c": round(float(np.median(p90_values)) if p90_values else 0.0, 1),
+        "canopy_mean_pct": round(canopy_mean, 1),
+        "built_mean_pct": round(built_mean, 1),
+        "tree_area_ha": round(canopy_area),
+        "severity_counts": severity_counts,
+        "land_cover": land_cover,
+        "thresholds": thresholds,
+        "previous": previous,
+        "exposure": None,
+        "exposure_note": "Population exposure is not part of this pilot yet.",
+    }
+
+
+def _recommendations(
+    items: list[dict[str, Any]],
+    records: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    by_name = {record["name"]: record for record in records}
+    candidates: list[dict[str, Any]] = []
+
+    for item in items:
+        record = by_name.get(item["name"], item)
+        severity = record["severity"]
+        if severity not in ("critical", "high"):
+            continue
+        if record.get("sample_confidence") == "low":
+            continue
+
+        tree = float(record["tree_cover_pct"])
+        built = float(record["built_pct"])
+        p90 = float(record["p90_lst"])
+        rationale = (
+            f"{p90:.1f}°C p90 surface temperature with "
+            f"{tree:.0f}% tree cover and {built:.0f}% built-up surface."
+        )
+
+        if tree < 25:
+            candidates.append(
+                {
+                    "id": f"{record['psgc']}-tree-canopy",
+                    "barangay": record["name"],
+                    "psgc": record["psgc"],
+                    "category": "tree-canopy",
+                    "action": "Expand tree canopy",
+                    "rationale": rationale,
+                    "priority": severity,
+                    "tree_cover_pct": tree,
+                    "built_pct": built,
+                    "p90_lst": p90,
+                    "area_ha": record["area"],
+                    "estimated_effect": None,
+                    "note": "No verified cooling estimate for this site yet.",
+                }
+            )
+
+        if built >= 60:
+            candidates.append(
+                {
+                    "id": f"{record['psgc']}-cool-surfaces",
+                    "barangay": record["name"],
+                    "psgc": record["psgc"],
+                    "category": "cool-surfaces",
+                    "action": "Cool roofs and shaded walkways",
+                    "rationale": rationale,
+                    "priority": severity,
+                    "tree_cover_pct": tree,
+                    "built_pct": built,
+                    "p90_lst": p90,
+                    "area_ha": record["area"],
+                    "estimated_effect": None,
+                    "note": "No verified cooling estimate for this site yet.",
+                }
+            )
+
+    candidates.sort(
+        key=lambda entry: (
+            SEVERITY_RANK.get(entry["priority"], 0),
+            entry["p90_lst"],
+            -entry["tree_cover_pct"],
+        ),
+        reverse=True,
+    )
+    return candidates[:12]
+
+
+def _snapshot_hash(payload: dict[str, Any]) -> str:
+    """Hash the data-bearing snapshot, excluding timestamps and the hash itself."""
+    core = {
+        "meta": {
+            key: value
+            for key, value in payload["meta"].items()
+            if key not in ("generated_at", "snapshot_hash")
+        },
+        "summary": payload["summary"],
+        "barangays": payload["barangays"],
+        "items": payload["items"],
+        "recommendations": payload["recommendations"],
+    }
+    encoded = json.dumps(
+        core,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def build_snapshot() -> dict[str, Any]:
     features = json.loads(BOUNDARY_PATH.read_text(encoding="utf-8"))["features"]
     items = _latest_lst_items()
@@ -169,22 +500,18 @@ def build_snapshot() -> dict[str, Any]:
     latest = items[0]
     previous = items[1] if len(items) > 1 else None
     lst_c, valid, transform, crs = _read_lst_grid(latest)
-    prev_p90: dict[str, float] = {}
+
+    previous_stats: dict[str, dict[str, float]] = {}
+    previous_period: tuple[str, str] | None = None
     if previous is not None:
-        prev_c, prev_valid, _, _ = _read_lst_grid(previous)
-        for feature in features:
-            mask = _feature_mask(feature, lst_c.shape, transform, crs)
-            values = prev_c[mask & prev_valid]
-            if values.size >= 2:
-                prev_p90[str(feature["properties"].get("adm4_psgc"))] = float(
-                    np.percentile(values, 90)
-                )
+        previous_stats, prev_start, prev_end = _read_previous_stats(previous, features)
+        previous_period = (prev_start, prev_end)
 
     wc_data, wc_transform = _read_worldcover_grid()
+    land_cover = _land_cover(features, wc_data, wc_transform)
 
-    raw: list[dict[str, Any]] = []
+    records: list[dict[str, Any]] = []
     no_data: list[str] = []
-    below_threshold: list[str] = []
 
     for feature in features:
         props = feature["properties"]
@@ -196,74 +523,103 @@ def build_snapshot() -> dict[str, Any]:
         valid_count = int(values.size)
         valid_pct = (valid_count / total_pixels * 100) if total_pixels else 0.0
 
-        if valid_count == 0 or valid_pct < MIN_VALID_PCT:
-            no_data.append(name)
-            continue
-
         wc_mask = _feature_mask(feature, wc_data.shape, wc_transform, "EPSG:4326")
         wc_values = wc_data[wc_mask]
         tree_pct = float((wc_values == 10).mean() * 100) if wc_values.size else 0.0
         built_pct = float((wc_values == 50).mean() * 100) if wc_values.size else 0.0
 
+        record: dict[str, Any] = {
+            "psgc": psgc,
+            "name": name,
+            "temp": None,
+            "mean_lst": None,
+            "p90_lst": None,
+            "canopy": round(tree_pct),
+            "tree_cover_pct": round(tree_pct, 1),
+            "built_pct": round(built_pct, 1),
+            "canopyChange": None,
+            "trend": None,
+            "area": round(_area_ha(feature)),
+            "valid_pixel_pct": round(valid_pct, 1),
+            "valid_pixels": valid_count,
+            "sample_confidence": _sample_confidence(valid_count),
+            "driver": _driver(tree_pct, built_pct),
+            "priority": False,
+            "severity": None,
+        }
+
+        if valid_count == 0 or valid_pct < MIN_VALID_PCT:
+            no_data.append(name)
+            records.append(record)
+            continue
+
         p90 = float(np.percentile(values, 90))
         mean = float(values.mean())
-        trend = None
-        if psgc in prev_p90:
-            trend = round(p90 - prev_p90[psgc], 1)
-
-        raw.append(
+        previous_entry = previous_stats.get(psgc)
+        record.update(
             {
-                "psgc": psgc,
-                "name": name,
                 "temp": round(p90, 1),
                 "mean_lst": round(mean, 1),
                 "p90_lst": round(p90, 1),
-                "canopy": round(tree_pct),
-                "tree_cover_pct": round(tree_pct, 1),
-                "built_pct": round(built_pct, 1),
-                "canopyChange": None,
-                "trend": trend,
-                "area": round(_area_ha(feature)),
-                "valid_pixel_pct": round(valid_pct, 1),
-                "valid_pixels": valid_count,
-                "driver": _driver(tree_pct, built_pct),
-                "priority": False,
-                "severity": "moderate",
+                "trend": (
+                    round(p90 - previous_entry["p90"], 1)
+                    if previous_entry is not None
+                    else None
+                ),
             }
         )
+        records.append(record)
 
-    if not raw:
+    p90_values = [record["p90_lst"] for record in records if record["p90_lst"] is not None]
+    if not p90_values:
         raise RuntimeError("No barangays had enough clear-sky LST pixels")
 
-    p90_values = [entry["p90_lst"] for entry in raw]
     q50, q75, q90 = (float(value) for value in np.percentile(p90_values, [50, 75, 90]))
-    canopies = [entry["tree_cover_pct"] for entry in raw]
-    median_canopy = float(np.median(canopies))
+    thresholds = {
+        "moderate_p90_c": round(q50, 1),
+        "high_p90_c": round(q75, 1),
+        "critical_p90_c": round(q90, 1),
+    }
+    canopies = [record["tree_cover_pct"] for record in records]
+    median_canopy = float(np.median(canopies)) if canopies else 0.0
 
     hotspots: list[dict[str, Any]] = []
-    for entry in raw:
-        p90 = entry["p90_lst"]
-        if p90 >= q90:
-            entry["severity"] = "critical"
-        elif p90 >= q75:
-            entry["severity"] = "high"
-        elif p90 >= q50:
-            entry["severity"] = "moderate"
-        else:
-            below_threshold.append(entry["name"])
+    for record in records:
+        severity = _severity(record["p90_lst"], thresholds)
+        if severity is None:
             continue
-
-        entry["priority"] = entry["severity"] == "critical" or (
-            entry["severity"] == "high"
-            and entry["tree_cover_pct"] <= median_canopy
+        record["severity"] = severity
+        record["priority"] = (
+            record["valid_pixels"] >= 3
+            and (
+                severity == "critical"
+                or (
+                    severity == "high"
+                    and record["tree_cover_pct"] <= median_canopy
+                )
+            )
         )
-        hotspots.append(entry)
+        hotspots.append(record)
 
     hotspots.sort(key=lambda entry: entry["p90_lst"], reverse=True)
+
+    previous_summary = (
+        _previous_summary(
+            previous_stats,
+            thresholds,
+            previous_period[0],
+            previous_period[1],
+        )
+        if previous_period is not None
+        else None
+    )
+    summary = _summary(records, hotspots, thresholds, land_cover, previous_summary)
+    recommendations = _recommendations(hotspots, records)
+
     period_start = str(latest.properties["start_datetime"])[:10]
     period_end = str(latest.properties["end_datetime"])[:10]
 
-    return {
+    payload: dict[str, Any] = {
         "meta": {
             "city": CITY,
             "period_start": period_start,
@@ -271,23 +627,28 @@ def build_snapshot() -> dict[str, Any]:
             "generated_at": datetime.now(UTC).isoformat(),
             "source": "NASA MODIS Aqua MYD11A2 8-day LST (LST_Day_1km), QC_Day",
             "source_url": "https://planetarycomputer.microsoft.com/dataset/modis-11A2-061",
-            "canopy_source": "ESA WorldCover 2021 v200 (tree cover class 10)",
+            "canopy_source": "ESA WorldCover 2021 v200",
             "boundary_source": "PSA/NAMRIA 2023 via faeldon/philippines-json-maps (indicative)",
-            "method_version": "qc-8day-v1",
+            "method_version": METHOD_VERSION,
+            "summary_version": SUMMARY_VERSION,
             "valid_pixel_min_pct": MIN_VALID_PCT,
             "total_barangays": len(features),
             "hotspot_count": len(hotspots),
             "no_data_count": len(no_data),
-            "below_threshold_count": len(below_threshold),
+            "below_threshold_count": sum(
+                1 for record in records if record["p90_lst"] is not None and record["severity"] is None
+            ),
             "no_data_areas": no_data,
-            "thresholds": {
-                "moderate_p90_c": round(q50, 1),
-                "high_p90_c": round(q75, 1),
-                "critical_p90_c": round(q90, 1),
-            },
+            "thresholds": thresholds,
+            "snapshot_hash": "",
         },
+        "summary": summary,
+        "barangays": records,
         "items": hotspots,
+        "recommendations": recommendations,
     }
+    payload["meta"]["snapshot_hash"] = _snapshot_hash(payload)
+    return payload
 
 
 def write_snapshot(payload: dict[str, Any]) -> None:
@@ -352,7 +713,7 @@ def main() -> None:
     parser.add_argument(
         "--if-newer",
         action="store_true",
-        help="Skip when the bundled snapshot already covers the latest 8-day period",
+        help="Skip when the bundled snapshot already covers the latest period",
     )
     args = parser.parse_args()
 
@@ -366,6 +727,8 @@ def main() -> None:
             if (
                 meta.get("period_start") == latest_start
                 and meta.get("period_end") == latest_end
+                and meta.get("method_version") == METHOD_VERSION
+                and existing.get("summary")
             ):
                 print(
                     "Snapshot already covers the latest period "

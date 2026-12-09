@@ -37,6 +37,12 @@ class ReportBase(BaseModel):
     avg_canopy: float | None = None
     mitigation_projects: int | None = None
 
+    snapshot_hash: str | None = None
+    snapshot_period_start: str | None = None
+    snapshot_period_end: str | None = None
+    snapshot_method_version: str | None = None
+    snapshot_generated_at: datetime | None = None
+
     generated_at: datetime | None = None
 
 
@@ -194,6 +200,11 @@ class ReportUpdate(BaseModel):
     moderate_count: int | None = None
     avg_canopy: float | None = None
     mitigation_projects: int | None = None
+    snapshot_hash: str | None = None
+    snapshot_period_start: str | None = None
+    snapshot_period_end: str | None = None
+    snapshot_method_version: str | None = None
+    snapshot_generated_at: datetime | None = None
     generated_at: datetime | None = None
 
 
@@ -227,6 +238,12 @@ class ReportOut(BaseModel):
     moderate_count: int | None = None
     avg_canopy: float | None = None
     mitigation_projects: int | None = None
+
+    snapshot_hash: str | None = None
+    snapshot_period_start: str | None = None
+    snapshot_period_end: str | None = None
+    snapshot_method_version: str | None = None
+    snapshot_generated_at: datetime | None = None
 
     generated_at: datetime | None = None
 
