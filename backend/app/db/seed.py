@@ -1,11 +1,15 @@
-"""Seed the database with INIT.AI demo data.
+"""Seed the database with INIT.AI demo users.
 
 Demo users are upserted on every run (so existing databases get proper
-password hashes); domain data is only inserted when missing.
+password hashes). Demo domain data is opt-in because the live product reads
+the real hotspot snapshot instead.
 
 Usage (from the backend/ directory):
-    python -m app.db.seed
+    python -m app.db.seed                  # demo users only
+    python -m app.db.seed --demo-domain    # also insert local prototype rows
 """
+
+import argparse
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -162,7 +166,7 @@ REPORTS = [
 ]
 
 
-def seed(db: Session) -> None:
+def seed(db: Session, include_demo_domain: bool = False) -> None:
     # Demo users are upserted on every run so existing databases (e.g. one
     # seeded before authentication existed) get proper Argon2id hashes.
     for demo in DEMO_USERS:
@@ -186,6 +190,13 @@ def seed(db: Session) -> None:
             user.password_hash = hash_password(demo["password"])
     db.commit()
     print(f"Upserted {len(DEMO_USERS)} demo users with Argon2id password hashes (verified).")
+
+    if not include_demo_domain:
+        print(
+            "Skipping demo domain data. Pass --demo-domain only for a local "
+            "prototype dataset."
+        )
+        return
 
     if db.scalar(select(func.count()).select_from(Barangay)):
         print("Domain data already present — skipping.")
@@ -231,9 +242,16 @@ def seed(db: Session) -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--demo-domain",
+        action="store_true",
+        help="Insert the old 17-barangay prototype reports and readings",
+    )
+    args = parser.parse_args()
     # Requires an up-to-date schema: run `alembic upgrade head` first.
     db = SessionLocal()
     try:
-        seed(db)
+        seed(db, include_demo_domain=args.demo_domain)
     finally:
         db.close()
