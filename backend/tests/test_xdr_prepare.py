@@ -3,6 +3,7 @@
 Run: `python -m pytest tests/test_xdr_prepare.py -q` (from `backend/`).
 """
 
+import hashlib
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -63,6 +64,9 @@ def test_xdr_prepare_first_version_has_null_prev(client):
     assert data["prevHash"] is None
     assert data["function"] == "attest"
     assert data["network"] == "testnet"
+    assert data["contractId"] == settings.stellar_testnet_contract_id
+    assert data["contractId"].startswith("CCAV")
+    assert hashlib.sha256(data["canonicalPayload"].encode("utf-8")).hexdigest() == data["hash"]
     assert len(data["args"]) == 4
     assert data["args"][1]["value"] == data["hash"]
     assert data["args"][3]["value"] is None
@@ -99,6 +103,48 @@ def test_xdr_prepare_revision_links_prev(client):
     assert data["hash"] != h1
     assert data["prevHash"] == h1
     assert data["args"][3]["value"] == h1
+
+
+def test_xdr_prepare_selects_latest_previous_version(client):
+    tc, db, report = client
+    h1 = "1" * 64
+    h2 = "2" * 64
+    db.add_all(
+        [
+            ReportAttestation(
+                report_id=report.id,
+                stellar_hash=h1,
+                prev_hash=None,
+                tx_hash="c" * 64,
+                contract_id="C" + "A" * 55,
+                network="testnet",
+                wallet="G" + "B" * 55,
+                status="confirmed",
+                created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            ),
+            ReportAttestation(
+                report_id=report.id,
+                stellar_hash=h2,
+                prev_hash=h1,
+                tx_hash="d" * 64,
+                contract_id="C" + "A" * 55,
+                network="testnet",
+                wallet="G" + "B" * 55,
+                status="confirmed",
+                created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+            ),
+        ]
+    )
+    db.commit()
+
+    report.recommendations = "v3 latest previous"
+    db.commit()
+
+    res = tc.get(f"/api/reports/{report.id}/xdr-prepare")
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["prevHash"] == h2
+    assert data["args"][3]["value"] == h2
 
 
 def test_xdr_prepare_mainnet_disabled_by_default(client):

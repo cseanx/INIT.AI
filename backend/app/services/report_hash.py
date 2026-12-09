@@ -14,10 +14,26 @@ timestamps are deliberately excluded — the proof covers report CONTENT only.
 
 import hashlib
 import json
+import unicodedata
 from datetime import datetime, timezone
 from typing import Any
 
 from app.models.report import Report
+
+
+def _nfc(value: Any) -> Any:
+    """Recursively normalize strings to Unicode NFC.
+
+    The canonicalization contract is defined over normalized text: a composed
+    and a decomposed spelling of the same character must produce one digest.
+    """
+    if isinstance(value, str):
+        return unicodedata.normalize("NFC", value)
+    if isinstance(value, list):
+        return [_nfc(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _nfc(item) for key, item in value.items()}
+    return value
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -40,7 +56,7 @@ def _num(value: float | int | None) -> float | int | None:
 
 def canonical_report_payload(report: Report) -> dict[str, Any]:
     """The exact field set of the frontend ReportPayload, from the DB row."""
-    return {
+    payload = {
         "title": report.title,
         "type": report.type,
         "status": report.status,
@@ -65,6 +81,7 @@ def canonical_report_payload(report: Report) -> dict[str, Any]:
         "mitigationProjects": report.mitigation_projects,
         "generatedAt": _iso(report.generated_at),
     }
+    return _nfc(payload)
 
 
 def canonical_json(report: Report) -> str:

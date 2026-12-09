@@ -81,9 +81,61 @@ def test_known_vector_matches_manual_sha256():
     manual = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     expected = hashlib.sha256(manual.encode("utf-8")).hexdigest()
     assert attestation_hash(make_report()) == expected
+    # Fixed reviewer-facing vector documented in docs/canonical-v1.md.
+    assert attestation_hash(make_report()) == "3c4f65ba6f5f906a461877379c75bac37e4a56497bdb43eb664e390381d2d59c"
     # Spot-check the compact/sorted shape is really in play:
     assert '"avgSurfaceTemp":36.5' in manual
     assert manual.startswith('{"area":"')
+
+
+def test_nfc_normalization_is_stable():
+    composed = make_report(prepared_by="Muñoz, José")
+    decomposed = make_report(prepared_by="Mun\u0303oz, Jose\u0301")
+    assert attestation_hash(composed) == attestation_hash(decomposed)
+    assert "Muñoz" in canonical_json(composed)
+
+
+def test_nested_unicode_is_normalized():
+    composed = make_report(
+        datasets=["Muñoz"],
+        sections=["José"],
+        recommendations="Muñoz",
+    )
+    decomposed = make_report(
+        datasets=["Mun\u0303oz"],
+        sections=["Jose\u0301"],
+        recommendations="Mun\u0303oz",
+    )
+    assert attestation_hash(composed) == attestation_hash(decomposed)
+    assert "Muñoz" in canonical_json(composed)
+    assert "José" in canonical_json(composed)
+
+
+def test_naive_generated_at_is_treated_as_utc():
+    aware = make_report(generated_at=datetime(2026, 8, 1, 6, 30, tzinfo=timezone.utc))
+    naive = make_report(generated_at=datetime(2026, 8, 1, 6, 30))
+    assert attestation_hash(aware) == attestation_hash(naive)
+    assert '"generatedAt":"2026-08-01T06:30:00+00:00"' in canonical_json(naive)
+
+
+def test_empty_and_null_fields_serialize_stably():
+    report = make_report(
+        area=None,
+        city=None,
+        coverage=None,
+        prepared_by=None,
+        datasets=[],
+        areas=[],
+        sections=[],
+        recommendations="",
+        peak_area=None,
+        generated_at=None,
+    )
+    canonical = canonical_json(report)
+    assert '"datasets":[]' in canonical
+    assert '"preparedBy":null' in canonical
+    assert '"generatedAt":null' in canonical
+    assert attestation_hash(report) == attestation_hash(report)
 
 
 def test_unicode_is_not_escaped():

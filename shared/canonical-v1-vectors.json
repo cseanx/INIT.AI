@@ -1,0 +1,39 @@
+{
+  "report": {
+    "canonical": "{\"area\":\"Quezon City (All Areas)\",\"areas\":[],\"autoPriorityAreas\":true,\"avgCanopy\":18.7,\"avgSurfaceTemp\":36.5,\"city\":\"Quezon City\",\"coverage\":\"Entire city\",\"criticalCount\":4,\"datasets\":[\"Surface Temp\",\"Canopy\"],\"generatedAt\":\"2026-08-01T06:30:00+00:00\",\"highCount\":9,\"mitigationProjects\":3,\"moderateCount\":12,\"peakArea\":\"Payatas\",\"peakTemp\":42.3,\"periodEnd\":\"2026-07-31\",\"periodStart\":\"2026-07-01\",\"preparedBy\":\"Juan Dela Cruz\",\"recommendations\":\"Expand tree canopy along Katipunan Ave.\",\"sections\":[\"summary\",\"charts\"],\"status\":\"ready\",\"title\":\"Q3 Urban Heat Island Summary\",\"type\":\"Summary\"}",
+    "fixture": "make_report() in backend/tests/test_report_hash.py",
+    "payload": {
+      "area": "Quezon City (All Areas)",
+      "areas": [],
+      "autoPriorityAreas": true,
+      "avgCanopy": 18.7,
+      "avgSurfaceTemp": 36.5,
+      "city": "Quezon City",
+      "coverage": "Entire city",
+      "criticalCount": 4,
+      "datasets": [
+        "Surface Temp",
+        "Canopy"
+      ],
+      "generatedAt": "2026-08-01T06:30:00+00:00",
+      "highCount": 9,
+      "mitigationProjects": 3,
+      "moderateCount": 12,
+      "peakArea": "Payatas",
+      "peakTemp": 42.3,
+      "periodEnd": "2026-07-31",
+      "periodStart": "2026-07-01",
+      "preparedBy": "Juan Dela Cruz",
+      "recommendations": "Expand tree canopy along Katipunan Ave.",
+      "sections": [
+        "summary",
+        "charts"
+      ],
+      "status": "ready",
+      "title": "Q3 Urban Heat Island Summary",
+      "type": "Summary"
+    },
+    "sha256": "3c4f65ba6f5f906a461877379c75bac37e4a56497bdb43eb664e390381d2d59c"
+  },
+  "version": "initai-canonical-v1"
+}
