@@ -80,6 +80,11 @@ def _apply_snapshot_metrics(db: Session, report: Report) -> None:
                 detail="No real hotspot snapshot is available for Quezon City.",
             )
         metrics = report_metrics(payload)
+        meta = payload.get("meta") or {}
+        # The report's stated period must match the snapshot that produced
+        # its metrics. Do not let a client label current data as July 2026.
+        report.period_start = meta.get("period_start")
+        report.period_end = meta.get("period_end")
     else:
         metrics = {field: None for field in _REPORT_METRIC_FIELDS}
 

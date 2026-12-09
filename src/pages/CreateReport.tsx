@@ -184,6 +184,29 @@ export default function CreateReport() {
         [snapshotResource.data, draft.city],
     );
 
+    // The QC pilot has one real snapshot. Pin the report period to it so a
+    // report cannot label current data as a different month.
+    useEffect(() => {
+        const snapshot = snapshotResource.data;
+        if (draft.city !== 'Quezon City' || !snapshot) return;
+        if (
+            draft.periodStart === snapshot.meta.period_start &&
+            draft.periodEnd === snapshot.meta.period_end
+        ) {
+            return;
+        }
+        setDraft((current) => ({
+            ...current,
+            periodStart: snapshot.meta.period_start,
+            periodEnd: snapshot.meta.period_end,
+        }));
+    }, [
+        snapshotResource.data,
+        draft.city,
+        draft.periodStart,
+        draft.periodEnd,
+    ]);
+
     const visibleAreas = useMemo(() => {
         if (showAllAreas) return barangayNames;
         return barangayNames.filter(

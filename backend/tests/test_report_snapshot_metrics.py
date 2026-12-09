@@ -96,6 +96,20 @@ def test_update_report_recomputes_metrics_and_ignores_client_numbers(client):
     assert report["snapshotHash"] == snapshot["meta"]["snapshot_hash"]
 
 
+def test_create_report_pins_period_to_snapshot(client):
+    snapshot = client.get("/api/hotspots/latest", params={"city": "Quezon City"}).json()
+    body = _body()
+    body["periodStart"] = "2020-01-01"
+    body["periodEnd"] = "2020-01-02"
+
+    response = client.post("/api/reports", json=body)
+
+    assert response.status_code == 201, response.text
+    report = response.json()
+    assert report["periodStart"] == snapshot["meta"]["period_start"]
+    assert report["periodEnd"] == snapshot["meta"]["period_end"]
+
+
 def test_non_pilot_city_gets_no_borrowed_metrics(client):
     response = client.post("/api/reports", json=_body("Manila"))
 

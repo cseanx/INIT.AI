@@ -260,8 +260,10 @@ export function buildReportPayload(
         area,
         city: draft.city,
         coverage: draft.coverage,
-        periodStart: draft.periodStart,
-        periodEnd: draft.periodEnd,
+        periodStart:
+            draft.city === 'Quezon City' ? snapshot.meta.period_start : draft.periodStart,
+        periodEnd:
+            draft.city === 'Quezon City' ? snapshot.meta.period_end : draft.periodEnd,
         preparedBy: draft.preparedBy,
         autoPriorityAreas: draft.autoPriorityAreas,
         datasets: [...draft.datasets],
