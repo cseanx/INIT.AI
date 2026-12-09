@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INIT.AI — Week 2 Proof of Shipping</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #1b1f24;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  a { color: #0b57d0; text-decoration: none; }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 16mm 16mm 14mm;
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+  }
+  .page:last-child { page-break-after: auto; }
+  .kicker { color: #5b6470; font-size: 10.5pt; }
+  h1 {
+    font-size: 26pt;
+    line-height: 1.08;
+    letter-spacing: -0.4pt;
+    margin: 5pt 0 8pt;
+    font-weight: 700;
+  }
+  .meta { color: #5b6470; font-size: 10.5pt; margin-bottom: 18pt; }
+  .meta a { color: #0b57d0; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9pt;
+    margin: 0 0 18pt;
+  }
+  .stat {
+    border: 1px solid #e3e6ea;
+    border-radius: 7pt;
+    padding: 10pt 11pt 11pt;
+    min-height: 66pt;
+  }
+  .stat b {
+    display: block;
+    font-size: 16pt;
+    line-height: 1.15;
+    font-weight: 700;
+    margin-bottom: 4pt;
+    letter-spacing: -0.2pt;
+  }
+  .stat span { display: block; font-size: 10.5pt; line-height: 1.35; }
+  .stat .small { font-size: 9pt; color: #5b6470; }
+  h2 {
+    font-size: 15pt;
+    line-height: 1.2;
+    margin: 16pt 0 8pt;
+    padding-bottom: 4pt;
+    border-bottom: 1.4pt solid #1b1f24;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 12pt;
+    line-height: 1.25;
+    margin: 14pt 0 6pt;
+    font-weight: 700;
+  }
+  p { margin: 0 0 8pt; }
+  .summary { max-width: 100%; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    margin: 0 0 6pt;
+  }
+  th {
+    background: #f2f4f6;
+    border: 1px solid #e3e6ea;
+    padding: 5pt 6pt;
+    text-align: left;
+    font-weight: 700;
+    font-size: 9.5pt;
+  }
+  td {
+    border: 1px solid #e3e6ea;
+    padding: 5pt 6pt;
+    vertical-align: top;
+  }
+  td.feature { font-weight: 700; }
+  .num { color: #8a94a1; font-weight: 400; }
+  .proof { font-size: 8.6pt; line-height: 1.6; }
+  .proof code, code.hash {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    color: #0b57d0;
+  }
+  .muted { color: #5b6470; }
+  .note { color: #5b6470; font-size: 9pt; line-height: 1.45; margin-top: 8pt; }
+  .callout {
+    border: 1px solid #e3e6ea;
+    border-radius: 7pt;
+    padding: 10pt 12pt;
+    background: #f8fafb;
+    margin: 8pt 0;
+  }
+  .callout b { font-weight: 700; }
+  .cmd {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #0f1419;
+    color: #d7dde5;
+    border-radius: 6pt;
+    padding: 10pt 12pt;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .verify-table td:first-child { width: 28%; font-weight: 700; }
+  .verify-table td:last-child { width: 72%; }
+  .figure { margin: 0 0 10pt; }
+  .figure img {
+    display: block;
+    width: 100%;
+    border: 1px solid #dfe3e7;
+    border-radius: 4pt;
+  }
+  .figure.small { width: 58%; margin-left: auto; margin-right: auto; }
+  .figure.small img { border-radius: 5pt; }
+  .cap {
+    color: #5b6470;
+    font-size: 9pt;
+    line-height: 1.4;
+    margin: 5pt 0 11pt;
+  }
+  .cap b { color: #1b1f24; font-weight: 700; }
+  .hero {
+    border-radius: 8pt;
+    padding: 22pt 24pt 18pt;
+    background:
+      radial-gradient(900px 420px at 85% 15%, rgba(255, 77, 61, 0.28), transparent 55%),
+      linear-gradient(140deg, #0a1016 0%, #101820 55%, #2a0d0b 100%);
+    color: #fff;
+    margin-bottom: 10pt;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 8pt; font-weight: 700; font-size: 13pt; letter-spacing: 0.2pt; }
+  .brand img { height: 22pt; filter: brightness(0) invert(1); }
+  .hero-tag { color: #aab4c0; font-size: 8pt; letter-spacing: 1.2pt; text-transform: uppercase; }
+  .hero-main { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 26pt; align-items: center; margin-top: 20pt; }
+  .hero-kicker { color: #ff6b5e; font-size: 8pt; letter-spacing: 1.5pt; text-transform: uppercase; margin-bottom: 6pt; }
+  .hero h3 { font-size: 31pt; line-height: 0.98; letter-spacing: -0.8pt; margin: 0 0 8pt; font-weight: 700; }
+  .hero p { color: #aab4c0; font-size: 9.5pt; line-height: 1.45; margin: 0; max-width: 230pt; }
+  .hero-list { border-top: 1px solid rgba(255,255,255,0.14); }
+  .hero-item { display: flex; align-items: center; gap: 10pt; padding: 8pt 0; border-bottom: 1px solid rgba(255,255,255,0.14); font-size: 9.5pt; }
+  .hero-item .n { color: #ff6b5e; font-family: Consolas, monospace; font-size: 8pt; width: 16pt; }
+  .hero-item .dot { width: 12pt; height: 12pt; border-radius: 3pt; background: #ff4d3d; flex: none; position: relative; }
+  .hero-item .dot::after { content: "✓"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 7pt; color: #fff; }
+  .hero-item span:last-child { flex: 1; }
+  .hero-foot { display: flex; justify-content: space-between; color: #8f9ba8; font-size: 8pt; margin-top: 16pt; }
+  .hero-foot .live { color: #69d49a; }
+  .commit-table { font-size: 8.5pt; }
+  .commit-table th { font-size: 8.5pt; padding: 4pt 6pt; }
+  .commit-table td { padding: 3.4pt 6pt; }
+  .commit-table td:first-child { width: 15%; }
+  .commit-table td:nth-child(2) { width: 13%; }
+  .commit-table td:last-child { width: 72%; }
+  .commit-table code { font-size: 8.3pt; }
+  .page-title { display: flex; align-items: end; justify-content: space-between; gap: 12pt; }
+  .page-title h2 { flex: 1; margin-top: 0; }
+  .page-title .pageno { color: #8a94a1; font-size: 9pt; padding-bottom: 8pt; }
+  .rule { border-top: 1.4pt solid #1b1f24; margin: 6pt 0 12pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; }
+</style>
+<style>
+  .commit-table { font-size: 7.5pt; }
+  .commit-table th { font-size: 7.5pt; padding: 2.6pt 5pt; }
+  .commit-table td { padding: 1.9pt 5pt; line-height: 1.18; }
+  .commit-table td:first-child { width: 14%; }
+  .commit-table td:nth-child(2) { width: 11%; }
+  .commit-table td:last-child { width: 75%; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<div class="page">
+  <div class="kicker">INIT.AI · Canonicalization and RPC, proven on Stellar</div>
+  <h1>Week 2 — Proof of Shipping</h1>
+  <div class="meta">
+    Dec 8 – Dec 9, 2026 · Repository
+    <a href="https://github.com/cseanx/INIT.AI">https://github.com/cseanx/INIT.AI</a>
+    · Live app <a href="https://www.initai.site">www.initai.site</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>26</b><span>commits reviewed</span></div>
+    <div class="stat"><b>1</b><span>pull request merged</span><span class="small">#5</span></div>
+    <div class="stat"><b>24</b><span>file changes</span></div>
+    <div class="stat"><b>+1,787 /<br>−54</b><span>lines added /<br>removed</span></div>
+  </div>
+
+  <h2>Summary</h2>
+  <p class="summary">
+    Week 2 turned canonicalization and the Soroban RPC bridge into reviewer-verifiable
+    artifacts. The <code>initai-canonical-v1</code> spec now has shared report vectors, 10 report
+    tests, 13 GeoJSON tests, and a browser parity test that produces the same digest in
+    Python and JavaScript. NFC normalization is implemented on both sides. The unsigned
+    XDR preparation endpoint returns the authoritative hash, revision link, contract, and
+    ordered args; the simulation proxy maps structured errors, validates XDR, and now
+    succeeds against production after a User-Agent fix. CI covers both the backend and
+    frontend.
+  </p>
+
+  <h2>What shipped</h2>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
+    <thead><tr><th>Feature</th><th>What it does</th><th>Proof (commit / PR)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="feature"><span class="num">01.</span> Canonicalization spec + shared vectors</td>
+        <td><code>initai-canonical-v1</code> fixes the report field set, sorted-key compact JSON, NFC text, integer-normalized floats, and six-decimal GeoJSON rounding. The same fixture is published in <code>shared/canonical-v1-vectors.json</code>.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/023a4db"><code>023a4db</code></a> <a href="https://github.com/cseanx/INIT.AI/pull/5">#5</a><br><a href="https://github.com/cseanx/INIT.AI/commit/f559272"><code>f559272</code></a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">02.</span> NFC + browser parity</td>
+        <td>Composed and decomposed Unicode produce one digest. The browser module is pure, dependency-free, and tested against the same <code>3c4f…d59c</code> Python vector.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/4db2dc0"><code>4db2dc0</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9eed04f"><code>9eed04f</code></a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">03.</span> Unsigned-XDR preparation</td>
+        <td><code>GET /api/reports/<built-in function id>/xdr-prepare</code> returns the current hash, latest previous hash, v3 contract, network, fee, timeout, and ordered <code>attest</code> args. A test pins latest-prev selection.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d636308"><code>d636308</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/241cb18"><code>241cb18</code></a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">04.</span> Simulation + structured errors</td>
+        <td><code>POST /api/stellar/simulate</code> maps <code>OK</code>, <code>DUPLICATE_HASH</code>, <code>UNKNOWN_PREV</code>, <code>REPORT_MISMATCH</code>, <code>CONTRACT_ERROR</code>, <code>RPC_UNREACHABLE</code>, <code>RPC_HTTP_ERROR</code>, <code>TIMEOUT</code>, and <code>INVALID_XDR</code>. XDR is base64-validated and capped at 100 KB.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/6f52a1a"><code>6f52a1a</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/60d5e55"><code>60d5e55</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/5">#5</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">05.</span> Production smoke + CI</td>
+        <td>The production API now returns <code>ok: true</code>, <code>code: OK</code> for the captured unsigned XDR. Backend CI runs 75 tests; frontend CI runs the parity test and production build.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/1d8e2be"><code>1d8e2be</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9afc057"><code>9afc057</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/5">#5</a></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="note">
+    Commit hashes and PR numbers link to GitHub, where each change, its author, and its
+    date can be checked. The full commit list is on page 6. The screenshots begin on page 3.
+  </p>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page">
+  <div class="page-title"><h2>Also shipped this week</h2><div class="pageno">2 / 6</div></div>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
+    <thead><tr><th>Item</th><th>Details</th><th>Proof</th></tr></thead>
+    <tbody>
+      <tr><td class="feature">Shared vector manifest</td><td>One reviewer-facing JSON fixture consumed by Python and the browser parity test.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/f559272"><code>f559272</code></a></td></tr>
+      <tr><td class="feature">Pure browser canonical module</td><td>Canonicalization no longer depends on the Stellar SDK or wallet code, so it can be tested in isolation.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/35b0451"><code>35b0451</code></a></td></tr>
+      <tr><td class="feature">SQLite schema guard</td><td>Postgres-only additive schema patches are skipped on SQLite test databases; the full suite runs in CI.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/69d6e5b"><code>69d6e5b</code></a></td></tr>
+      <tr><td class="feature">Backend + frontend CI</td><td>Backend tests, frontend build, and browser parity tests all run on the PR branch.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/2d0f04a"><code>2d0f04a</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9afc057"><code>9afc057</code></a></td></tr>
+      <tr><td class="feature">Simulation smoke script</td><td><code>npm run smoke:week2</code> builds the unsigned XDR, simulates it, and prints both the direct RPC and backend structured result.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/1d8e2be"><code>1d8e2be</code></a></td></tr>
+      <tr><td class="feature">Canonical + RPC references</td><td>The spec and structured error matrix are published under <code>docs/</code>.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/023a4db"><code>023a4db</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/6662a57"><code>6662a57</code></a></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Verification</h2>
+  <table class="verify-table">
+    <tbody>
+      <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · Stellar Testnet v3</td></tr>
+      <tr><td>Report vector</td><td><code class="hash">3c4f65ba6f5f906a461877379c75bac37e4a56497bdb43eb664e390381d2d59c</code></td></tr>
+      <tr><td>GeoJSON vector</td><td><code class="hash">1ce5b2986352ab674c71d851e5d2b6595da56fd1ee65a7fded7ec28eeee81888</code></td></tr>
+      <tr><td>Backend tests</td><td>75 passed · 10 report vectors + 13 GeoJSON vectors + API coverage</td></tr>
+      <tr><td>Browser parity</td><td>3 passed · <code>npm test</code> against the shared report fixture</td></tr>
+      <tr><td>XDR preparation</td><td><code>GET /api/reports/13/xdr-prepare</code> → contract v3, hash <code class="hash">5bab48f6…7545</code>, <code>prevHash: null</code></td></tr>
+      <tr><td>Simulation</td><td>Production <code>POST /api/stellar/simulate</code> → <code>ok: true</code>, <code>code: OK</code>, latest ledger 6,158,028</td></tr>
+      <tr><td>CI / review</td><td>PR #5 merged · 26 commits · 24 files · all checks passed</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>Reviewer commands</b>
+    <div class="cmd">cd backend
+python -m pytest -q
+
+npm test
+npm run smoke:week2</div>
+    <div class="note">The smoke script reads the production xdr-prepare endpoint, builds the unsigned XDR, and prints the direct Soroban RPC and backend simulation results.</div>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">3 / 6</div></div>
+  <div class="rule"></div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <div class="brand"><img src="../../public/assets/images/logo.svg" alt=""> INIT.AI</div>
+      <div class="hero-tag">Week 02 / 04</div>
+    </div>
+    <div class="hero-main">
+      <div>
+        <div class="hero-kicker">Proof of shipping</div>
+        <h3>What we<br>shipped</h3>
+        <p>Canonicalization · Soroban RPC<br>75 tests · browser parity · production OK</p>
+      </div>
+      <div class="hero-list">
+        <div class="hero-item"><span class="n">01</span><span class="dot"></span><span>Canonical spec + vectors</span></div>
+        <div class="hero-item"><span class="n">02</span><span class="dot"></span><span>NFC + browser parity</span></div>
+        <div class="hero-item"><span class="n">03</span><span class="dot"></span><span>Unsigned-XDR preparation</span></div>
+        <div class="hero-item"><span class="n">04</span><span class="dot"></span><span>Simulation + structured errors</span></div>
+        <div class="hero-item"><span class="n">05</span><span class="dot"></span><span>Production smoke + CI</span></div>
+      </div>
+    </div>
+    <div class="hero-foot"><span>www.initai.site</span><span class="live">● live on Stellar Testnet</span></div>
+  </div>
+  <div class="cap"><b>Figure 1 – Week 2 build-log summary:</b> the five headline items shipped Dec 8 – Dec 9, 2026.</div>
+
+  <div class="figure">
+    <img src="assets/canonical-tests.png" alt="Canonicalization tests">
+  </div>
+  <div class="cap"><b>Figure 2 – Canonicalization suite:</b> 75 backend tests and 3 browser parity tests pass; the shared fixture produces <code>3c4f…d59c</code> in Python and JavaScript.</div>
+</div>
+
+<!-- PAGE 4 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">4 / 6</div></div>
+  <div class="rule"></div>
+
+  <div class="figure">
+    <img src="assets/xdr-prepare.png" alt="XDR preparation response">
+  </div>
+  <div class="cap"><b>Figure 3 – Unsigned-XDR preparation:</b> production <code>xdr-prepare</code> returns the v3 contract, current hash, null previous hash, and ordered <code>attest</code> args.</div>
+
+  <div class="figure">
+    <img src="assets/simulation-result.png" alt="Production simulation result">
+  </div>
+  <div class="cap"><b>Figure 4 – Production simulation:</b> <code>npm run smoke:week2</code> returns <code>ok: true</code>, <code>code: OK</code>, with the direct Soroban RPC ledger and the backend proxy result.</div>
+</div>
+
+<!-- PAGE 5 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">5 / 6</div></div>
+  <div class="rule"></div>
+
+  <div class="figure">
+    <img src="assets/ci-checks.png" alt="Merged PR with CI checks">
+  </div>
+  <div class="cap"><b>Figure 5 – Merged PR #5:</b> 26 commits, 24 files, +1,787 / −54; all five checks passed.</div>
+
+  <div class="callout">
+    <b>What this proves</b>
+    <p>The digest is reproducible across the backend and browser; the contract ID and
+    previous-hash rules are server-authoritative; the simulation proxy returns a stable
+    code instead of raw RPC noise; and the production endpoint succeeds after the
+    User-Agent fix.</p>
+  </div>
+</div>
+
+<!-- PAGE 6 -->
+<div class="page">
+  <div class="page-title"><h2>Commit log (Dec 8 – Dec 9, 2026)</h2><div class="pageno">6 / 6</div></div>
+  <div class="rule"></div>
+  <table class="commit-table">
+    <thead><tr><th>Commit</th><th>Date</th><th>Message</th></tr></thead>
+    <tbody>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/4509da3"><code>4509da3</code></a></td><td>2026-12-08</td><td>chore(docs): track Week 2 canonical and RPC references</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/4db2dc0"><code>4db2dc0</code></a></td><td>2026-12-08</td><td>fix(canonical): normalize strings to NFC</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/75807a3"><code>75807a3</code></a></td><td>2026-12-08</td><td>test(canonical): pin fixed vectors and NFC normalization</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/d636308"><code>d636308</code></a></td><td>2026-12-08</td><td>test(api): cover XDR preparation and simulation error paths</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/2d0f04a"><code>2d0f04a</code></a></td><td>2026-12-08</td><td>ci(backend): run canonicalization and RPC tests</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/49f3cb4"><code>49f3cb4</code></a></td><td>2026-12-08</td><td>fix(canonical): normalize strings in the browser mirror</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/023a4db"><code>023a4db</code></a></td><td>2026-12-08</td><td>docs(canonical): publish initai-canonical-v1 specification</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/6662a57"><code>6662a57</code></a></td><td>2026-12-08</td><td>docs(rpc): publish structured RPC error reference</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/51699c8"><code>51699c8</code></a></td><td>2026-12-08</td><td>docs(readme): refresh Week 2 test counts</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/e9d1559"><code>e9d1559</code></a></td><td>2026-12-08</td><td>ci(backend): provide test database URL</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/69d6e5b"><code>69d6e5b</code></a></td><td>2026-12-08</td><td>fix(db): skip Postgres-only schema patches on SQLite</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/6f52a1a"><code>6f52a1a</code></a></td><td>2026-12-08</td><td>fix(rpc): send a User-Agent to Soroban RPC</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/1d8e2be"><code>1d8e2be</code></a></td><td>2026-12-08</td><td>feat(week-2): add unsigned-XDR and simulation smoke script</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/0c298fb"><code>0c298fb</code></a></td><td>2026-12-08</td><td>docs(rpc): record simulation smoke and 63-test run</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/9afc057"><code>9afc057</code></a></td><td>2026-12-08</td><td>ci(frontend): build the browser canonicalization bundle</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/f559272"><code>f559272</code></a></td><td>2026-12-08</td><td>test(canonical): add shared canonical-v1 vector manifest</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/35b0451"><code>35b0451</code></a></td><td>2026-12-08</td><td>refactor(canonical): extract browser canonicalization module</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/9eed04f"><code>9eed04f</code></a></td><td>2026-12-08</td><td>test(canonical): add browser parity test</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/2d253ea"><code>2d253ea</code></a></td><td>2026-12-08</td><td>fix(canonical): normalize rounded coordinate integers</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/e1eabfb"><code>e1eabfb</code></a></td><td>2026-12-08</td><td>test(canonical): cover report metadata and Unicode edges</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/60d5e55"><code>60d5e55</code></a></td><td>2026-12-08</td><td>fix(rpc): validate XDR and classify timeouts</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/241cb18"><code>241cb18</code></a></td><td>2026-12-08</td><td>test(api): cover latest previous-version selection</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/56da16a"><code>56da16a</code></a></td><td>2026-12-08</td><td>docs(canonical): record edge vectors and browser parity</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/f29fbe0"><code>f29fbe0</code></a></td><td>2026-12-08</td><td>docs(rpc): record timeout and XDR validation</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/8b3b8cd"><code>8b3b8cd</code></a></td><td>2026-12-08</td><td>docs(readme): refresh Week 2 counts</td></tr>
+<tr><td><a href="https://github.com/cseanx/INIT.AI/commit/2b7d649"><code>2b7d649</code></a></td><td>2026-12-08</td><td>ci(frontend): trigger on shared vectors and tests</td></tr>
+    </tbody>
+  </table>
+  <p class="note">
+    Commit hashes link to GitHub, where each change, its author, and its date can be checked.
+    The 26 commits are the PR #5 reviewed range; the merge commit and this document are packaging.
+    Backend and frontend CI are green on the merged branch.
+  </p>
+</div>
+
+</body>
+</html>
