@@ -19,6 +19,8 @@ Structured codes (`SimulateCode`):
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import urllib.error
 import urllib.request
@@ -26,6 +28,7 @@ from dataclasses import dataclass
 
 RPC_DEFAULT = "https://soroban-testnet.stellar.org"
 REQUEST_TIMEOUT_S = 15
+MAX_XDR_BYTES = 100_000
 
 
 class StellarRpcError(Exception):
@@ -43,7 +46,13 @@ def _rpc_post(rpc_url: str, method: str, params: dict, network_label: str = "Tes
     request = urllib.request.Request(
         rpc_url.rstrip("/"),
         data=body,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            # Public Soroban RPC endpoints sit behind Cloudflare, which blocks
+            # the default Python-urllib user agent (HTTP 403).
+            "User-Agent": "INIT.AI-backend/1.0 (+https://www.initai.site)",
+        },
         method="POST",
     )
     try:
@@ -54,7 +63,26 @@ def _rpc_post(rpc_url: str, method: str, params: dict, network_label: str = "Tes
                 raise StellarRpcError("RPC_HTTP_ERROR", "Stellar RPC returned invalid JSON.", detail=str(exc)) from exc
     except urllib.error.HTTPError as exc:
         raise StellarRpcError("RPC_HTTP_ERROR", f"Stellar RPC returned HTTP {exc.code}.", detail=str(exc)) from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except TimeoutError as exc:
+        raise StellarRpcError(
+            "TIMEOUT",
+            f"Stellar {network_label} RPC timed out. Check your connection and retry.",
+            detail=str(exc),
+        ) from exc
+    except urllib.error.URLError as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, TimeoutError) or "timed out" in str(reason).lower():
+            raise StellarRpcError(
+                "TIMEOUT",
+                f"Stellar {network_label} RPC timed out. Check your connection and retry.",
+                detail=str(reason),
+            ) from exc
+        raise StellarRpcError(
+            "RPC_UNREACHABLE",
+            f"Could not reach Stellar {network_label} (RPC error). Check your connection and try again.",
+            detail=str(exc),
+        ) from exc
+    except OSError as exc:
         raise StellarRpcError(
             "RPC_UNREACHABLE",
             f"Could not reach Stellar {network_label} (RPC error). Check your connection and try again.",
@@ -115,8 +143,16 @@ def simulate_transaction(
     if not xdr or not isinstance(xdr, str) or len(xdr.strip()) < 16:
         raise StellarRpcError("INVALID_XDR", "Transaction XDR is missing or malformed.")
 
+    encoded = xdr.strip()
+    try:
+        decoded = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise StellarRpcError("INVALID_XDR", "Transaction XDR is not valid base64.") from exc
+    if len(decoded) > MAX_XDR_BYTES:
+        raise StellarRpcError("INVALID_XDR", "Transaction XDR is too large.")
+
     payload = _rpc_post(
-        rpc_url, "simulateTransaction", {"transaction": xdr.strip()}, network_label
+        rpc_url, "simulateTransaction", {"transaction": encoded}, network_label
     )
 
     # JSON-RPC error envelope

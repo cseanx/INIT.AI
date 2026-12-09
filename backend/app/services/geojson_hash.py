@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from typing import Any
 
 
@@ -54,21 +55,25 @@ def _normalize(obj: Any, *, in_coordinates: bool = False) -> Any:
     the report-hash rule (integral floats -> ints, others untouched).
     """
     if isinstance(obj, dict):
-        # Detect coordinates arrays: key == "coordinates"
+        # Detect coordinates arrays: key == "coordinates"; normalize keys and
+        # all string values to NFC so composed/decomposed spellings converge.
         normalized: dict[str, Any] = {}
         for key in sorted(obj.keys()):
+            key_norm = unicodedata.normalize("NFC", key) if isinstance(key, str) else key
             val = obj[key]
             if key == "coordinates":
-                normalized[key] = _normalize_coords(val)
+                normalized[key_norm] = _normalize_coords(val)
             elif key == "bbox":
-                normalized[key] = _normalize_coords(val)
+                normalized[key_norm] = _normalize_coords(val)
             else:
-                normalized[key] = _normalize(val, in_coordinates=False)
+                normalized[key_norm] = _normalize(val, in_coordinates=False)
         return normalized
     if isinstance(obj, list):
         # Generic list (e.g. features): keep order, normalize each element.
         # Note: bare coordinate rings are handled by _normalize_coords, not here.
         return [_normalize(item, in_coordinates=in_coordinates) for item in obj]
+    if isinstance(obj, str):
+        return unicodedata.normalize("NFC", obj)
     if isinstance(obj, float):
         if obj.is_integer():
             return int(obj)
@@ -85,10 +90,12 @@ def _normalize_coords(obj: Any) -> Any:
     if isinstance(obj, int):
         return obj
     if isinstance(obj, float):
-        if obj.is_integer():
-            # Coordinates like 121.0 -> 121 (matches JS `121`)
-            return int(obj)
-        return round(obj, _COORD_PRECISION)
+        rounded = round(obj, _COORD_PRECISION)
+        if rounded.is_integer():
+            # Coordinates like 121.0000000001 round to 121 and must serialize
+            # as `121` (not `121.0`), matching JavaScript.
+            return int(rounded)
+        return rounded
     return obj
 
 

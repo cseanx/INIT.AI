@@ -46,6 +46,8 @@ _USER_ALTERS = [
 
 def ensure_report_columns(engine: Engine) -> None:
     """Add missing columns on the `reports` table (no-op when present)."""
+    if engine.dialect.name != "postgresql":
+        return
     with engine.begin() as connection:
         for statement in _REPORTS_ALTERS:
             connection.execute(text(statement))
@@ -53,6 +55,8 @@ def ensure_report_columns(engine: Engine) -> None:
 
 def ensure_attestation_columns(engine: Engine) -> None:
     """Add missing columns on the `report_attestations` table."""
+    if engine.dialect.name != "postgresql":
+        return
     with engine.begin() as connection:
         for statement in _REPORT_ATTESTATION_ALTERS:
             connection.execute(text(statement))
@@ -103,6 +107,8 @@ def ensure_attestation_indexes(engine: Engine) -> None:
 
 def ensure_user_columns(engine: Engine) -> None:
     """Add missing columns on `users` for account expansion (no-op when present)."""
+    if engine.dialect.name != "postgresql":
+        return
     with engine.begin() as connection:
         for statement in _USER_ALTERS:
             connection.execute(text(statement))

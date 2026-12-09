@@ -49,4 +49,7 @@ backend/.env
 /DESIGN.md
 
 # documentation for personal use
-docs/
+docs/*
+!docs/canonical-v1.md
+!docs/rpc-errors.md
+!docs/week-2/

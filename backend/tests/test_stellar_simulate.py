@@ -3,6 +3,7 @@
 Run: `python -m pytest tests/test_stellar_simulate.py -q` (from `backend/`).
 """
 
+import base64
 import sys
 from pathlib import Path
 
@@ -47,6 +48,63 @@ def _mock_rpc(monkeypatch, payload):
     )
 
 
+class _FakeRpcResponse:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return b'{"jsonrpc":"2.0","id":1,"result":{}}'
+
+
+def test_rpc_post_sends_user_agent(monkeypatch):
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["headers"] = {key.lower(): value for key, value in request.header_items()}
+        return _FakeRpcResponse()
+
+    monkeypatch.setattr(sim.urllib.request, "urlopen", fake_urlopen)
+    payload = sim._rpc_post("https://example.invalid", "simulateTransaction", {"transaction": "x"})
+    assert payload == {"jsonrpc": "2.0", "id": 1, "result": {}}
+    assert captured["headers"]["user-agent"].startswith("INIT.AI-backend/")
+
+
+def test_rpc_post_timeout_is_classified(monkeypatch):
+    def fake_urlopen(request, timeout):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(sim.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(sim.StellarRpcError) as exc:
+        sim._rpc_post("https://example.invalid", "simulateTransaction", {"transaction": "x"})
+    assert exc.value.code == "TIMEOUT"
+
+
+def test_simulate_timeout_502(monkeypatch, client):
+    def timeout(rpc_url, method, params, network_label="Testnet"):
+        raise sim.StellarRpcError("TIMEOUT", "Stellar RPC timed out.")
+
+    monkeypatch.setattr(sim, "_rpc_post", timeout)
+    res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
+    assert res.status_code == 502
+    assert res.json()["detail"]["code"] == "TIMEOUT"
+
+
+def test_simulate_invalid_base64_422(client):
+    res = client.post("/api/stellar/simulate", json={"xdr": "!" * 20})
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "INVALID_XDR"
+
+
+def test_simulate_oversized_xdr_422(client):
+    huge = base64.b64encode(b"x" * (sim.MAX_XDR_BYTES + 1)).decode("ascii")
+    res = client.post("/api/stellar/simulate", json={"xdr": huge})
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "INVALID_XDR"
+
+
 def test_simulate_ok(monkeypatch, client):
     _mock_rpc(monkeypatch, {"result": {"results": [{"xdr": "AAAA"}], "cost": {"cpuInsns": "1"}}})
     res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
@@ -77,6 +135,26 @@ def test_simulate_report_mismatch_maps_code(monkeypatch, client):
     _mock_rpc(monkeypatch, {"result": {"error": "prev_hash must reference same report_id"}})
     res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
     assert res.json()["code"] == "REPORT_MISMATCH"
+
+
+def test_simulate_contract_error_fallback(monkeypatch, client):
+    _mock_rpc(monkeypatch, {"result": {"error": "HostError: unexpected contract failure"}})
+    res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
+    assert res.status_code == 200
+    assert res.json()["ok"] is False
+    assert res.json()["code"] == "CONTRACT_ERROR"
+
+
+def test_simulate_rpc_http_error_502(monkeypatch, client):
+    def boom(rpc_url, method, params, network_label="Testnet"):
+        raise sim.StellarRpcError(
+            "RPC_HTTP_ERROR", "Stellar RPC returned HTTP 503."
+        )
+
+    monkeypatch.setattr(sim, "_rpc_post", boom)
+    res = client.post("/api/stellar/simulate", json={"xdr": "QUJDREVGR0hJSktMTU5PUA=="})
+    assert res.status_code == 502
+    assert res.json()["detail"]["code"] == "RPC_HTTP_ERROR"
 
 
 def test_simulate_rpc_unreachable_502(monkeypatch, client):
