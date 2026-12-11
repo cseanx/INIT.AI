@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Map as MapLibreMap, Popup, setWorkerUrl } from 'maplibre-gl';
-import type { MapMouseEvent, RasterTileSource, StyleSpecification } from 'maplibre-gl';
+import type {
+    GeoJSONSource,
+    MapMouseEvent,
+    RasterTileSource,
+    StyleSpecification,
+} from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCity } from '../../contexts/CityContext';
+import type { Severity, SnapshotBarangay } from '../../types';
+import { SEVERITY_HEX } from '../../utils/toneClasses';
+import {
+    barangayAt,
+    borderFeatureCollection,
+    type BarangayBoundaries,
+} from './barangayBorders';
 import {
     GIBS_LST_ATTRIBUTION,
     GIBS_LST_LAYER_ID,
@@ -75,6 +87,9 @@ const TRAVEL_LIMITS: [[number, number], [number, number]] = [
     [130.5, 23.5],
 ];
 
+const BORDER_SOURCE_ID = 'qc-barangay-borders';
+const BORDER_LINE_LAYER_ID = 'qc-barangay-outline';
+
 interface MapViewProps {
     className?: string;
     children?: ReactNode;
@@ -88,6 +103,16 @@ interface MapViewProps {
     lstMode: LstMode;
     /** Whether the LST raster is visible. */
     lstVisible: boolean;
+    /** QC barangay polygons for the outline overlay. */
+    barangayBoundaries: BarangayBoundaries | null;
+    /** Snapshot readings, used for the hover chip. */
+    barangayReadings: SnapshotBarangay[];
+    /** Whether the border overlay and click targets are active. */
+    bordersVisible: boolean;
+    /** Selected barangay name, highlighted in the border layer. */
+    selectedBarangay: string | null;
+    /** Called when a barangay polygon is clicked. */
+    onSelectBarangay?: (name: string) => void;
 }
 
 const CTRL_BTN_CLASSES =
@@ -183,22 +208,65 @@ export default function MapView({
     lstCadence,
     lstMode,
     lstVisible,
+    barangayBoundaries,
+    barangayReadings,
+    bordersVisible,
+    selectedBarangay,
+    onSelectBarangay,
 }: MapViewProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<MapLibreMap | null>(null);
     const popupRef = useRef<Popup | null>(null);
-    const latestRef = useRef({ lstSourceId, lstDate, lstCadence, lstMode, lstVisible });
+    const latestRef = useRef({
+        lstSourceId,
+        lstDate,
+        lstCadence,
+        lstMode,
+        lstVisible,
+        barangayBoundaries,
+        barangayReadings,
+        bordersVisible,
+        selectedBarangay,
+        onSelectBarangay,
+    });
     const appliedSelectionRef = useRef(
         `${lstSourceId}:${lstDate}:${lstCadence}:${lstMode}`,
     );
     const [mapReady, setMapReady] = useState(false);
+    const [hoveredBarangay, setHoveredBarangay] = useState<{
+        name: string;
+        p90: number | null;
+        severity: Severity | null;
+    } | null>(null);
     const { config: cityConfig } = useCity();
 
     // Keep the values the one-time style-load handler reads up to date,
     // including changes made before the style has finished loading.
     useEffect(() => {
-        latestRef.current = { lstSourceId, lstDate, lstCadence, lstMode, lstVisible };
-    }, [lstSourceId, lstDate, lstCadence, lstMode, lstVisible]);
+        latestRef.current = {
+            lstSourceId,
+            lstDate,
+            lstCadence,
+            lstMode,
+            lstVisible,
+            barangayBoundaries,
+            barangayReadings,
+            bordersVisible,
+            selectedBarangay,
+            onSelectBarangay,
+        };
+    }, [
+        lstSourceId,
+        lstDate,
+        lstCadence,
+        lstMode,
+        lstVisible,
+        barangayBoundaries,
+        barangayReadings,
+        bordersVisible,
+        selectedBarangay,
+        onSelectBarangay,
+    ]);
 
     useEffect(() => {
         const container = containerRef.current;
@@ -271,8 +339,70 @@ export default function MapView({
             setMapReady(true);
         };
 
-        map.on('style.load', addLstLayer);
+        const addBorderLayers = () => {
+            if (map.getSource(BORDER_SOURCE_ID)) return;
+
+            let styleLayers;
+            try {
+                styleLayers = map.getStyle().layers;
+            } catch {
+                return;
+            }
+            if (!styleLayers?.length) return;
+
+            const beforeId = map.getLayer(BASEMAP_LABELS_ID)
+                ? BASEMAP_LABELS_ID
+                : undefined;
+            const visibility = latestRef.current.bordersVisible
+                ? 'visible'
+                : 'none';
+
+            map.addSource(BORDER_SOURCE_ID, {
+                type: 'geojson',
+                data: borderFeatureCollection(
+                    latestRef.current.barangayBoundaries,
+                    latestRef.current.selectedBarangay,
+                ),
+            });
+
+            map.addLayer(
+                {
+                    id: BORDER_LINE_LAYER_ID,
+                    type: 'line',
+                    source: BORDER_SOURCE_ID,
+                    layout: {
+                        visibility,
+                        'line-join': 'round',
+                    },
+                    paint: {
+                        'line-color': [
+                            'case',
+                            ['==', ['get', 'selected'], true],
+                            '#ffb03a',
+                            ['boolean', ['feature-state', 'hover'], false],
+                            'rgba(255,255,255,.92)',
+                            'rgba(255,255,255,.28)',
+                        ],
+                        'line-width': [
+                            'case',
+                            ['==', ['get', 'selected'], true],
+                            2.4,
+                            ['boolean', ['feature-state', 'hover'], false],
+                            1.6,
+                            1,
+                        ],
+                    },
+                },
+                beforeId,
+            );
+        };
+
+        map.on('style.load', () => {
+            addLstLayer();
+            addBorderLayers();
+        });
         addLstLayer();
+        addBorderLayers();
 
         return () => {
             map.remove();
@@ -318,6 +448,32 @@ export default function MapView({
         }
     }, [lstVisible, mapReady]);
 
+    // Keep the boundary source in sync with the selected barangay.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!mapReady || !map) return;
+        const source = map.getSource(BORDER_SOURCE_ID) as GeoJSONSource | undefined;
+        source?.setData(borderFeatureCollection(barangayBoundaries, selectedBarangay));
+    }, [barangayBoundaries, selectedBarangay, mapReady]);
+
+    // Show/hide the border overlay and its hit target.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!mapReady || !map) return;
+        const visible = bordersVisible && !!barangayBoundaries;
+        if (map.getLayer(BORDER_LINE_LAYER_ID)) {
+            map.setLayoutProperty(
+                BORDER_LINE_LAYER_ID,
+                'visibility',
+                visible ? 'visible' : 'none',
+            );
+        }
+        if (!visible) {
+            setHoveredBarangay(null);
+            map.getCanvas().style.cursor = '';
+        }
+    }, [bordersVisible, barangayBoundaries, mapReady]);
+
     // Click-to-sample: read the real GIBS pixel behind the active LST pass.
     // Registered as soon as the map exists so an early click still samples.
     useEffect(() => {
@@ -338,6 +494,23 @@ export default function MapView({
 
         const handleClick = async (event: MapMouseEvent) => {
             const pass = latestRef.current;
+
+            // Border mode: a click inside a barangay selects it and updates
+            // the inspector instead of opening an LST sample popup.
+            if (pass.bordersVisible && pass.barangayBoundaries) {
+                const feature = barangayAt(
+                    pass.barangayBoundaries,
+                    event.lngLat.lng,
+                    event.lngLat.lat,
+                );
+                const name = feature?.properties.adm4_en;
+                if (feature && name) {
+                    close();
+                    pass.onSelectBarangay?.(String(name));
+                    return;
+                }
+            }
+
             if (!pass.lstVisible) return;
 
             const { lng, lat } = event.lngLat;
@@ -384,11 +557,91 @@ export default function MapView({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Hover highlight for the border overlay. The invisible fill layer gives
+    // MapLibre a full-polygon hit target without adding any visible fill.
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!map) return;
+
+        let hoveredId: string | null = null;
+
+        const clearHover = () => {
+            if (hoveredId) {
+                map.setFeatureState(
+                    { source: BORDER_SOURCE_ID, id: hoveredId },
+                    { hover: false },
+                );
+                hoveredId = null;
+            }
+            setHoveredBarangay(null);
+            map.getCanvas().style.cursor = '';
+        };
+
+        const handleMove = (event: MapMouseEvent) => {
+            const boundaries = latestRef.current.barangayBoundaries;
+            if (!latestRef.current.bordersVisible || !boundaries) {
+                clearHover();
+                return;
+            }
+
+            const feature = barangayAt(
+                boundaries,
+                event.lngLat.lng,
+                event.lngLat.lat,
+            );
+            if (!feature) {
+                clearHover();
+                return;
+            }
+
+            const id = String(feature.properties.adm4_psgc ?? '');
+            const name = String(feature.properties.adm4_en ?? '');
+            if (!id || !name) {
+                clearHover();
+                return;
+            }
+
+            if (hoveredId !== id) {
+                if (hoveredId) {
+                    map.setFeatureState(
+                        { source: BORDER_SOURCE_ID, id: hoveredId },
+                        { hover: false },
+                    );
+                }
+                map.setFeatureState(
+                    { source: BORDER_SOURCE_ID, id },
+                    { hover: true },
+                );
+                hoveredId = id;
+                const reading = latestRef.current.barangayReadings.find(
+                    (barangay) => barangay.name === name,
+                );
+                setHoveredBarangay({
+                    name,
+                    p90: reading?.p90_lst ?? null,
+                    severity: reading?.severity ?? null,
+                });
+            }
+            map.getCanvas().style.cursor = 'pointer';
+        };
+
+        map.on('mousemove', handleMove);
+        map.on('mouseout', clearHover);
+
+        return () => {
+            map.off('mousemove', handleMove);
+            map.off('mouseout', clearHover);
+            clearHover();
+        };
+        // The map instance is stable; values are read through latestRef.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     // The popup belongs to one layer state; drop it when the source or pass changes.
     useEffect(() => {
         popupRef.current?.remove();
         popupRef.current = null;
-    }, [lstSourceId, lstDate, lstCadence, lstMode, lstVisible]);
+    }, [lstSourceId, lstDate, lstCadence, lstMode, lstVisible, bordersVisible]);
 
     // Resize when the containing page becomes visible again (page switches).
     useEffect(() => {
@@ -445,6 +698,29 @@ export default function MapView({
                     </button>
                 </div>
             </div>
+
+            {hoveredBarangay && bordersVisible ? (
+                <div className="pointer-events-none absolute left-[12px] top-[12px] z-20 max-w-[230px] rounded-[10px] border border-white/12 bg-[#101010]/90 px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-md">
+                    <div className="flex items-center gap-1.5">
+                        <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{
+                                background: hoveredBarangay.severity
+                                    ? SEVERITY_HEX[hoveredBarangay.severity]
+                                    : '#888888',
+                            }}
+                        ></span>
+                        <span className="truncate text-[12px] font-semibold text-white">
+                            {hoveredBarangay.name}
+                        </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#aaa]">
+                        {hoveredBarangay.p90 != null
+                            ? `${hoveredBarangay.p90.toFixed(1)}°C p90`
+                            : 'No clear-sky LST reading'}
+                    </p>
+                </div>
+            ) : null}
 
             {children}
         </div>
