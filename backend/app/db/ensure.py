@@ -48,6 +48,24 @@ _USER_ALTERS = [
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()",
 ]
 
+_MITIGATION_ALTERS = [
+    "ALTER TABLE mitigation_projects ALTER COLUMN barangay_id DROP NOT NULL",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS city VARCHAR(120) DEFAULT 'Quezon City'",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS psgc VARCHAR(20)",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS barangay_label VARCHAR(120)",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS category VARCHAR(60) DEFAULT 'tree-canopy'",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS owner VARCHAR(120)",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS budget_php DOUBLE PRECISION",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS target_area_ha DOUBLE PRECISION",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS progress_pct INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS start_date VARCHAR(10)",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS target_date VARCHAR(10)",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS projected_cooling_c DOUBLE PRECISION",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS cooling_method VARCHAR(255)",
+    "ALTER TABLE mitigation_projects ADD COLUMN IF NOT EXISTS created_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
+    "CREATE INDEX IF NOT EXISTS ix_mitigation_projects_created_by_id ON mitigation_projects (created_by_id)",
+]
+
 
 def ensure_report_columns(engine: Engine) -> None:
     """Add missing columns on the `reports` table (no-op when present)."""
@@ -116,4 +134,28 @@ def ensure_user_columns(engine: Engine) -> None:
         return
     with engine.begin() as connection:
         for statement in _USER_ALTERS:
+            connection.execute(text(statement))
+
+
+def ensure_mitigation_columns(engine: Engine) -> None:
+    """Add missing columns on `mitigation_projects` (no-op when present)."""
+    if engine.dialect.name == "sqlite":
+        # SQLite cannot add a NOT NULL column or drop NOT NULL in place.
+        # The only pre-feature local table held hidden demo rows, so rebuild it.
+        from app.models.mitigation import MitigationProject
+
+        with engine.begin() as connection:
+            rows = connection.execute(
+                text("PRAGMA table_info(mitigation_projects)")
+            ).fetchall()
+            columns = {row[1] for row in rows}
+            if columns and "city" not in columns:
+                connection.execute(text("DROP TABLE mitigation_projects"))
+                MitigationProject.__table__.create(connection)
+        return
+
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as connection:
+        for statement in _MITIGATION_ALTERS:
             connection.execute(text(statement))

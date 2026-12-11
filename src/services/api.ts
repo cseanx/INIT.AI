@@ -3,6 +3,9 @@ import type {
     Barangay,
     HealthResponse,
     HotspotSnapshot,
+    MitigationProject,
+    MitigationProjectPatch,
+    MitigationProjectPayload,
     Report,
     ReportPayload,
     UserPreferences,
@@ -236,6 +239,27 @@ export const api = {
     getHotspots: async (): Promise<Barangay[]> =>
         (await fetchHotspotSnapshot()).items,
     getHotspotSnapshot: fetchHotspotSnapshot,
+    getMitigationProjects: (city = 'Quezon City'): Promise<MitigationProject[]> =>
+        authFetch(
+            `/api/mitigation?city=${encodeURIComponent(city)}`,
+        ),
+    createMitigationProject: (
+        payload: MitigationProjectPayload,
+    ): Promise<MitigationProject> =>
+        authFetch('/api/mitigation', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        }),
+    updateMitigationProject: (
+        id: number,
+        patch: MitigationProjectPatch,
+    ): Promise<MitigationProject> =>
+        authFetch(`/api/mitigation/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(patch),
+        }),
+    deleteMitigationProject: (id: number): Promise<void> =>
+        authFetch(`/api/mitigation/${id}`, { method: 'DELETE' }),
     getReports: async (network?: string): Promise<Report[]> => {
         const local = loadStoredReports();
         const qs = network ? `?network=${encodeURIComponent(network)}` : '';
