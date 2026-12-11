@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Map as MapLibreMap, Popup, setWorkerUrl } from 'maplibre-gl';
-import type {
-    GeoJSONSource,
-    MapMouseEvent,
-    RasterTileSource,
-    StyleSpecification,
-} from 'maplibre-gl';
+import type { MapMouseEvent, RasterTileSource, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCity } from '../../contexts/CityContext';
@@ -22,7 +17,6 @@ import {
     type LstSourceId,
 } from './gibsLst';
 import { sampleGibsLstPoint, type GibsLstSample } from './gibsLstSample';
-import type { HotspotFeatureCollection } from './hotspotOverlay';
 import { lstRecolorUrl, registerLstRecolorProtocol } from './lstRecolor';
 
 // MapLibre needs its worker resolved by the bundler when using a vector style.
@@ -81,14 +75,6 @@ const TRAVEL_LIMITS: [[number, number], [number, number]] = [
     [130.5, 23.5],
 ];
 
-const HOTSPOT_SOURCE_ID = 'qc-hotspot-boundaries';
-const HOTSPOT_FILL_LAYER_ID = 'qc-hotspot-fill';
-const HOTSPOT_LINE_LAYER_ID = 'qc-hotspot-line';
-const EMPTY_FEATURES: HotspotFeatureCollection = {
-    type: 'FeatureCollection',
-    features: [],
-};
-
 interface MapViewProps {
     className?: string;
     children?: ReactNode;
@@ -102,12 +88,6 @@ interface MapViewProps {
     lstMode: LstMode;
     /** Whether the LST raster is visible. */
     lstVisible: boolean;
-    /** QC barangay polygons merged with the latest snapshot. */
-    hotspotFeatures?: HotspotFeatureCollection | null;
-    /** Whether the hotspot choropleth is visible. */
-    hotspotsVisible?: boolean;
-    /** Called when a barangay polygon is clicked. */
-    onSelectBarangay?: (name: string) => void;
 }
 
 const CTRL_BTN_CLASSES =
@@ -203,23 +183,11 @@ export default function MapView({
     lstCadence,
     lstMode,
     lstVisible,
-    hotspotFeatures = null,
-    hotspotsVisible = false,
-    onSelectBarangay,
 }: MapViewProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<MapLibreMap | null>(null);
     const popupRef = useRef<Popup | null>(null);
-    const latestRef = useRef({
-        lstSourceId,
-        lstDate,
-        lstCadence,
-        lstMode,
-        lstVisible,
-        hotspotFeatures,
-        hotspotsVisible,
-        onSelectBarangay,
-    });
+    const latestRef = useRef({ lstSourceId, lstDate, lstCadence, lstMode, lstVisible });
     const appliedSelectionRef = useRef(
         `${lstSourceId}:${lstDate}:${lstCadence}:${lstMode}`,
     );
@@ -229,26 +197,8 @@ export default function MapView({
     // Keep the values the one-time style-load handler reads up to date,
     // including changes made before the style has finished loading.
     useEffect(() => {
-        latestRef.current = {
-            lstSourceId,
-            lstDate,
-            lstCadence,
-            lstMode,
-            lstVisible,
-            hotspotFeatures,
-            hotspotsVisible,
-            onSelectBarangay,
-        };
-    }, [
-        lstSourceId,
-        lstDate,
-        lstCadence,
-        lstMode,
-        lstVisible,
-        hotspotFeatures,
-        hotspotsVisible,
-        onSelectBarangay,
-    ]);
+        latestRef.current = { lstSourceId, lstDate, lstCadence, lstMode, lstVisible };
+    }, [lstSourceId, lstDate, lstCadence, lstMode, lstVisible]);
 
     useEffect(() => {
         const container = containerRef.current;
@@ -324,90 +274,6 @@ export default function MapView({
         map.on('style.load', addLstLayer);
         addLstLayer();
 
-        const addHotspotLayers = () => {
-            if (map.getSource(HOTSPOT_SOURCE_ID)) return;
-
-            let styleLayers;
-            try {
-                styleLayers = map.getStyle().layers;
-            } catch {
-                return;
-            }
-            if (!styleLayers?.length) return;
-
-            const beforeId = map.getLayer(BASEMAP_LABELS_ID)
-                ? BASEMAP_LABELS_ID
-                : undefined;
-
-            map.addSource(HOTSPOT_SOURCE_ID, {
-                type: 'geojson',
-                data: latestRef.current.hotspotFeatures ?? EMPTY_FEATURES,
-            });
-            map.addLayer(
-                {
-                    id: HOTSPOT_FILL_LAYER_ID,
-                    type: 'fill',
-                    source: HOTSPOT_SOURCE_ID,
-                    layout: {
-                        visibility: latestRef.current.hotspotsVisible
-                            ? 'visible'
-                            : 'none',
-                    },
-                    paint: {
-                        'fill-color': [
-                            'case',
-                            ['==', ['get', 'has_data'], false],
-                            'rgba(120,120,130,0.22)',
-                            [
-                                'match',
-                                ['get', 'severity'],
-                                'critical',
-                                '#ff2d55',
-                                'high',
-                                '#ff8c42',
-                                'moderate',
-                                '#ffd23f',
-                                '#6b7280',
-                            ],
-                        ],
-                        'fill-opacity': 0.4,
-                    },
-                },
-                beforeId,
-            );
-            map.addLayer(
-                {
-                    id: HOTSPOT_LINE_LAYER_ID,
-                    type: 'line',
-                    source: HOTSPOT_SOURCE_ID,
-                    layout: {
-                        visibility: latestRef.current.hotspotsVisible
-                            ? 'visible'
-                            : 'none',
-                    },
-                    paint: {
-                        'line-color': [
-                            'case',
-                            ['get', 'selected'],
-                            '#ffffff',
-                            'rgba(255,255,255,0.3)',
-                        ],
-                        'line-width': [
-                            'case',
-                            ['get', 'selected'],
-                            2.2,
-                            0.8,
-                        ],
-                    },
-                },
-                beforeId,
-            );
-            map.triggerRepaint();
-        };
-
-        map.on('style.load', addHotspotLayers);
-        addHotspotLayers();
-
         return () => {
             map.remove();
             mapRef.current = null;
@@ -452,26 +318,6 @@ export default function MapView({
         }
     }, [lstVisible, mapReady]);
 
-    // Feed the latest snapshot into the barangay choropleth.
-    useEffect(() => {
-        const map = mapRef.current;
-        if (!mapReady || !map) return;
-        const source = map.getSource(HOTSPOT_SOURCE_ID) as GeoJSONSource | undefined;
-        source?.setData(hotspotFeatures ?? EMPTY_FEATURES);
-    }, [hotspotFeatures, mapReady]);
-
-    // Show/hide the hotspot choropleth.
-    useEffect(() => {
-        const map = mapRef.current;
-        if (!mapReady || !map) return;
-        const visibility = hotspotsVisible ? 'visible' : 'none';
-        for (const layerId of [HOTSPOT_FILL_LAYER_ID, HOTSPOT_LINE_LAYER_ID]) {
-            if (map.getLayer(layerId)) {
-                map.setLayoutProperty(layerId, 'visibility', visibility);
-            }
-        }
-    }, [hotspotsVisible, mapReady]);
-
     // Click-to-sample: read the real GIBS pixel behind the active LST pass.
     // Registered as soon as the map exists so an early click still samples.
     useEffect(() => {
@@ -492,19 +338,6 @@ export default function MapView({
 
         const handleClick = async (event: MapMouseEvent) => {
             const pass = latestRef.current;
-
-            if (pass.hotspotsVisible && map.getLayer(HOTSPOT_FILL_LAYER_ID)) {
-                const hits = map.queryRenderedFeatures(event.point, {
-                    layers: [HOTSPOT_FILL_LAYER_ID],
-                });
-                const name = hits[0]?.properties?.name;
-                if (typeof name === 'string' && name) {
-                    close();
-                    pass.onSelectBarangay?.(name);
-                    return;
-                }
-            }
-
             if (!pass.lstVisible) return;
 
             const { lng, lat } = event.lngLat;
@@ -556,24 +389,6 @@ export default function MapView({
         popupRef.current?.remove();
         popupRef.current = null;
     }, [lstSourceId, lstDate, lstCadence, lstMode, lstVisible]);
-
-    // Pointer affordance over the hotspot polygons.
-    useEffect(() => {
-        const map = mapRef.current;
-        if (!mapReady || !map) return;
-        const onEnter = () => {
-            map.getCanvas().style.cursor = 'pointer';
-        };
-        const onLeave = () => {
-            map.getCanvas().style.cursor = '';
-        };
-        map.on('mouseenter', HOTSPOT_FILL_LAYER_ID, onEnter);
-        map.on('mouseleave', HOTSPOT_FILL_LAYER_ID, onLeave);
-        return () => {
-            map.off('mouseenter', HOTSPOT_FILL_LAYER_ID, onEnter);
-            map.off('mouseleave', HOTSPOT_FILL_LAYER_ID, onLeave);
-        };
-    }, [mapReady]);
 
     // Resize when the containing page becomes visible again (page switches).
     useEffect(() => {

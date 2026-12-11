@@ -54,8 +54,6 @@ export const MITIGATION_STATUS_BADGES: Record<string, string> = {
     Proposed: 'bg-[rgba(90,169,255,.15)] text-sky',
     'In Progress': 'bg-[rgba(255,210,63,.15)] text-gold',
     Planned: 'bg-white/8 text-[#aaa]',
-    Completed: 'bg-mint/10 text-mint',
-    'On Hold': 'bg-[#ff8c42]/10 text-orange',
 };
 
 export const ZONE_PRIORITY_KEYS: Record<string, string> = {

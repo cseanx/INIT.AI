@@ -14,8 +14,7 @@ import argparse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.base import Base
-from app.db.session import SessionLocal, engine
+from app.db.session import SessionLocal
 from app.models import Barangay, CanopyData, City, HeatData, MitigationProject, Report, User
 from app.services.auth import hash_password
 
@@ -250,9 +249,7 @@ if __name__ == "__main__":
         help="Insert the old 17-barangay prototype reports and readings",
     )
     args = parser.parse_args()
-    # Requires an up-to-date schema; create_all is idempotent and makes a
-    # fresh local SQLite database usable in one step.
-    Base.metadata.create_all(engine)
+    # Requires an up-to-date schema: run `alembic upgrade head` first.
     db = SessionLocal()
     try:
         seed(db, include_demo_domain=args.demo_domain)

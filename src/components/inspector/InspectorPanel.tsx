@@ -107,31 +107,22 @@ const PRIMARY_BTN_CLASSES =
 const SECONDARY_BTN_CLASSES =
     'flex h-[42px] w-full cursor-pointer items-center justify-center gap-[7px] whitespace-nowrap rounded-[11px] border border-white/[.14] bg-white/5 px-[10px] text-[12px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/9';
 
-export default function InspectorPanel({
-    selectedName,
-    onSelect,
-}: {
-    selectedName?: string | null;
-    onSelect?: (name: string) => void;
-}) {
+export default function InspectorPanel() {
     const { selected: city, setSelected: setCity } = useCity();
     const navigate = useNavigate();
     const resource = useApiResource(api.getHotspotSnapshot);
     const snapshot = city === 'Quezon City' ? resource.data : null;
-    const [internalSelected, setInternalSelected] = useState<string | null>(null);
-    const selected =
-        selectedName !== undefined ? selectedName : internalSelected;
-    const choose = onSelect ?? setInternalSelected;
+    const [selected, setSelected] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!snapshot || selectedName !== undefined) return;
-        setInternalSelected((current) => {
+        if (!snapshot) return;
+        setSelected((current) => {
             if (current && snapshot.barangays.some((b) => b.name === current)) {
                 return current;
             }
             return snapshot.items[0]?.name ?? snapshot.barangays[0]?.name ?? null;
         });
-    }, [snapshot, selectedName]);
+    }, [snapshot]);
 
     const selectedBarangay =
         snapshot?.barangays.find((b) => b.name === selected) ?? null;
@@ -422,7 +413,7 @@ export default function InspectorPanel({
                                             type="button"
                                             title={`Inspect ${hotspot.name}`}
                                             aria-label={`Inspect ${hotspot.name}`}
-                                            onClick={() => choose(hotspot.name)}
+                                            onClick={() => setSelected(hotspot.name)}
                                             className={`group flex w-full cursor-pointer items-center gap-[9px] rounded-[8px] px-[8px] py-[6px] text-left transition duration-200 hover:bg-white/[.04] ${
                                                 hotspot.name === selectedBarangay.name
                                                     ? 'bg-white/[.05]'
@@ -454,7 +445,7 @@ export default function InspectorPanel({
                             <select
                                 aria-label="Inspect another barangay"
                                 value={selectedBarangay.name}
-                                onChange={(event) => choose(event.target.value)}
+                                onChange={(event) => setSelected(event.target.value)}
                                 className="h-[38px] w-full cursor-pointer rounded-[10px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] text-[#ddd] outline-none transition hover:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/35"
                             >
                                 {snapshot.barangays
