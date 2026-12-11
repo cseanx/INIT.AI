@@ -27,10 +27,6 @@ npm run build      # typecheck + production build (outputs to dist/)
 npm run preview    # serve the production build
 ```
 
-On Windows, double-click `run.bat` for a one-click local stack. It creates
-`backend/.venv` if needed, seeds demo users, and runs the API against a local
-`backend/local.db` SQLite database, not the production URL.
-
 > Backend is deployed at `https://api.initai.site` â€” `npm run dev` works without a local backend. For local API/database work see [`backend/README.md`](backend/README.md).
 
 ## Notes
@@ -104,9 +100,6 @@ The current pilot is **Quezon City only**. It uses the latest NASA MODIS Aqua
   of those pixels and must not be read as a barangay-level sensor.
 - **Snapshot summary:** every barangay, including below-threshold and no-data
   areas, plus city means, severity counts, and WorldCover land-cover shares.
-- **Map overlay:** the same snapshot is drawn as a barangay choropleth on the
-  heat map. Clicking a polygon selects that barangay in the inspector; the
-  overlay can be toggled independently of the LST raster.
 - **Provenance:** each snapshot carries a SHA-256 `snapshot_hash`. Reports pin
   the period, method version, and hash that produced their metrics.
 - **Mitigation:** recommendations are rule-based from measured heat, tree cover,
@@ -125,14 +118,6 @@ Analyzes the relationship between vegetation coverage and urban heat, helping id
 ### Barangay Analysis
 
 Allows users to examine heat conditions at the barangay level rather than relying only on city-wide averages.
-
-### Mitigation Projects
-
-Turns a ranked recommendation into a tracked project with an owner, status,
-budget, target area, dates, progress, and optional team-entered cooling estimate.
-Projects are stored in the database and filtered to user-created rows; the old
-seeded demo projects are not presented as real LGU work. INIT.AI does not model
-project cooling yet, so cooling estimates are labeled as team-entered.
 
 ### Reports & Analytics
 

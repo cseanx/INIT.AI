@@ -145,10 +145,6 @@ All routes are mounted under `/api`.
 | GET    | /api/cities | – | List cities |
 | GET    | /api/barangays | – | List barangays (with city name) |
 | GET    | /api/hotspots/latest?city=Quezon%20City | - | Newest real hotspot snapshot (DB, else bundled JSON) |
-| GET    | /api/mitigation?city=Quezon%20City | - | User-created mitigation projects |
-| POST   | /api/mitigation | ✓ | Create a tracked mitigation project |
-| PUT    | /api/mitigation/{id} | ✓ | Update a tracked project |
-| DELETE | /api/mitigation/{id} | ✓ | Delete a tracked project |
 | GET    | /api/preferences | ✓ | Get the current user's preferences |
 | PUT    | /api/preferences | ✓ | Update the current user's preferences |
 | GET    | /api/reports | – | Reports, newest first (incl. attestation summary) |

@@ -1,6 +1,2 @@
 .vercel
 .env*
-
-local.db
-*.db
-

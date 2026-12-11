@@ -323,46 +323,21 @@ export interface ReportSummaryData {
     mitigationProjects: number;
 }
 
-export type MitigationStatus =
-    | 'Proposed'
-    | 'Planned'
-    | 'In Progress'
-    | 'Completed'
-    | 'On Hold';
-
-export type MitigationCategory =
-    | 'tree-canopy'
-    | 'cool-surfaces'
-    | 'shade-corridors'
-    | 'other';
+export type MitigationStatus = 'Proposed' | 'In Progress' | 'Planned';
 
 export interface MitigationProject {
-    id: number;
-    city: string | null;
-    psgc: string | null;
-    barangayName: string;
-    category: MitigationCategory;
+    id: string;
+    icon: string;
+    status: MitigationStatus;
     title: string;
     description: string;
-    status: MitigationStatus;
-    owner: string | null;
-    budgetPhp: number | null;
-    targetAreaHa: number | null;
-    progressPct: number;
-    startDate: string | null;
-    targetDate: string | null;
-    projectedCoolingC: number | null;
-    coolingMethod: string | null;
-    createdAt: string;
-    updatedAt: string;
+    impact: string;
+    impactLabel: string;
+    metric: string;
+    metricSuffix?: string;
+    metricLabel: string;
+    progress: number;
 }
-
-export type MitigationProjectPayload = Omit<
-    MitigationProject,
-    'id' | 'createdAt' | 'updatedAt'
->;
-
-export type MitigationProjectPatch = Partial<MitigationProjectPayload>;
 
 export interface StatCardData {
     icon: string;
