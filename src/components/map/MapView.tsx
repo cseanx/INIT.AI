@@ -89,6 +89,8 @@ const TRAVEL_LIMITS: [[number, number], [number, number]] = [
 
 const BORDER_SOURCE_ID = 'qc-barangay-borders';
 const BORDER_LINE_LAYER_ID = 'qc-barangay-outline';
+const BORDER_HOVER_LAYER_ID = 'qc-barangay-hover';
+const BORDER_SELECTED_LAYER_ID = 'qc-barangay-selected';
 
 interface MapViewProps {
     className?: string;
@@ -375,60 +377,81 @@ export default function MapView({
                         'line-join': 'round',
                     },
                     paint: {
-                        'line-color': [
-                            'case',
-                            ['==', ['get', 'selected'], true],
-                            '#ffb03a',
-                            ['boolean', ['feature-state', 'hover'], false],
-                            '#ffffff',
-                            '#ffffff',
-                        ],
+                        'line-color': '#ffffff',
                         // Borders reveal themselves gradually as the user
-                        // zooms in. The selected and hovered outlines stay
-                        // visible so the current reading never disappears.
+                        // zooms in. The selected and hovered outlines are
+                        // separate layers so they can stay visible.
                         'line-opacity': [
-                            'case',
-                            ['==', ['get', 'selected'], true],
-                            1,
-                            ['boolean', ['feature-state', 'hover'], false],
-                            0.9,
-                            [
-                                'interpolate',
-                                ['linear'],
-                                ['zoom'],
-                                4,
-                                0,
-                                8,
-                                0,
-                                10,
-                                0.14,
-                                12,
-                                0.38,
-                                14,
-                                0.62,
-                                16,
-                                0.88,
-                            ],
+                            'interpolate',
+                            ['linear'],
+                            ['zoom'],
+                            4,
+                            0,
+                            8,
+                            0,
+                            10,
+                            0.14,
+                            12,
+                            0.38,
+                            14,
+                            0.62,
+                            16,
+                            0.88,
                         ],
                         'line-opacity-transition': { duration: 450 },
                         'line-width': [
-                            'case',
-                            ['==', ['get', 'selected'], true],
-                            2.4,
-                            ['boolean', ['feature-state', 'hover'], false],
-                            1.6,
-                            [
-                                'interpolate',
-                                ['linear'],
-                                ['zoom'],
-                                10,
-                                0.7,
-                                13,
-                                1,
-                                15,
-                                1.2,
-                            ],
+                            'interpolate',
+                            ['linear'],
+                            ['zoom'],
+                            10,
+                            0.7,
+                            13,
+                            1,
+                            15,
+                            1.2,
                         ],
+                    },
+                },
+                beforeId,
+            );
+
+            map.addLayer(
+                {
+                    id: BORDER_HOVER_LAYER_ID,
+                    type: 'line',
+                    source: BORDER_SOURCE_ID,
+                    layout: {
+                        visibility,
+                        'line-join': 'round',
+                    },
+                    paint: {
+                        'line-color': [
+                            'case',
+                            ['boolean', ['feature-state', 'hover'], false],
+                            '#ffffff',
+                            'rgba(255,255,255,0)',
+                        ],
+                        'line-opacity': 1,
+                        'line-width': 1.6,
+                    },
+                },
+                beforeId,
+            );
+
+            map.addLayer(
+                {
+                    id: BORDER_SELECTED_LAYER_ID,
+                    type: 'line',
+                    source: BORDER_SOURCE_ID,
+                    filter: ['==', ['get', 'selected'], true],
+                    layout: {
+                        visibility,
+                        'line-join': 'round',
+                    },
+                    paint: {
+                        'line-color': '#ffb03a',
+                        'line-opacity': 1,
+                        'line-width': 2.4,
                     },
                 },
                 beforeId,
@@ -499,12 +522,18 @@ export default function MapView({
         const map = mapRef.current;
         if (!mapReady || !map) return;
         const visible = bordersVisible && !!barangayBoundaries;
-        if (map.getLayer(BORDER_LINE_LAYER_ID)) {
-            map.setLayoutProperty(
-                BORDER_LINE_LAYER_ID,
-                'visibility',
-                visible ? 'visible' : 'none',
-            );
+        for (const layerId of [
+            BORDER_LINE_LAYER_ID,
+            BORDER_HOVER_LAYER_ID,
+            BORDER_SELECTED_LAYER_ID,
+        ]) {
+            if (map.getLayer(layerId)) {
+                map.setLayoutProperty(
+                    layerId,
+                    'visibility',
+                    visible ? 'visible' : 'none',
+                );
+            }
         }
         if (!visible) {
             setHoveredBarangay(null);
