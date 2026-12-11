@@ -293,7 +293,7 @@ export default function HeatMap() {
                                     title={
                                         boundariesResource.data
                                             ? bordersVisible
-                                                ? 'Barangay borders on — click a barangay to inspect it'
+                                                ? 'Barangay borders on — zoom in to reveal them; click a barangay to inspect'
                                                 : 'Show barangay borders and make them clickable'
                                             : 'Loading barangay boundaries…'
                                     }
