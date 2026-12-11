@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import MapView from '../components/map/MapView';
 import LstLegend from '../components/map/LstLegend';
@@ -7,8 +7,12 @@ import LstDatePicker from '../components/map/LstDatePicker';
 import InspectorPanel from '../components/inspector/InspectorPanel';
 import { useBentoFx } from '../components/common/BentoCard';
 import { useCity } from '../contexts/CityContext';
-import { useApiData } from '../hooks/useApiData';
+import { useApiResource } from '../hooks/useApiResource';
 import { api } from '../services/api';
+import {
+    loadQcBarangayBoundaries,
+    mergeHotspotFeatures,
+} from '../components/map/hotspotOverlay';
 import {
     LST_DAILY_MAX_DATE,
     LST_DAILY_MIN_DATE,
@@ -39,13 +43,44 @@ export default function HeatMap() {
     const dateTouchedRef = useRef(false);
     const mapCardFx = useBentoFx({ particleCount: 0 });
     const { selected, config: cityConfig } = useCity();
-    const hotspots = useApiData(api.getHotspots);
+    const snapshotResource = useApiResource(api.getHotspotSnapshot);
+    const boundariesResource = useApiResource(loadQcBarangayBoundaries);
+    const [searchParams] = useSearchParams();
+    const requestedBarangay = searchParams.get('barangay');
+    const [hotspotsVisible, setHotspotsVisible] = useState(true);
+    const [selectedBarangay, setSelectedBarangay] = useState<string | null>(null);
 
     const lstSource = getLstSource(lstSourceId);
     const isPilotCity = selected === 'Quezon City';
-    const criticalCount = isPilotCity
-        ? (hotspots ?? []).filter((b) => b.severity === 'critical').length
-        : 0;
+    const snapshot = isPilotCity ? snapshotResource.data : null;
+    const hotspots = snapshot?.items ?? [];
+    const criticalCount = hotspots.filter((b) => b.severity === 'critical').length;
+
+    const hotspotFeatures = useMemo(() => {
+        if (!snapshot || !boundariesResource.data) return null;
+        return mergeHotspotFeatures(
+            boundariesResource.data,
+            snapshot.barangays,
+            selectedBarangay,
+        );
+    }, [snapshot, boundariesResource.data, selectedBarangay]);
+
+    useEffect(() => {
+        if (!snapshot) return;
+        if (
+            requestedBarangay &&
+            snapshot.barangays.some((b) => b.name === requestedBarangay)
+        ) {
+            setSelectedBarangay(requestedBarangay);
+            return;
+        }
+        setSelectedBarangay((current) => {
+            if (current && snapshot.barangays.some((b) => b.name === current)) {
+                return current;
+            }
+            return snapshot.items[0]?.name ?? snapshot.barangays[0]?.name ?? null;
+        });
+    }, [snapshot, requestedBarangay]);
 
     useEffect(() => {
         if (lstCadence !== 'daily') return;
@@ -240,6 +275,26 @@ export default function HeatMap() {
                                 </button>
                             </div>
 
+                            {isPilotCity && snapshot ? (
+                                <button
+                                    type="button"
+                                    aria-pressed={hotspotsVisible}
+                                    onClick={() => setHotspotsVisible((visible) => !visible)}
+                                    title={
+                                        hotspotsVisible
+                                            ? 'Hide the barangay hotspot overlay'
+                                            : 'Show the barangay hotspot overlay'
+                                    }
+                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[.04] px-[10px] text-[12px] font-semibold text-[#ddd] transition hover:bg-white/10 hover:text-white"
+                                >
+                                    <i
+                                        className={`fa-solid ${hotspotsVisible ? 'fa-fire' : 'fa-fire-flame-simple'} text-[11px]`}
+                                        aria-hidden="true"
+                                    ></i>
+                                    {hotspotsVisible ? 'Hotspots on' : 'Hotspots off'}
+                                </button>
+                            ) : null}
+
                             <button
                                 type="button"
                                 aria-pressed={lstVisible}
@@ -263,6 +318,9 @@ export default function HeatMap() {
                             lstCadence={lstCadence}
                             lstMode={lstMode}
                             lstVisible={lstVisible}
+                            hotspotFeatures={hotspotFeatures}
+                            hotspotsVisible={isPilotCity && hotspotsVisible}
+                            onSelectBarangay={setSelectedBarangay}
                         >
                             {lstVisible ? (
                                 <LstLegend
@@ -272,13 +330,47 @@ export default function HeatMap() {
                                     mode={lstMode}
                                 />
                             ) : null}
+                            {isPilotCity && snapshot && hotspotsVisible ? (
+                                <div className="pointer-events-none absolute left-[10px] top-[10px] z-10 w-[190px] rounded-[13px] border border-white/10 bg-[rgba(10,10,12,.92)] px-[10px] py-[8px] shadow-[0_8px_24px_rgba(0,0,0,.4)] backdrop-blur-[14px] sm:left-[14px] sm:top-[14px]">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[10px] font-semibold uppercase tracking-[.1em] text-[#999]">
+                                            Hotspot p90
+                                        </span>
+                                        <span className="text-[9.5px] font-medium text-[#777]">
+                                            1 km
+                                        </span>
+                                    </div>
+                                    <div className="mt-[6px] grid grid-cols-2 gap-x-3 gap-y-1 text-[10.5px] text-[#bbb]">
+                                        {[
+                                            ['Critical', '#ff2d55'],
+                                            ['High', '#ff8c42'],
+                                            ['Moderate', '#ffd23f'],
+                                            ['Below', '#6b7280'],
+                                        ].map(([label, color]) => (
+                                            <span key={label} className="flex items-center gap-1.5">
+                                                <span
+                                                    className="h-[7px] w-[7px] rounded-full"
+                                                    style={{ background: color }}
+                                                ></span>
+                                                {label}
+                                            </span>
+                                        ))}
+                                    </div>
+                                    <div className="mt-[6px] border-t border-white/8 pt-[5px] text-[9.5px] leading-tight text-[#777]">
+                                        {snapshot.meta.period_start} to {snapshot.meta.period_end}
+                                    </div>
+                                </div>
+                            ) : null}
                         </MapView>
                     </div>
                 </div>
 
                 {/* Inspector column — part of the same card, like the reports rail */}
                 <div className="flex w-full shrink-0 flex-col border-t border-white/8 min-[1100px]:h-full min-[1100px]:w-[372px] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:border-t-0 min-[1360px]:w-[400px]">
-                    <InspectorPanel />
+                    <InspectorPanel
+                        selectedName={isPilotCity ? selectedBarangay : null}
+                        onSelect={setSelectedBarangay}
+                    />
                 </div>
             </div>
         </Page>
