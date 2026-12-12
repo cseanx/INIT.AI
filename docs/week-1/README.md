@@ -10,7 +10,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | Contract | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
 | Network | Stellar Testnet |
 | Evidence cut-off | 5 December 2026 |
-| Proof of Shipping | [PDF](../INIT-AI-Week-1-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) |
+| Proof of Shipping | [PDF](INIT-AI-Week-1-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) |
 
 ## Required weekly submission items
 
@@ -18,7 +18,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 |---|---|
 | GitHub PR / weekly branch with commits | This branch; commit list below; PR link above |
 | Screenshots | `docs/week-1/assets/` and embedded in the Proof of Shipping PDF |
-| Documentation / demo evidence | `docs/INIT-AI-Week-1-Proof-of-Shipping.pdf`, repository README, contract README |
+| Documentation / demo evidence | `docs/week-1/INIT-AI-Week-1-Proof-of-Shipping.pdf`, repository README, contract README |
 | X weekly ship post | Published 5 December 2026 - [post](https://x.com/initaiproject/status/2129149671520313796); Proof of Shipping PDF, page 5 |
 | Other proof of progress | Stellar Expert contract page, deploy transaction, WASM hash, 15/15 contract test run |
 
