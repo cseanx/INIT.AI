@@ -563,6 +563,56 @@ nav a span,
 }
 
 /* ==========================
+   NESTED NAV GROUP
+   A section (Mitigation) with sub-modules (Climate Intelligence). The
+   chevron toggles; children slide open with a grid-rows animation and
+   hang off a 1px connector under the parent's label column.
+========================== */
+
+.nav-group-chevron i {
+    transition: transform 0.25s ease;
+}
+
+.nav-group-chevron[aria-expanded='true'] i {
+    transform: rotate(180deg);
+}
+
+.nav-children {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.nav-children.open {
+    grid-template-rows: 1fr;
+}
+
+.nav-children-clip {
+    overflow: hidden;
+    min-height: 0;
+    margin-left: 23px; /* drops from the parent icon's center */
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 4px;
+    padding-bottom: 2px;
+    padding-left: 10px;
+}
+
+[data-theme='light'] .nav-children-clip {
+    border-left-color: rgba(20, 25, 35, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-children {
+        transition: none;
+    }
+}
+
+.sidebar.collapsed .nav-group-chevron,
+.sidebar.collapsed .nav-children {
+    display: none;
+}
+
+/* ==========================
    ACCOUNT SWITCHER OPEN
 ========================== */
 
