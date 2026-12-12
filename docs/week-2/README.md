@@ -18,6 +18,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 2 review.
 | GitHub PR / weekly branch with commits | PR #5; commit log in the PDF |
 | Screenshots | `docs/week-2/assets/` and embedded in the Proof of Shipping PDF |
 | Documentation / demo evidence | `docs/week-2/INIT-AI-Week-2-Proof-of-Shipping.pdf`, `docs/canonical-v1.md`, `docs/rpc-errors.md` |
+| X weekly ship post | Published 11 December 2026 - [post](https://x.com/initaiproject/status/2131372328013664415) |
 | Canonicalization test vectors | `shared/canonical-v1-vectors.json`; 10 report + 13 GeoJSON tests |
 | Unsigned-XDR preparation | `GET /api/reports/{id}/xdr-prepare` |
 | Simulation / structured errors | `POST /api/stellar/simulate`; `docs/rpc-errors.md` |
@@ -48,3 +49,6 @@ https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU425
 - [Structured RPC error reference](../rpc-errors.md)
 - [Shared vector manifest](../../shared/canonical-v1-vectors.json)
 - [Simulation smoke script](../../scripts/week2-smoke.mjs)
+
+X ship post:
+https://x.com/initaiproject/status/2131372328013664415
