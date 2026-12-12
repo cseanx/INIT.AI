@@ -36,6 +36,7 @@ __pycache__/
 .pytest_cache/
 backend/.env
 .env*
+backend/local.db
 
 # Openchamber
 *.openchamber
@@ -53,3 +54,6 @@ docs/*
 !docs/canonical-v1.md
 !docs/rpc-errors.md
 !docs/week-2/
+
+# large presentation exports
+docs/week-2/*.pptx
