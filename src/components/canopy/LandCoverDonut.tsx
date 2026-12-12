@@ -9,8 +9,31 @@ import { usePreferences } from '../../preferences/PreferencesContext';
  * Every slice carries a permanent leader line out to its class name and
  * share, so the composition reads at rest — the share of a class never
  * depends on hovering its arc. Replaces the Chart.js doughnut + tooltip
- * pair; the slice colors stay the semantic land-cover palette.
+ * pair.
  */
+
+/**
+ * Slice colors keyed by ESA WorldCover class label. The palette is a
+ * presentation concern: stored snapshots (and the live backend job) can
+ * carry older colors in their `color` field, so the chart resolves the
+ * color by label first and only falls back to the stored value for an
+ * unknown label.
+ */
+const LAND_COVER_COLORS: Record<string, string> = {
+    'Tree cover': '#2fb15c',
+    Shrubland: '#74d05c',
+    Grassland: '#b8e34b',
+    Cropland: '#f2b53c',
+    'Built-up': '#e25353',
+    'Bare / sparse': '#e3c98f',
+    Water: '#3f9de0',
+    Wetland: '#4fc3ad',
+    Mangrove: '#2b9d82',
+};
+
+function landCoverColor(label: string, stored?: string): string {
+    return LAND_COVER_COLORS[label] ?? stored ?? '#8a8a8a';
+}
 
 /** Angular breathing room between slices, in degrees. */
 const PAD_DEG = 1.8;
@@ -104,7 +127,7 @@ function layoutDonut(data: LandCoverDatum[], width: number, theme: ResolvedTheme
             key: d.label,
             name: d.label,
             value: d.value,
-            color: d.color,
+            color: landCoverColor(d.label, d.color),
             valueColor: ensureTextContrast(d.color, surface),
             path: `M ${fmt(ox0)} ${fmt(oy0)} A ${r} ${r} 0 ${large} 1 ${fmt(ox1)} ${fmt(oy1)} L ${fmt(ix1)} ${fmt(iy1)} A ${rInner} ${rInner} 0 ${large} 0 ${fmt(ix0)} ${fmt(iy0)} Z`,
             labelX: side === 'right' ? cx + r + labelGap : cx - r - labelGap,

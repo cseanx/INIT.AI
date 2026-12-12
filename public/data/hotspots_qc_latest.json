@@ -46,37 +46,37 @@
         "class_code": 50,
         "label": "Built-up",
         "value": 67.6,
-        "color": "#b65c5c"
+        "color": "#e25353"
       },
       {
         "class_code": 10,
         "label": "Tree cover",
         "value": 27.5,
-        "color": "#2f7d4f"
+        "color": "#2fb15c"
       },
       {
         "class_code": 80,
         "label": "Water",
         "value": 2.7,
-        "color": "#5b8fbf"
+        "color": "#3f9de0"
       },
       {
         "class_code": 30,
         "label": "Grassland",
         "value": 1.0,
-        "color": "#c9d76b"
+        "color": "#b8e34b"
       },
       {
         "class_code": 40,
         "label": "Cropland",
         "value": 1.0,
-        "color": "#d9b45b"
+        "color": "#f2b53c"
       },
       {
         "class_code": 60,
         "label": "Bare / sparse",
         "value": 0.2,
-        "color": "#c9b18a"
+        "color": "#e3c98f"
       }
     ],
     "thresholds": {
