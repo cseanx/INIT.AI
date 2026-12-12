@@ -83,10 +83,26 @@ export const REPORT_EDIT_ROUTE: RouteMeta = {
     sub: 'Review, edit, and attest a generated report',
 };
 
+/** Mitigation sub-module: AI assistant (frontend preview, not yet functional). */
+export const CLIMATE_INTELLIGENCE_ROUTE: RouteMeta = {
+    path: '/mitigation/climate-intelligence',
+    label: 'Climate Intelligence',
+    icon: 'fa-wand-magic-sparkles',
+    title: 'Climate Intelligence',
+    sub: 'AI mitigation assistant · prototype — not yet functional',
+};
+
+/** Children shown in the sidebar's nested Mitigation group. */
+export const MITIGATION_CHILDREN: RouteMeta[] = [CLIMATE_INTELLIGENCE_ROUTE];
+
 export function metaFor(pathname: string): RouteMeta {
-    const meta = [...ROUTES, SETTINGS_ROUTE, CREATE_REPORT_ROUTE, REPORT_EDIT_ROUTE].find(
-        (r) => r.path === pathname,
-    );
+    const meta = [
+        ...ROUTES,
+        SETTINGS_ROUTE,
+        CREATE_REPORT_ROUTE,
+        REPORT_EDIT_ROUTE,
+        CLIMATE_INTELLIGENCE_ROUTE,
+    ].find((r) => r.path === pathname);
     return meta ?? ROUTES[0];
 }
 
@@ -103,23 +119,35 @@ export function SidebarNavLink({
     icon,
     children,
     onClick,
+    variant = 'top',
 }: {
     to: string;
     icon: string;
     children: ReactNode;
     onClick?: () => void;
+    /** `top` = primary section row; `child` = nested sub-module row. */
+    variant?: 'top' | 'child';
 }) {
+    const childClasses =
+        'relative flex items-center gap-[8px] rounded-[12px] py-[8px] pl-[12px] pr-[6px] text-[12.5px] font-medium text-[#b4b4b4] no-underline transition-all duration-200 hover:bg-white/5 hover:text-white';
+    const base = variant === 'child' ? childClasses : NAV_LINK_CLASSES;
     return (
         <NavLink
             to={to}
             onClick={onClick}
-            className={({ isActive }) => NavLinkClasses({ isActive })}
+            className={({ isActive }) => (isActive ? `${base} active` : base)}
         >
-            <i className={`fa-solid ${icon} w-[22px] shrink-0 text-center text-lg`}></i>
+            <i
+                className={`fa-solid ${icon} ${
+                    variant === 'child' ? 'w-[14px] shrink-0 text-center text-[12px]' : 'w-[22px] shrink-0 text-center text-lg'
+                }`}
+            ></i>
             <span className="whitespace-nowrap transition-all duration-[.25s]">{children}</span>
-            <div className="nav-tooltip" role="tooltip">
-                {children}
-            </div>
+            {variant === 'top' ? (
+                <div className="nav-tooltip" role="tooltip">
+                    {children}
+                </div>
+            ) : null}
         </NavLink>
     );
 }

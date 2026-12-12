@@ -1,4 +1,11 @@
-import { ROUTES, SETTINGS_ROUTE, SidebarNavLink } from '../../routes';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import {
+    MITIGATION_CHILDREN,
+    ROUTES,
+    SETTINGS_ROUTE,
+    SidebarNavLink,
+} from '../../routes';
 import AccountMenu from './AccountMenu';
 
 interface SidebarProps {
@@ -16,6 +23,17 @@ export default function Sidebar({
     onClose,
     onNavigate,
 }: SidebarProps) {
+    const { pathname } = useLocation();
+    // The Mitigation group opens by itself when a sub-module is on screen,
+    // and the chevron remembers the user's choice within the session.
+    const [mitigationOpen, setMitigationOpen] = useState(() =>
+        pathname.startsWith('/mitigation/climate'),
+    );
+
+    useEffect(() => {
+        if (pathname.startsWith('/mitigation/climate')) setMitigationOpen(true);
+    }, [pathname]);
+
     return (
         <aside
             id="sidebar"
@@ -59,16 +77,62 @@ export default function Sidebar({
             </div>
 
             <nav className="mt-[18px] flex flex-col gap-2 min-[900px]:gap-3" aria-label="Primary">
-                {ROUTES.map((route) => (
-                    <SidebarNavLink
-                        key={route.path}
-                        to={route.path}
-                        icon={route.icon}
-                        onClick={onNavigate}
-                    >
-                        {route.label}
-                    </SidebarNavLink>
-                ))}
+                {ROUTES.map((route) =>
+                    route.path === '/mitigation' ? (
+                        <div key={route.path} className="nav-group">
+                            <div className="relative">
+                                <SidebarNavLink
+                                    to={route.path}
+                                    icon={route.icon}
+                                    onClick={onNavigate}
+                                >
+                                    {route.label}
+                                </SidebarNavLink>
+                                <button
+                                    type="button"
+                                    onClick={() => setMitigationOpen((open) => !open)}
+                                    aria-expanded={mitigationOpen}
+                                    aria-controls="nav-mitigation-children"
+                                    aria-label={
+                                        mitigationOpen
+                                            ? 'Collapse Mitigation sub-modules'
+                                            : 'Expand Mitigation sub-modules'
+                                    }
+                                    className="nav-group-chevron absolute right-[10px] top-1/2 flex h-[24px] w-[24px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-none bg-white/[.05] text-[9px] text-[#999] transition duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+                                >
+                                    <i className="fa-solid fa-chevron-down"></i>
+                                </button>
+                            </div>
+                            <div
+                                id="nav-mitigation-children"
+                                className={`nav-children ${mitigationOpen ? 'open' : ''}`}
+                            >
+                                <div className="nav-children-clip">
+                                    {MITIGATION_CHILDREN.map((child) => (
+                                        <SidebarNavLink
+                                            key={child.path}
+                                            to={child.path}
+                                            icon={child.icon}
+                                            onClick={onNavigate}
+                                            variant="child"
+                                        >
+                                            {child.label}
+                                        </SidebarNavLink>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <SidebarNavLink
+                            key={route.path}
+                            to={route.path}
+                            icon={route.icon}
+                            onClick={onNavigate}
+                        >
+                            {route.label}
+                        </SidebarNavLink>
+                    ),
+                )}
             </nav>
 
             <div className="sidebar-bottom mt-auto flex flex-col gap-[10px] pt-5">
