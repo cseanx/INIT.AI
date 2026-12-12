@@ -8,7 +8,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 2 review.
 | Pull request | [#5 — canonicalization and Soroban RPC evidence](https://github.com/cseanx/INIT.AI/pull/5) |
 | Contract | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
 | Network | Stellar Testnet |
-| Evidence cut-off | 9 December 2026 |
+| Evidence cut-off | 12 December 2026 |
 | Proof of Shipping | [PDF](INIT-AI-Week-2-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) |
 
 ## Required weekly submission items

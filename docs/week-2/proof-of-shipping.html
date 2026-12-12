@@ -196,7 +196,7 @@
   <div class="kicker">INIT.AI · Canonicalization and RPC, proven on Stellar</div>
   <h1>Week 2 — Proof of Shipping</h1>
   <div class="meta">
-    Dec 8 – Dec 9, 2026 · Repository
+    Dec 8 – Dec 12, 2026 · Repository
     <a href="https://github.com/cseanx/INIT.AI">https://github.com/cseanx/INIT.AI</a>
     · Live app <a href="https://www.initai.site">www.initai.site</a>
   </div>
@@ -232,12 +232,12 @@
       </tr>
       <tr>
         <td class="feature"><span class="num">02.</span> NFC + browser parity</td>
-        <td>Composed and decomposed Unicode produce one digest. The browser module is pure, dependency-free, and tested against the same <code>3c4f…d59c</code> Python vector.</td>
+        <td>Composed and decomposed Unicode produce one digest. The browser module is pure and dependency-free, and is tested against the same <code>3c4f…d59c</code> Python vector.</td>
         <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/4db2dc0"><code>4db2dc0</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9eed04f"><code>9eed04f</code></a></td>
       </tr>
       <tr>
         <td class="feature"><span class="num">03.</span> Unsigned-XDR preparation</td>
-        <td><code>GET /api/reports/<built-in function id>/xdr-prepare</code> returns the current hash, latest previous hash, v3 contract, network, fee, timeout, and ordered <code>attest</code> args. A test pins latest-prev selection.</td>
+        <td><code>GET /api/reports/{id}/xdr-prepare</code> returns the current hash, latest previous hash, v3 contract, network, fee, timeout, and ordered <code>attest</code> args. A test pins latest-prev selection.</td>
         <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d636308"><code>d636308</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/241cb18"><code>241cb18</code></a></td>
       </tr>
       <tr>
@@ -293,6 +293,7 @@
     <b>Reviewer commands</b>
     <div class="cmd">cd backend
 python -m pytest -q
+cd ..
 
 npm test
 npm run smoke:week2</div>
@@ -326,7 +327,7 @@ npm run smoke:week2</div>
     </div>
     <div class="hero-foot"><span>www.initai.site</span><span class="live">● live on Stellar Testnet</span></div>
   </div>
-  <div class="cap"><b>Figure 1 – Week 2 build-log summary:</b> the five headline items shipped Dec 8 – Dec 9, 2026.</div>
+  <div class="cap"><b>Figure 1 – Week 2 build-log summary:</b> the five headline items from the Dec 8 – Dec 12, 2026 submission window.</div>
 
   <div class="figure">
     <img src="assets/canonical-tests.png" alt="Canonicalization tests">
@@ -371,7 +372,7 @@ npm run smoke:week2</div>
 
 <!-- PAGE 6 -->
 <div class="page">
-  <div class="page-title"><h2>Commit log (Dec 8 – Dec 9, 2026)</h2><div class="pageno">6 / 6</div></div>
+  <div class="page-title"><h2>Commit log (Dec 8, 2026)</h2><div class="pageno">6 / 6</div></div>
   <div class="rule"></div>
   <table class="commit-table">
     <thead><tr><th>Commit</th><th>Date</th><th>Message</th></tr></thead>
@@ -406,7 +407,8 @@ npm run smoke:week2</div>
   </table>
   <p class="note">
     Commit hashes link to GitHub, where each change, its author, and its date can be checked.
-    The 26 commits are the PR #5 reviewed range; the merge commit and this document are packaging.
+    The 26 commits are the PR #5 reviewed range. The Week 2 submission window is
+    Dec 8 – Dec 12, 2026; the merge and packaging commits are separate.
     Backend and frontend CI are green on the merged branch.
   </p>
 </div>
