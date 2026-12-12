@@ -48,17 +48,19 @@ BOUNDARY_PATH = DATA_DIR / "barangays_qc.geojson"
 OUTPUT_PATH = DATA_DIR / "hotspots_qc_latest.json"
 PUBLIC_OUTPUT_PATH = BACKEND_DIR.parent / "public" / "data" / "hotspots_qc_latest.json"
 
-# ESA WorldCover 2021 classes present in / around Quezon City.
+# ESA WorldCover 2021 classes present in / around Quezon City. Colors are a
+# vivid rendition of ESA's class hues, tuned to stay saturated on both the
+# dark and light card surfaces.
 LAND_COVER_CLASSES: dict[int, tuple[str, str]] = {
-    10: ("Tree cover", "#2f7d4f"),
-    20: ("Shrubland", "#8bbf6b"),
-    30: ("Grassland", "#c9d76b"),
-    40: ("Cropland", "#d9b45b"),
-    50: ("Built-up", "#b65c5c"),
-    60: ("Bare / sparse", "#c9b18a"),
-    80: ("Water", "#5b8fbf"),
-    90: ("Wetland", "#6fa9a0"),
-    95: ("Mangrove", "#3f7f73"),
+    10: ("Tree cover", "#2fb15c"),
+    20: ("Shrubland", "#74d05c"),
+    30: ("Grassland", "#b8e34b"),
+    40: ("Cropland", "#f2b53c"),
+    50: ("Built-up", "#e25353"),
+    60: ("Bare / sparse", "#e3c98f"),
+    80: ("Water", "#3f9de0"),
+    90: ("Wetland", "#4fc3ad"),
+    95: ("Mangrove", "#2b9d82"),
 }
 
 SEVERITY_RANK = {"critical": 3, "high": 2, "moderate": 1}
