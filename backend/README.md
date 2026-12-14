@@ -149,16 +149,42 @@ All routes are mounted under `/api`.
 | PUT    | /api/preferences | ✓ | Update the current user's preferences |
 | GET    | /api/reports | – | Reports, newest first (incl. attestation summary) |
 | GET    | /api/reports/{id} | – | Single report |
-| POST   | /api/reports | ✓ | Create a report |
-| PUT    | /api/reports/{id} | ✓ | Update a report |
-| DELETE | /api/reports/{id} | ✓ | Delete a report |
+| POST   | /api/reports | ✓ | Create a report (owner assigned server-side) |
+| PUT    | /api/reports/{id} | ✓ | Update a report (owner or LGU Administrator) |
+| DELETE | /api/reports/{id} | ✓ | Delete a report (owner or LGU Administrator) |
 | GET    | /api/reports/{id}/attestation-message | – | Server-authoritative content hash + canonical payload |
 | GET    | /api/reports/{id}/xdr-prepare | – | Week 2: unsigned XDR preparation params (hash + prevHash + contract + args) |
 | GET    | /api/reports/{id}/attestation | – | Persisted Stellar proof history |
-| POST   | /api/reports/{id}/attestation | ✓ | Record a confirmed on-chain attestation |
+| POST   | /api/reports/{id}/attestation | ✓ | Record a confirmed on-chain attestation (owner or LGU Administrator) |
 | GET    | /api/stellar/attestation/{hash} | – | Public lookup: proof by report hash |
 | POST   | /api/stellar/geojson-hash | – | Week 2: deterministic GeoJSON hashing pipeline |
 | POST   | /api/stellar/simulate | – | Week 2: Soroban RPC simulation proxy with structured codes |
+
+## Report authorization
+
+Reports are created with a server-assigned owner (`reports.created_by_id`).
+Only that owner or an `LGU Administrator` can edit, delete, or record an
+attestation for it; every other authenticated account gets `403`. Lists and
+single-report reads stay public, matching the demo evidence links.
+
+Legacy rows that predate ownership are assigned to the earliest LGU
+Administrator on startup/migration; if no administrator exists they stay
+administrator-managed. Clients cannot set or transfer ownership through any
+request body.
+
+## Email delivery
+
+`app/services/email.py` sends over SMTP when `SMTP_HOST` is configured and
+otherwise logs messages to stdout. Production deployments must configure SMTP
+(or callers can swap the service for a provider API) or new accounts cannot
+receive verification links and cannot log in. Set `EMAIL_LOG_ENABLED=false`
+once SMTP is configured so one-time links stay out of server logs.
+
+`DEMO_BYPASS_EMAILS` is empty by default, so every account must verify its
+email before login. Seed/demo accounts are created verified; set the variable
+only for local accounts that cannot receive mail. If SMTP delivery fails, the
+API logs the error (never the message body) and callers keep their generic,
+enumeration-safe response.
 
 ## Project layout
 
@@ -192,6 +218,7 @@ different sites, so the session cookie is issued `SameSite=None; Secure`
 
 - Database credentials live only in `backend/.env` (git-ignored); they are
   never exposed to the frontend.
-- Stellar attestation verification is Testnet-only by policy; the expected
+- Stellar attestation verification is network-aware (Testnet by default;
+  Mainnet only behind the explicit contract-id + ACK opt-in); the expected
   contract id is pinned server-side and Horizon is queried read-only —
   no keys or secrets live in this service.

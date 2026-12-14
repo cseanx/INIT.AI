@@ -111,6 +111,8 @@ function fromBackendReport(raw: unknown): Report {
         snapshotMethodVersion: asStr(pick('snapshotMethodVersion', 'snapshot_method_version')),
         snapshotGeneratedAt: asStr(pick('snapshotGeneratedAt', 'snapshot_generated_at')),
         generatedAt: asStr(pick('generatedAt', 'generated_at')),
+        ownerId: asNum(pick('ownerId', 'owner_id')),
+        ownerName: asStr(pick('ownerName', 'owner_name')),
         // Attestation summary — absent on old deployments/local reports.
         attestationCount: asNum(pick('attestationCount', 'attestation_count')) ?? undefined,
         attestedCurrent:

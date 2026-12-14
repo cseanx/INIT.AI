@@ -248,6 +248,11 @@ export interface Report {
 
     generatedAt?: string | null;
 
+    /** Server-assigned owner. Only the owner or an LGU Administrator may
+     *  edit, delete, or attest a saved report (enforced by the API). */
+    ownerId?: number | null;
+    ownerName?: string | null;
+
     /** Stellar attestation summary — server-computed for saved reports;
      *  absent/undefined for local-only reports and older deployments. */
     /** Total confirmed on-chain proofs across all versions of this report. */
@@ -258,8 +263,9 @@ export interface Report {
     attestedAt?: string | null;
 }
 
-/** Payload sent to POST /api/reports — everything except the server id/date. */
-export type ReportPayload = Omit<Report, 'id' | 'date'>;
+/** Payload sent to POST /api/reports — everything except server-owned
+ *  identity, display date, and ownership fields. */
+export type ReportPayload = Omit<Report, 'id' | 'date' | 'ownerId' | 'ownerName'>;
 
 /* ---------- Report builder / drafts ---------- */
 

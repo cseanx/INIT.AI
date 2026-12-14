@@ -149,6 +149,8 @@ Stellar is used as a **verification and attestation layer**, rather than as the 
 
 Environmental data remains in the application's backend and database, while selected records can be represented by a cryptographic hash and associated with an on-chain attestation.
 
+Report writes are authorized server-side: each saved report has an owner, and only that account or an `LGU Administrator` may edit, delete, or record an attestation for it. Report reads remain public, matching the linked evidence.
+
 ### Data Flow
 
 ![DataFlow](/public/assets/images/DataFlow.png)
