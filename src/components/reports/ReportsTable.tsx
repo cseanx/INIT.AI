@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthContext';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import type { Report } from '../../types';
+import { canManageReport } from '../../utils/permissions';
 import { reportPeriod, reportScope } from '../../utils/reportScope';
 
 const TH_CLASSES =
@@ -69,6 +71,7 @@ export default function ReportsTable({
     onReset?: () => void;
 }) {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const { config } = useStellarNetwork();
     const networkLabel = config.label;
     const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +135,7 @@ export default function ReportsTable({
                 <tbody>
                     {reports.map((r) => {
                         const ready = r.status === 'ready';
+                        const canManage = canManageReport(user, r);
                         const period = reportPeriod(r.periodStart, r.periodEnd, r.date);
                         return (
                             <tr
@@ -238,19 +242,32 @@ export default function ReportsTable({
                                                 aria-hidden="true"
                                             ></i>
                                         </button>
-                                        <button
-                                            type="button"
-                                            className={ACTION_BTN_CLASSES}
-                                            title="Edit report"
-                                            aria-label={`Edit ${r.title}`}
-                                            onClick={() => navigate(`/report/edit?id=${r.id}`)}
-                                        >
-                                            <i
-                                                className="fa-solid fa-pen text-[13px]"
-                                                aria-hidden="true"
-                                            ></i>
-                                        </button>
-                                        {onVerify && typeof r.id === 'number' ? (
+                                        {canManage ? (
+                                            <button
+                                                type="button"
+                                                className={ACTION_BTN_CLASSES}
+                                                title="Edit report"
+                                                aria-label={`Edit ${r.title}`}
+                                                onClick={() => navigate(`/report/edit?id=${r.id}`)}
+                                            >
+                                                <i
+                                                    className="fa-solid fa-pen text-[13px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                            </button>
+                                        ) : (
+                                            <span
+                                                className={`${ACTION_BTN_CLASSES} cursor-default opacity-60`}
+                                                title={`Read-only — owned by ${r.ownerName ?? 'another account'}. Only the owner or an LGU Administrator can edit, delete, or attest it.`}
+                                                aria-label={`Read-only: ${r.title} is owned by ${r.ownerName ?? 'another account'}`}
+                                            >
+                                                <i
+                                                    className="fa-solid fa-lock text-[12px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                            </span>
+                                        )}
+                                        {onVerify && canManage && typeof r.id === 'number' ? (
                                             <button
                                                 type="button"
                                                 className={ACTION_BTN_CLASSES}

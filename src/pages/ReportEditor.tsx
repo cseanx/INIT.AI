@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
 import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import StellarVerifyPanel from '../components/reports/StellarVerifyPanel';
 import { useApiResource } from '../hooks/useApiResource';
-import { api } from '../services/api';
+import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import { discardLocalReport, loadCurrentReport, loadStoredReports } from '../reports/reportService';
+import { canManageReport } from '../utils/permissions';
 import { reportPeriod, reportScope } from '../utils/reportScope';
 import type { Report, ReportPayload } from '../types';
 
@@ -54,6 +56,7 @@ function toPayload(report: Report): ReportPayload {
 
 export default function ReportEditor() {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const { network } = useStellarNetwork();
     const [searchParams] = useSearchParams();
     const idParam = searchParams.get('id');
@@ -124,6 +127,10 @@ export default function ReportEditor() {
     }, [confirmingDelete]);
 
     const isRemote = typeof report?.id === 'number';
+    const canManage = report ? canManageReport(user, report) : false;
+    // Local-only reports belong to their author; saved reports are writable
+    // only by their owner or an LGU Administrator (the API enforces this).
+    const readOnly = viewMode || (isRemote && !canManage);
     const sections = useMemo(
         () => (report?.sections ?? []).map((key) => SECTION_META[key]).filter(Boolean),
         [report],
@@ -193,8 +200,12 @@ export default function ReportEditor() {
                 setReport(created);
                 setToast({ id: Date.now(), text: 'Report pushed to the database.', tone: 'success' });
             }
-        } catch {
-            setToast({ id: Date.now(), text: 'Could not reach the server — changes kept locally.', tone: 'error' });
+        } catch (err) {
+            const message =
+                err instanceof ApiError
+                    ? err.message
+                    : 'Could not reach the server — changes kept locally.';
+            setToast({ id: Date.now(), text: message, tone: 'error' });
             setRecommendations(recommendations);
         } finally {
             setSaving(false);
@@ -214,10 +225,14 @@ export default function ReportEditor() {
             }
             discardLocalReport(report.id);
             navigate('/reports');
-        } catch {
+        } catch (err) {
             setDeleting(false);
             setConfirmingDelete(false);
-            setToast({ id: Date.now(), text: 'Could not delete the report.', tone: 'error' });
+            setToast({
+                id: Date.now(),
+                text: err instanceof ApiError ? err.message : 'Could not delete the report.',
+                tone: 'error',
+            });
         }
     }
 
@@ -231,7 +246,7 @@ export default function ReportEditor() {
         <Page>
             <Card>
                 <PanelHead
-                    title={viewMode ? 'Report Viewer' : 'Report Editor'}
+                    title={readOnly ? 'Report Viewer' : 'Report Editor'}
                     actions={
                         <>
                             <button
@@ -241,28 +256,43 @@ export default function ReportEditor() {
                             >
                                 <i className="fa-solid fa-arrow-left text-[12px]"></i> Back to Reports
                             </button>
-                            {!viewMode ? (
-                                <button
-                                    type="button"
-                                    onClick={() => navigate(`/report/edit?id=${report.id}&mode=view`)}
-                                    className={SECONDARY_BTN_CLASSES}
-                                    title="View read-only"
-                                >
-                                    <i className="fa-solid fa-eye text-[12px]"></i> View
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => navigate(`/report/edit?id=${report.id}`)}
-                                    className={SECONDARY_BTN_CLASSES}
-                                    title="Edit this report"
-                                >
-                                    <i className="fa-solid fa-pen text-[12px]"></i> Edit
-                                </button>
-                            )}
+                            {canManage ? (
+                                readOnly ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/report/edit?id=${report.id}`)}
+                                        className={SECONDARY_BTN_CLASSES}
+                                        title="Edit this report"
+                                    >
+                                        <i className="fa-solid fa-pen text-[12px]"></i> Edit
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/report/edit?id=${report.id}&mode=view`)}
+                                        className={SECONDARY_BTN_CLASSES}
+                                        title="View read-only"
+                                    >
+                                        <i className="fa-solid fa-eye text-[12px]"></i> View
+                                    </button>
+                                )
+                            ) : null}
                         </>
                     }
                 />
+
+                {isRemote && !canManage ? (
+                    <div className="mb-5 flex items-start gap-[9px] rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[12px_14px] text-[12.5px] leading-relaxed text-[#ffb03a]">
+                        <i className="fa-solid fa-lock mt-[3px] text-[12px]" aria-hidden="true"></i>
+                        <span>
+                            Read-only: this report is owned by{' '}
+                            <strong className="font-semibold text-white">
+                                {report.ownerName ?? 'another account'}
+                            </strong>
+                            . Only the owner or an LGU Administrator can edit, delete, or attest it.
+                        </span>
+                    </div>
+                ) : null}
 
                 {/* Report header */}
                 <div className="mb-5 rounded-[18px] border border-white/6 bg-white/[.03] p-[20px]">
@@ -285,6 +315,15 @@ export default function ReportEditor() {
                                     <i className="fa-solid fa-user mr-[5px] text-accent"></i>
                                     {report.preparedBy ?? '—'}
                                 </span>
+                                {report.ownerName ? (
+                                    <span
+                                        className="rounded-full border border-white/10 bg-white/[.04] px-[10px] py-[4px]"
+                                        title="Account that can edit, delete, or attest this report"
+                                    >
+                                        <i className="fa-solid fa-user-lock mr-[5px] text-accent"></i>
+                                        Owner: {report.ownerName}
+                                    </span>
+                                ) : null}
                                 <span className="rounded-full border border-white/8 bg-white/[.04] px-[10px] py-[4px] text-[#ddd]">
                                     <i className={`fa-solid ${report.status === 'ready' ? 'fa-circle-check text-[#bbb]' : 'fa-clock text-gold'} mr-[5px]`}></i>
                                     {report.status === 'ready' ? 'Ready' : 'Processing'}
@@ -314,8 +353,8 @@ export default function ReportEditor() {
                                 ) : null}
                             </div>
                         </div>
-                        <div className="flex items-center gap-[8px]">
-                            {!viewMode ? (
+                        <div className="flex flex-wrap items-center gap-[8px]">
+                            {!readOnly ? (
                                 <button
                                     type="button"
                                     onClick={handleSave}
@@ -333,7 +372,7 @@ export default function ReportEditor() {
                             >
                                 <i className="fa-solid fa-print text-[12px]"></i> Print / Export PDF
                             </button>
-                            {!viewMode ? (
+                            {!readOnly ? (
                                 <button
                                     type="button"
                                     onClick={handleDelete}
@@ -357,7 +396,7 @@ export default function ReportEditor() {
                 </div>
 
                 {/* Stellar attestation — saved reports only */}
-                {isRemote ? <StellarVerifyPanel report={report} /> : null}
+                {isRemote ? <StellarVerifyPanel report={report} canAttest={canManage} /> : null}
 
                 {/* Sections */}
                 <div className="flex flex-col gap-4">
@@ -434,9 +473,9 @@ export default function ReportEditor() {
                                         aria-label="Mitigation recommendations"
                                         rows={5}
                                         value={recommendations}
-                                        readOnly={viewMode}
+                                        readOnly={readOnly}
                                         onChange={(e) => setRecommendations(e.target.value)}
-                                        className={`w-full resize-y rounded-[14px] border border-white/10 bg-white/[.04] p-[13px_16px] text-[13px] leading-relaxed text-white outline-none transition duration-200 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] ${viewMode ? 'cursor-default opacity-90' : ''}`}
+                                        className={`w-full resize-y rounded-[14px] border border-white/10 bg-white/[.04] p-[13px_16px] text-[13px] leading-relaxed text-white outline-none transition duration-200 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] ${readOnly ? 'cursor-default opacity-90' : ''}`}
                                     />
                                 </SectionBlock>
                             );

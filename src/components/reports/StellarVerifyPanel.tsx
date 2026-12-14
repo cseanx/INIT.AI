@@ -124,7 +124,14 @@ function ProofField({
  * Renders nothing when the integration is disabled or the report only
  * exists locally (no server hash to prove).
  */
-export default function StellarVerifyPanel({ report }: { report: Report }) {
+export default function StellarVerifyPanel({
+    report,
+    canAttest = true,
+}: {
+    report: Report;
+    /** False when the viewer is not the owner or an LGU Administrator. */
+    canAttest?: boolean;
+}) {
     const enabled = STELLAR_ENABLED && typeof report.id === 'number';
     const { network, config } = useStellarNetwork();
     const wallet = useStellarWallet();
@@ -175,7 +182,7 @@ export default function StellarVerifyPanel({ report }: { report: Report }) {
     const busy = att.phase !== 'idle' && att.phase !== 'verified';
 
     const handleVerify = useCallback(async () => {
-        if (!message || typeof report.id !== 'number') return;
+        if (!canAttest || !message || typeof report.id !== 'number') return;
         setSaveError(null);
         const result = await att.attest({ reportHash: message.hash, reportRef: String(report.id) });
         if (!result) return;
@@ -194,7 +201,7 @@ export default function StellarVerifyPanel({ report }: { report: Report }) {
         } catch (err) {
             setSaveError(err instanceof Error ? err.message : String(err));
         }
-    }, [att, message, refresh, report.id, wallet.address]);
+    }, [att, canAttest, message, refresh, report.id, wallet.address]);
 
     if (!enabled) return null;
 
@@ -359,7 +366,13 @@ export default function StellarVerifyPanel({ report }: { report: Report }) {
                             ) : null}
                         </p>
                     ) : null}
-                    {!reviewing ? (
+                    {!canAttest ? (
+                        <p className="mt-[12px] flex items-start gap-[8px] rounded-[10px] border border-white/8 bg-white/[.03] p-[10px_12px] text-[12px] leading-relaxed text-[#aaa]">
+                            <i className="fa-solid fa-lock mt-[2px] text-[12px]" aria-hidden="true"></i>
+                            Only the report owner or an LGU Administrator can record an
+                            attestation for this report.
+                        </p>
+                    ) : !reviewing ? (
                         <>
                             <p className="mb-[14px] mt-[10px] max-w-[640px] text-[12.5px] leading-relaxed text-[#bbb]">
                                 Record a timestamped SHA-256 fingerprint of this exact report on
