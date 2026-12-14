@@ -27,7 +27,12 @@ def client():
     )
     Base.metadata.create_all(engine)
     TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    setup = TestingSession()
     user = User(email="t@init.ai", name="Tester", password_hash="x", role="Climate Analyst")
+    setup.add(user)
+    setup.commit()
+    setup.refresh(user)
+    setup.close()
 
     def override_get_db():
         db = TestingSession()
