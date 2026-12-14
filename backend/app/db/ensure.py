@@ -36,6 +36,7 @@ _REPORTS_ALTERS = [
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_period_end VARCHAR(10)",
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_method_version VARCHAR(64)",
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS snapshot_generated_at TIMESTAMPTZ",
+    "ALTER TABLE reports ADD COLUMN IF NOT EXISTS created_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL",
 ]
 
 _REPORT_ATTESTATION_ALTERS = [
@@ -56,6 +57,29 @@ def ensure_report_columns(engine: Engine) -> None:
     with engine.begin() as connection:
         for statement in _REPORTS_ALTERS:
             connection.execute(text(statement))
+        connection.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_reports_created_by_id "
+                "ON reports (created_by_id)"
+            )
+        )
+        # Legacy reports predate ownership. Assign them to the earliest LGU
+        # Administrator so one accountable role can still manage them; rows
+        # left null stay administrator-only via the API permission check.
+        connection.execute(
+            text(
+                """
+                UPDATE reports
+                SET created_by_id = (
+                    SELECT id FROM users
+                    WHERE role = 'LGU Administrator'
+                    ORDER BY id
+                    LIMIT 1
+                )
+                WHERE created_by_id IS NULL
+                """
+            )
+        )
 
 
 def ensure_attestation_columns(engine: Engine) -> None:

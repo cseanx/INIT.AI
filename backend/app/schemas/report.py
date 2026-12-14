@@ -251,6 +251,11 @@ class ReportOut(BaseModel):
     # date; `area` falls back to the legacy barangay for seeded rows.
     date: str = ""
 
+    # Ownership: only the owner (created_by_id) or an LGU Administrator may
+    # edit, delete, or attest. Exposed so the UI can hide unavailable actions.
+    owner_id: int | None = None
+    owner_name: str | None = None
+
     # Stellar attestation summary (computed by the API, not stored on Report):
     # total confirmed proofs for this report across all its versions.
     attestation_count: int = 0

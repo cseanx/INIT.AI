@@ -1,5 +1,7 @@
 """Account management: profile name, email change, password change."""
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +32,7 @@ from app.services.tokens import (
 from app.services.validators import MIN_PASSWORD_LENGTH
 
 router = APIRouter(prefix="/account", tags=["account"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/me", response_model=UserOut)
@@ -79,7 +82,7 @@ def request_email_change(
         raw_token = create_email_change_token(db, user, new_email)
         send_email_change_verification(new_email, user.name, raw_token)
     except Exception:
-        pass
+        logger.exception("Could not send email-change verification to user %s", user.id)
     return MessageOut(message="Verification email sent to your new address. Please check your inbox.")
 
 

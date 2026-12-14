@@ -1,9 +1,13 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class Report(Base):
@@ -55,6 +59,12 @@ class Report(Base):
 
     generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Ownership: only this user (or an LGU Administrator) may edit, delete,
+    # or attest the report. Nullable for legacy rows (admin-managed only).
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+
     # Legacy: seeded reports referenced a single barangay.
     barangay_id: Mapped[int | None] = mapped_column(
         ForeignKey("barangays.id", ondelete="SET NULL"), index=True
@@ -63,6 +73,7 @@ class Report(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    owner: Mapped["User | None"] = relationship(back_populates="reports")
     barangay: Mapped["Barangay | None"] = relationship(back_populates="reports")  # type: ignore[name-defined]
     attestations: Mapped[list["ReportAttestation"]] = relationship(  # type: ignore[name-defined]
         back_populates="report", cascade="all, delete-orphan"
@@ -71,3 +82,12 @@ class Report(Base):
     @property
     def barangay_name(self) -> str | None:
         return self.barangay.name if self.barangay else None
+
+    @property
+    def owner_id(self) -> int | None:
+        """Expose the FK under the API/schema name. Read-only by design."""
+        return self.created_by_id
+
+    @property
+    def owner_name(self) -> str | None:
+        return self.owner.name if self.owner else None

@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.models.email_change_token import EmailChangeToken
     from app.models.password_reset_token import PasswordResetToken
     from app.models.preference import UserPreference
+    from app.models.report import Report
     from app.models.session import UserSession
     from app.models.verification_token import VerificationToken
 
@@ -38,6 +39,7 @@ class User(Base):
     sessions: Mapped[list["UserSession"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    reports: Mapped[list["Report"]] = relationship(back_populates="owner")
     preferences: Mapped["UserPreference | None"] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
