@@ -54,11 +54,17 @@ def client(monkeypatch):
     TestingSession = sessionmaker(bind=engine, autoflush=False)
 
     db = TestingSession()
-    user = User(email="t@init.ai", name="Tester", password_hash="x", role="admin")
+    user = User(
+        email="t@init.ai",
+        name="Tester",
+        password_hash="x",
+        role="LGU Administrator",
+    )
     db.add(user)
     db.flush()
     report = Report(
         title="Q3 Urban Heat Island Summary",
+        created_by_id=user.id,
         type="Summary",
         status="ready",
         city="Quezon City",
