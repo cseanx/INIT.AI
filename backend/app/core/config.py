@@ -177,14 +177,30 @@ class Settings(BaseSettings):
     email_verification_ttl_hours: int = 24
     password_reset_ttl_hours: int = 1
     email_change_ttl_hours: int = 24
-    # When true, email content is logged to stdout (development-safe).
-    # In production a real SMTP provider can be plugged in via services/email.py
-    # without touching this config.
+
+    # SMTP delivery. When SMTP_HOST is set, verification / password-reset
+    # messages are sent for real; otherwise they are logged to stdout
+    # (development-safe). Works with any provider that exposes SMTP
+    # (Resend, Postmark, SES, Gmail app passwords, a local relay, …).
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    # 587 usually needs STARTTLS; 465 uses implicit TLS (SMTP_SSL).
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False
+    smtp_timeout_seconds: int = 15
+
+    # When true, email content (including one-time links) is logged to stdout.
+    # Keep true in development; set false in production when SMTP is configured
+    # so verification/reset tokens never appear in server logs.
     email_log_enabled: bool = True
 
-    # Testing: allow these demo emails to login without email_verified (admin@init.ai etc.)
-    # Comma-separated list, e.g. "admin@init.ai,analyst@init.ai,coordinator@init.ai"
-    demo_bypass_emails: str = "admin@init.ai,analyst@init.ai,coordinator@init.ai"
+    # Comma-separated emails allowed to log in without email_verified.
+    # Empty by default so production accounts must verify. Seed/demo accounts
+    # are created verified; set this only for local demo accounts that cannot
+    # receive email.
+    demo_bypass_emails: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

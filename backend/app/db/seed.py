@@ -228,11 +228,28 @@ def seed(db: Session, include_demo_domain: bool = False) -> None:
             )
         )
 
+    # Seeded reports get an owner so the editor's authorization rules are
+    # meaningful in local demos: match the demo user named as preparer, else
+    # fall back to the demo LGU Administrator.
+    users_by_name = {
+        user.name: user for user in db.scalars(select(User)).all()
+    }
+    fallback_owner = db.scalar(
+        select(User).where(User.role == "LGU Administrator").order_by(User.id)
+    )
     for report_data in REPORTS:
         barangay_id = None
         if report_data["area"] in barangay_by_name:
             barangay_id = barangay_by_name[report_data["area"]].id
-        db.add(Report(status="ready", barangay_id=barangay_id, **report_data))
+        owner = users_by_name.get(report_data["prepared_by"], fallback_owner)
+        db.add(
+            Report(
+                status="ready",
+                barangay_id=barangay_id,
+                created_by_id=owner.id if owner else None,
+                **report_data,
+            )
+        )
 
     db.commit()
     print(

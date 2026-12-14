@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -38,6 +40,7 @@ from app.services.tokens import (
 from app.services.validators import normalize_role
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
 
 _login_guard = LoginGuard(
     max_attempts=settings.login_max_attempts,
@@ -113,7 +116,7 @@ def register(
         send_verification_email(user.email, user.name, raw_token)
     except Exception:
         # Registration succeeds even if email delivery fails; log but don't leak.
-        pass
+        logger.exception("Could not send verification email to user %s", user.id)
     return user
 
 
@@ -162,7 +165,7 @@ def resend_verification(
         raw_token = create_verification_token(db, user)
         send_verification_email(user.email, user.name, raw_token)
     except Exception:
-        pass
+        logger.exception("Could not resend verification email to user %s", user.id)
     return generic
 
 
@@ -182,7 +185,7 @@ def forgot_password(
         raw_token = create_password_reset_token(db, user)
         send_password_reset_email(user.email, user.name, raw_token)
     except Exception:
-        pass
+        logger.exception("Could not send password reset email to user %s", user.id)
     return generic
 
 

@@ -20,6 +20,7 @@ from app.schemas.report import (
 )
 from app.services.readings import fetch_all
 from app.services.hotspot_data import PILOT_CITY, load_latest_snapshot, report_metrics
+from app.services.permissions import can_manage_report
 from app.services.report_hash import attestation_hash, canonical_json
 from app.services.stellar_verify import (
     TransactionVerificationError,
@@ -31,11 +32,26 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 
 def _get_report(db: Session, report_id: int) -> Report:
     report = db.scalar(
-        select(Report).options(joinedload(Report.barangay)).where(Report.id == report_id)
+        select(Report)
+        .options(joinedload(Report.barangay), joinedload(Report.owner))
+        .where(Report.id == report_id)
     )
     if report is None:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
+
+
+def _require_report_manager(report: Report, user: User) -> None:
+    """Only the report's owner or an LGU Administrator may mutate it."""
+    if can_manage_report(user, report):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "Only the report owner or an LGU Administrator can edit, delete, "
+            "or attest this report."
+        ),
+    )
 
 
 def _selected_network(network: str | None) -> str:
@@ -146,7 +162,7 @@ def list_reports(
     db: Session = Depends(get_db),
 ) -> list[ReportOut]:
     statement = select(Report).options(
-        joinedload(Report.barangay)
+        joinedload(Report.barangay), joinedload(Report.owner)
     ).order_by(Report.created_at.desc())
     selected = _selected_network(network)
     return _serialize_with_attestations(
@@ -291,7 +307,7 @@ def record_attestation(
     report_id: int,
     body: ReportAttestationCreate,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> ReportAttestation:
     """Persist an on-chain attestation after a confirmed Soroban invocation.
 
@@ -301,6 +317,7 @@ def record_attestation(
     was edited and re-attested) starts a new proof row.
     """
     report = _get_report(db, report_id)
+    _require_report_manager(report, user)
 
     expected = attestation_hash(report)
     if body.report_hash != expected:
@@ -430,13 +447,14 @@ def record_attestation(
 def create_report(
     body: ReportCreate,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> Report:
     data = body.model_dump(exclude={"area"})
     # Environmental metrics are server-derived, never trusted from the client.
     for field in _REPORT_METRIC_FIELDS:
         data.pop(field, None)
-    report = Report(**data)
+    # Ownership is server-assigned; clients cannot choose an owner.
+    report = Report(**data, created_by_id=user.id)
     _apply_snapshot_metrics(db, report)
     report.generated_at = datetime.now(timezone.utc)
     db.add(report)
@@ -451,9 +469,10 @@ def update_report(
     body: ReportUpdate,
     network: str | None = Query(None, description="testnet or mainnet"),
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> ReportOut:
     report = _get_report(db, report_id)
+    _require_report_manager(report, user)
     patch = body.model_dump(exclude_unset=True)
     # Ignore client-supplied metrics/provenance; recompute after the edit.
     for field in _REPORT_METRIC_FIELDS:
@@ -475,8 +494,9 @@ def update_report(
 def delete_report(
     report_id: int,
     db: Session = Depends(get_db),
-    _user: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> None:
     report = _get_report(db, report_id)
+    _require_report_manager(report, user)
     db.delete(report)
     db.commit()
