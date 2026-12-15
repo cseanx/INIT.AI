@@ -5,6 +5,7 @@ import Card from '../components/common/Card';
 import CopyButton from '../components/common/CopyButton';
 import PanelHead from '../components/common/PanelHead';
 import Page from '../components/layout/Page';
+import DeveloperAdoptionCard from '../components/wallets/DeveloperAdoptionCard';
 import PendingAttestationsCard from '../components/wallets/PendingAttestationsCard';
 import WalletLinkCard from '../components/wallets/WalletLinkCard';
 import { api } from '../services/api';
@@ -571,6 +572,10 @@ export default function Transactions() {
                     </>
                 )}
             </Card>
+
+            {overview?.canViewAll && overview.adoption ? (
+                <DeveloperAdoptionCard adoption={overview.adoption} />
+            ) : null}
 
             <PendingAttestationsCard onRecovered={() => void load()} />
 

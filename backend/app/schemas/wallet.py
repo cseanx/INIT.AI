@@ -129,12 +129,28 @@ class TransactionsSummaryOut(BaseModel):
     users_with_confirmed_tx: int = 0
 
 
+class AdoptionSnapshotOut(BaseModel):
+    """Developer-only progress against the sprint's Testnet adoption targets."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    network: str = "testnet"
+    target_attestations: int = 3
+    target_wallets: int = 2
+    confirmed_attestations: int = 0
+    unique_wallets: int = 0
+    attestations_met: bool = False
+    wallets_met: bool = False
+    latest_confirmed_at: datetime | None = None
+
+
 class TransactionsOverviewOut(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     can_view_all: bool
     scope: str
     summary: TransactionsSummaryOut
+    adoption: AdoptionSnapshotOut | None = None
     wallets: list[WalletOut]
     transactions: list[ProjectTransactionOut]
 

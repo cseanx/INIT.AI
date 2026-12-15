@@ -79,10 +79,23 @@ export interface TransactionsSummary {
     usersWithConfirmedTx: number;
 }
 
+export interface AdoptionSnapshot {
+    network: string;
+    targetAttestations: number;
+    targetWallets: number;
+    confirmedAttestations: number;
+    uniqueWallets: number;
+    attestationsMet: boolean;
+    walletsMet: boolean;
+    latestConfirmedAt: string | null;
+}
+
 export interface TransactionsOverview {
     canViewAll: boolean;
     scope: 'mine' | 'all';
     summary: TransactionsSummary;
+    /** Developer-only global progress toward the Testnet adoption targets. */
+    adoption?: AdoptionSnapshot | null;
     wallets: LinkedWallet[];
     transactions: ProjectTransactionRecord[];
 }
