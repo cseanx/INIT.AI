@@ -58,6 +58,7 @@ docs/*
 !docs/canonical-v1.md
 !docs/rpc-errors.md
 !docs/week-2/
+!docs/week-3/
 
 # large presentation exports
 docs/week-2/*.pptx
