@@ -99,17 +99,23 @@ export default function PendingAttestationsCard({
                 new signature is requested.
             </p>
             {notice ? (
-                <p className="mb-3 rounded-[12px] border border-mint/25 bg-mint/10 p-[10px_12px] text-[12.5px] leading-relaxed text-mint">
+                <p
+                    role="status"
+                    className="mb-3 rounded-[12px] border border-mint/25 bg-mint/10 p-[10px_12px] text-[12.5px] leading-relaxed text-mint"
+                >
                     {notice}
                 </p>
             ) : null}
             {error ? (
-                <p className="mb-3 rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12.5px] leading-relaxed text-[#ff7a94]">
+                <p
+                    role="alert"
+                    className="mb-3 rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12.5px] leading-relaxed text-[#ff7a94]"
+                >
                     {error}
                 </p>
             ) : null}
             {records.length > 0 ? (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-2" aria-label="Pending attestations">
                     {records.map((record) => {
                         const busy = busyKey === keyOf(record);
                         return (
@@ -160,7 +166,7 @@ export default function PendingAttestationsCard({
                                         type="button"
                                         onClick={() => void handleRecover(record)}
                                         disabled={busyKey !== null}
-                                        className="flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[11px] border-none bg-[#ffb03a] px-3 text-[12px] font-semibold text-[#1a1205] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[11px] border-none bg-[#ffb03a] px-3 text-[12px] font-semibold text-[#1a1205] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <i
                                             className={`fa-solid ${
@@ -174,7 +180,7 @@ export default function PendingAttestationsCard({
                                         type="button"
                                         onClick={() => handleDismiss(record)}
                                         disabled={busyKey !== null}
-                                        className="min-h-[36px] cursor-pointer rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+                                        className="min-h-[40px] cursor-pointer rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                                     >
                                         Dismiss
                                     </button>

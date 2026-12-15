@@ -472,7 +472,11 @@ export default function StellarVerifyPanel({
     const inFlight = busy ? (phaseLabel[att.phase] ?? 'Working…') : null;
 
     return (
-        <section className={PANEL_CLASSES} aria-label="Stellar attestation">
+        <section
+            className={PANEL_CLASSES}
+            aria-label="Stellar attestation"
+            aria-busy={Boolean(inFlight)}
+        >
             <PendingAttestationNotice
                 reportId={reportId}
                 network={network}
@@ -488,7 +492,11 @@ export default function StellarVerifyPanel({
                         Not verified yet
                     </span>
                 ) : (
-                    <span className={`${CHIP_CLASSES} border border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a]`}>
+                    <span
+                        role="status"
+                        aria-live="polite"
+                        className={`${CHIP_CLASSES} border border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a]`}
+                    >
                         <i className="fa-solid fa-spinner fa-spin text-[11.5px]" aria-hidden="true"></i>{' '}
                         {inFlight}
                     </span>

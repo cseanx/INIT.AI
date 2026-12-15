@@ -28,7 +28,9 @@ const HASH_RE = /^[a-f0-9]{64}$/;
 const INPUT_CLASSES =
     'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[14px] font-mono text-[13px] text-white outline-none transition duration-300 placeholder:font-sans placeholder:text-[#777] focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
 const PRIMARY_BTN_CLASSES =
-    'flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent px-5 text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50';
+    'flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent px-5 text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50';
+const ACTION_BTN_CLASSES =
+    'flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const LABEL_CLASSES =
     'block text-[11.5px] font-medium uppercase tracking-[.06em] text-[#999]';
 const MONO_VALUE_CLASSES =
@@ -507,7 +509,7 @@ export default function PublicVerify() {
                                         aria-pressed={network === option}
                                         disabled={!available[option]}
                                         onClick={() => chooseNetwork(option)}
-                                        className={`cursor-pointer rounded-[9px] border-none px-[11px] py-[6px] text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                                        className={`min-h-[40px] cursor-pointer rounded-[9px] border-none px-3 py-[6px] text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 ${
                                             network === option
                                                 ? 'bg-white/12 text-white'
                                                 : 'bg-transparent text-[#999] hover:text-white'
@@ -538,7 +540,7 @@ export default function PublicVerify() {
                                     type="button"
                                     aria-pressed={mode === option}
                                     onClick={() => switchMode(option)}
-                                    className={`cursor-pointer rounded-[9px] border-none px-[11px] py-[6px] text-[12px] font-semibold transition ${
+                                    className={`min-h-[40px] cursor-pointer rounded-[9px] border-none px-3 py-[6px] text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                                         mode === option
                                             ? 'bg-white/12 text-white'
                                             : 'bg-transparent text-[#999] hover:text-white'
@@ -570,6 +572,9 @@ export default function PublicVerify() {
                                 autoComplete="off"
                                 spellCheck={false}
                                 aria-invalid={displayHashError ? true : undefined}
+                                aria-describedby={
+                                    displayHashError ? 'verify-hash-error' : 'verify-hash-help'
+                                }
                                 className={INPUT_CLASSES}
                             />
                             <button type="submit" className={PRIMARY_BTN_CLASSES}>
@@ -578,11 +583,18 @@ export default function PublicVerify() {
                             </button>
                         </div>
                         {displayHashError ? (
-                            <p className="mt-2 text-[12.5px] text-[#ff7a94]" role="alert">
+                            <p
+                                id="verify-hash-error"
+                                className="mt-2 text-[12.5px] text-[#ff7a94]"
+                                role="alert"
+                            >
                                 {displayHashError}
                             </p>
                         ) : (
-                            <p className="mt-2 text-[12px] leading-relaxed text-[#888]">
+                            <p
+                                id="verify-hash-help"
+                                className="mt-2 text-[12px] leading-relaxed text-[#888]"
+                            >
                                 No account or wallet needed. Paste either a report digest or a Stellar
                                 transaction hash; the check reads INIT.AI&apos;s public proof index and
                                 the Soroban contract directly.
@@ -590,7 +602,7 @@ export default function PublicVerify() {
                         )}
                     </form>
 
-                    <div className="mt-6" aria-live="polite">
+                    <div className="mt-6" aria-live="polite" aria-busy={status === 'loading'}>
                         {status === 'idle' && !displayHashError ? (
                             <div className="rounded-[14px] border border-white/8 bg-white/[.02] p-[14px_16px] text-[13px] leading-relaxed text-[#aaa]">
                                 Paste the digest shown on a verified INIT.AI report to check whether
@@ -607,13 +619,16 @@ export default function PublicVerify() {
                         ) : null}
 
                         {status === 'error' ? (
-                            <div className="rounded-[14px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[14px_16px] text-[13px] leading-relaxed text-[#ff7a94]">
+                            <div
+                                role="alert"
+                                className="rounded-[14px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[14px_16px] text-[13px] leading-relaxed text-[#ff7a94]"
+                            >
                                 <p className="font-semibold">The proof could not be checked right now.</p>
                                 <p className="mt-1 break-words">{loadError}</p>
                                 <button
                                     type="button"
                                     onClick={() => setReload((value) => value + 1)}
-                                    className="mt-3 cursor-pointer rounded-[10px] border border-white/15 bg-white/[.05] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-white/10"
+                                    className="mt-3 min-h-[44px] cursor-pointer rounded-[10px] border border-white/15 bg-white/[.05] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                                 >
                                     Try again
                                 </button>
@@ -849,7 +864,7 @@ export default function PublicVerify() {
                                     <button
                                         type="button"
                                         onClick={handleDownloadReceipt}
-                                        className="flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
+                                        className={ACTION_BTN_CLASSES}
                                     >
                                         <i
                                             className="fa-solid fa-file-arrow-down text-[11.5px] text-accent"
@@ -862,7 +877,7 @@ export default function PublicVerify() {
                                             <button
                                                 type="button"
                                                 onClick={() => void copyShareLink()}
-                                                className="flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
+                                                className={ACTION_BTN_CLASSES}
                                             >
                                                 <i
                                                     className={`fa-solid ${
