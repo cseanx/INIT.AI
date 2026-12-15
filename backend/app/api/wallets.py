@@ -24,6 +24,7 @@ from app.core.config import settings
 from app.db.session import get_db
 from app.models import ProjectTransaction, User, UserWallet, WalletLinkChallenge
 from app.schemas.wallet import (
+    AdoptionSnapshotOut,
     ProjectTransactionOut,
     TransactionsOverviewOut,
     TransactionsSummaryOut,
@@ -378,6 +379,37 @@ def transactions_overview(
         tx_query = tx_query.where(ProjectTransaction.status == tx_status)
     transactions = list(db.scalars(tx_query).unique())
 
+    adoption: AdoptionSnapshotOut | None = None
+    if can_view_all:
+        # Global Testnet sprint snapshot, independent of the active list
+        # scope/filters so developers always see progress toward the targets.
+        adoption_rows = db.execute(
+            select(
+                ProjectTransaction.wallet,
+                ProjectTransaction.confirmed_at,
+                ProjectTransaction.created_at,
+            ).where(
+                ProjectTransaction.network == "testnet",
+                ProjectTransaction.status == "confirmed",
+                ProjectTransaction.kind == "report_attestation",
+            )
+        ).all()
+        unique_wallets = len({row[0] for row in adoption_rows if row[0]})
+        latest_confirmed = max(
+            (row[1] or row[2] for row in adoption_rows if (row[1] or row[2])),
+            default=None,
+        )
+        adoption = AdoptionSnapshotOut(
+            network="testnet",
+            target_attestations=3,
+            target_wallets=2,
+            confirmed_attestations=len(adoption_rows),
+            unique_wallets=unique_wallets,
+            attestations_met=len(adoption_rows) >= 3,
+            wallets_met=unique_wallets >= 2,
+            latest_confirmed_at=latest_confirmed,
+        )
+
     return TransactionsOverviewOut(
         can_view_all=can_view_all,
         scope=effective,
@@ -390,6 +422,7 @@ def transactions_overview(
             users_with_wallet=users_with_wallet,
             users_with_confirmed_tx=users_with_confirmed,
         ),
+        adoption=adoption,
         wallets=[_wallet_out(wallet) for wallet in wallets],
         transactions=[_transaction_out(row) for row in transactions],
     )

@@ -23,6 +23,10 @@ from app.services.stellar_simulate import (
     StellarRpcError,
     simulate_transaction,
 )
+from app.services.stellar_verify import (
+    TransactionVerificationError,
+    resolve_attest_transaction,
+)
 
 router = APIRouter(prefix="/stellar", tags=["stellar"])
 
@@ -91,6 +95,50 @@ class AttestationLookup(BaseModel):
     matches_current_content: bool
 
 
+class TxAttestationLookup(BaseModel):
+    """A proof resolved by Stellar transaction hash (mirror record or Horizon)."""
+
+    model_config = ConfigDict(from_attributes=True, alias_generator=to_camel, populate_by_name=True)
+
+    tx_hash: str
+    network: str
+    stellar_hash: str
+    prev_hash: str | None = None
+    contract_id: str
+    wallet: str
+    report_ref: str
+    ledger: int | None = None
+    recorded_at: str | None = None
+    source: str
+    mirror: AttestationLookup | None = None
+
+
+def _attestation_lookup_from_record(record: ReportAttestation) -> AttestationLookup:
+    matches = False
+    if record.report is not None:
+        matches = attestation_hash(record.report) == record.stellar_hash
+    return AttestationLookup(
+        stellar_hash=record.stellar_hash,
+        prev_hash=record.prev_hash,
+        tx_hash=record.tx_hash,
+        contract_id=record.contract_id,
+        network=record.network,
+        wallet=record.wallet,
+        status=record.status,
+        created_at=record.created_at,
+        report_id=record.report_id,
+        report_title=record.report.title if record.report else "",
+        matches_current_content=matches,
+    )
+
+
+def _select_network(network: str | None) -> str:
+    selected = (network or settings.stellar_network).strip().lower()
+    if selected not in ("testnet", "mainnet"):
+        raise HTTPException(status_code=422, detail="network must be 'testnet' or 'mainnet'.")
+    return selected
+
+
 @router.post("/geojson-hash", response_model=GeoJsonHashResponse)
 def hash_geojson(body: GeoJsonHashRequest) -> GeoJsonHashResponse:
     """Week 2: SHA-256 GeoJSON hashing pipeline (deterministic, public).
@@ -155,10 +203,7 @@ def lookup_attestation(
     if not _HEX64.match(report_hash):
         raise HTTPException(status_code=422, detail="reportHash must be 64 hex characters.")
 
-    selected = (network or settings.stellar_network).strip().lower()
-    if selected not in ("testnet", "mainnet"):
-        raise HTTPException(status_code=422, detail="network must be 'testnet' or 'mainnet'.")
-
+    selected = _select_network(network)
     record = db.scalar(
         select(ReportAttestation).where(
             ReportAttestation.stellar_hash == report_hash,
@@ -168,20 +213,87 @@ def lookup_attestation(
     if record is None:
         raise HTTPException(status_code=404, detail="No attestation exists for this hash.")
 
-    matches = False
-    if record.report is not None:
-        matches = attestation_hash(record.report) == record.stellar_hash
+    return _attestation_lookup_from_record(record)
 
-    return AttestationLookup(
-        stellar_hash=record.stellar_hash,
-        prev_hash=record.prev_hash,
-        tx_hash=record.tx_hash,
-        contract_id=record.contract_id,
-        network=record.network,
-        wallet=record.wallet,
-        status=record.status,
-        created_at=record.created_at,
-        report_id=record.report_id,
-        report_title=record.report.title if record.report else "",
-        matches_current_content=matches,
+
+@router.get("/attestation/tx/{tx_hash}", response_model=TxAttestationLookup)
+def lookup_attestation_by_tx(
+    tx_hash: str,
+    network: str | None = Query(None, description="testnet or mainnet"),
+    db: Session = Depends(get_db),
+) -> TxAttestationLookup:
+    """Resolve an attestation by Stellar transaction hash.
+
+    Public by design. Uses INIT.AI's mirror record first; when the transaction
+    is not mirrored (e.g. written outside the app), decodes the confirmed
+    `attest` invocation from Horizon so an auditor with only a tx hash can
+    still find the digest to verify.
+    """
+    normalized_tx = tx_hash.lower()
+    if not _HEX64.match(normalized_tx):
+        raise HTTPException(status_code=422, detail="txHash must be 64 hex characters.")
+    selected = _select_network(network)
+
+    record = db.scalar(
+        select(ReportAttestation).where(
+            ReportAttestation.tx_hash == normalized_tx,
+            ReportAttestation.network == selected,
+        )
+    )
+    if record is not None:
+        meta = record.meta if isinstance(record.meta, dict) else {}
+        ledger = meta.get("ledger")
+        created_at = record.created_at
+        return TxAttestationLookup(
+            tx_hash=record.tx_hash,
+            network=record.network,
+            stellar_hash=record.stellar_hash,
+            prev_hash=record.prev_hash,
+            contract_id=record.contract_id,
+            wallet=record.wallet,
+            report_ref=str(record.report_id),
+            ledger=ledger if isinstance(ledger, int) else None,
+            recorded_at=(
+                created_at.isoformat()
+                if hasattr(created_at, "isoformat")
+                else (str(created_at) if created_at else None)
+            ),
+            source="mirror",
+            mirror=_attestation_lookup_from_record(record),
+        )
+
+    try:
+        network_cfg = settings.stellar_config(selected)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        resolved = resolve_attest_transaction(
+            normalized_tx,
+            horizon_base=network_cfg.horizon_url,
+            network_label=network_cfg.label,
+        )
+    except TransactionVerificationError as exc:
+        message = str(exc)
+        lowered = message.lower()
+        if "not found" in lowered:
+            status_code = 404
+        elif "could not reach" in lowered or "returned http" in lowered:
+            status_code = 502
+        else:
+            status_code = 422
+        raise HTTPException(status_code=status_code, detail=message) from exc
+
+    return TxAttestationLookup(
+        tx_hash=normalized_tx,
+        network=selected,
+        stellar_hash=resolved["hash"],
+        prev_hash=resolved.get("prev_hash"),
+        contract_id=resolved["contract_id"],
+        wallet=resolved["wallet"],
+        report_ref=str(resolved.get("report_ref") or ""),
+        ledger=resolved.get("ledger") if isinstance(resolved.get("ledger"), int) else None,
+        recorded_at=resolved.get("recorded_at"),
+        source="horizon",
+        mirror=None,
     )

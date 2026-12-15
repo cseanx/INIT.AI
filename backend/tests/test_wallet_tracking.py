@@ -426,15 +426,73 @@ def test_developer_sees_all_users_but_can_scope_to_self(env):
     assert everything["summary"]["usersWithWallet"] == 2
     assert everything["summary"]["usersWithConfirmedTx"] == 2
     assert everything["summary"]["confirmed"] == 2
+    assert everything["adoption"]["confirmedAttestations"] == 2
+    assert everything["adoption"]["uniqueWallets"] == 2
+    assert everything["adoption"]["attestationsMet"] is False
+    assert everything["adoption"]["walletsMet"] is True
 
     mine = tc.get("/api/transactions/overview?scope=mine").json()
     assert mine["scope"] == "mine"
     assert mine["transactions"] == []
+    # The adoption snapshot remains global even when the list is scoped.
+    assert mine["adoption"]["confirmedAttestations"] == 2
 
     filtered = tc.get("/api/transactions/overview?status=failed").json()
     assert filtered["transactions"] == []
     # Totals ignore the status filter.
     assert filtered["summary"]["confirmed"] == 2
+
+
+def test_adoption_snapshot_is_developer_only_and_counts_testnet_confirmed(env):
+    tc, db, state, user1, user2, dev = env
+    _priv1, wallet1 = _keypair()
+    _priv2, wallet2 = _keypair()
+    report = _new_report(db, user1)
+    report_hash = attestation_hash(report)
+    rows = [
+        (user1, wallet1, "testnet", "confirmed"),
+        (user1, wallet1, "testnet", "confirmed"),
+        (user2, wallet2, "testnet", "confirmed"),
+        (user1, wallet1, "mainnet", "confirmed"),
+        (user1, wallet1, "testnet", "failed"),
+        (user1, wallet1, "testnet", "pending"),
+    ]
+    for index, (owner, wallet, network, status) in enumerate(rows):
+        db.add(
+            ProjectTransaction(
+                user_id=owner.id,
+                wallet=wallet,
+                network=network,
+                tx_hash=f"{index + 1:02x}" * 32,
+                report_id=report.id,
+                report_hash=report_hash,
+                contract_id=TESTNET_CONTRACT,
+                status=status,
+                source="app",
+                kind="report_attestation",
+            )
+        )
+    db.commit()
+
+    # Regular users never receive the global adoption snapshot.
+    regular = tc.get("/api/transactions/overview").json()
+    assert regular["canViewAll"] is False
+    assert regular["adoption"] is None
+
+    state["user"] = dev
+    dev_overview = tc.get(
+        "/api/transactions/overview?status=failed&network=mainnet"
+    ).json()
+    adoption = dev_overview["adoption"]
+    assert adoption["network"] == "testnet"
+    assert adoption["targetAttestations"] == 3
+    assert adoption["targetWallets"] == 2
+    # Only confirmed Testnet report attestations count toward the targets.
+    assert adoption["confirmedAttestations"] == 3
+    assert adoption["uniqueWallets"] == 2
+    assert adoption["attestationsMet"] is True
+    assert adoption["walletsMet"] is True
+    assert adoption["latestConfirmedAt"] is not None
 
 
 def test_chain_sync_extracts_attest_and_attributes_to_linked_wallet(env):

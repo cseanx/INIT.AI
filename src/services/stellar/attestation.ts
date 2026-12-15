@@ -10,11 +10,34 @@
 ========================== */
 
 import type { ChainAttestation } from '../../types/stellar';
-import { getActiveConfig, getServer, requireStellarEnabled } from './client';
+import {
+    getActiveConfig,
+    getActiveNetwork,
+    getNetworkConfig,
+    getServer,
+    requireStellarEnabled,
+    type StellarNetwork,
+} from './client';
 import { assertNetworkSelected, normalizeWalletError, signTransaction } from './wallet';
 
 const CONFIRM_TIMEOUT_MS = 90_000;
 const CONFIRM_POLL_MS = 3_000;
+
+/** A transaction that reached the network but did not reach a confirmed
+ *  success during the wait window. Carries the hash so the UI can link to
+ *  Stellar Expert and offer a readback re-check instead of claiming nothing
+ *  was written. */
+export class TransactionPendingError extends Error {
+    txHash: string;
+    reason: 'timeout' | 'failed';
+
+    constructor(message: string, txHash: string, reason: 'timeout' | 'failed') {
+        super(message);
+        this.name = 'TransactionPendingError';
+        this.txHash = txHash;
+        this.reason = reason;
+    }
+}
 
 /* ---------- canonical hashing ---------- */
 
@@ -31,17 +54,20 @@ export interface AttestOptions {
     reportRef: string;
     /** Optional previous version hash for on-chain revision chain — null for first version. */
     prevHashHex?: string | null;
+    /** Called after simulation succeeds and right before the wallet prompt opens. */
+    onBeforeSign?: () => void;
 }
 
-/** Prepare the `attest` transaction and obtain a Freighter signature.
+/** Prepare the `attest` transaction and obtain a wallet signature.
  *  Stops before submission — the signed XDR is returned for the caller to
  *  submit in a later step. Reuses the single StellarWalletsKit wallet
- *  session; Freighter itself presents the signing prompt. */
+ *  session; the selected wallet presents the signing prompt. */
 export async function prepareSignedAttestation({
     address,
     reportHashHex,
     reportRef,
     prevHashHex,
+    onBeforeSign,
 }: AttestOptions): Promise<string> {
     requireStellarEnabled();
     const { Address, Contract, TransactionBuilder, nativeToScVal, xdr } =
@@ -114,11 +140,10 @@ export async function prepareSignedAttestation({
     try {
         tx = await server.prepareTransaction(tx);
     } catch (err) {
-        // Preserve duplicate detection: the contract panics with
-        // "attestation already exists for this report hash" — surface that
-        // as a friendly already-verified message instead of a generic
-        // simulation error. The SDK may nest the panic in different shapes,
-        // so flatten the error.
+        // The contract panics carry stable messages ("attestation already
+        // exists...", "prev_hash references unknown attestation",
+        // "prev_hash must reference same report_id"). The SDK nests them in
+        // different shapes, so flatten before matching.
         const raw = err instanceof Error ? err.message : String(err);
         let flattened = '';
         try {
@@ -132,11 +157,39 @@ export async function prepareSignedAttestation({
                 `This report has already been verified on Stellar ${config.label}. Each report version can only be attested once — edit the report to create a new version to verify.`,
             );
         }
+        if (
+            haystack.includes('prev_hash references unknown') ||
+            (haystack.includes('prev_hash') && haystack.includes('unknown'))
+        ) {
+            throw new Error(
+                'The previous version has not been attested yet — attest the previous version first, then retry this revision.',
+            );
+        }
+        if (
+            haystack.includes('prev_hash must reference same report') ||
+            (haystack.includes('same report') && haystack.includes('prev'))
+        ) {
+            throw new Error(
+                'The previous hash belongs to a different report — revisions must link within the same report.',
+            );
+        }
+        if (
+            haystack.includes('insufficient') ||
+            haystack.includes('underfunded') ||
+            haystack.includes('balance')
+        ) {
+            throw new Error(
+                config.isMainnet
+                    ? 'Insufficient XLM for the network fee and storage reserve. Top up your Mainnet wallet with real XLM and try again.'
+                    : 'Insufficient Testnet XLM for the network fee. Fund your wallet via the friendbot faucet and try again — Testnet XLM is free.',
+            );
+        }
         throw new Error(
             `The attestation transaction could not be simulated on Stellar ${config.label}. The contract may be unavailable, or the network is unreachable — try again shortly.`,
         );
     }
 
+    onBeforeSign?.();
     try {
         return await signTransaction(tx.toXdr(), address);
     } catch (err) {
@@ -149,10 +202,13 @@ export async function prepareSignedAttestation({
  *  `prepareSignedAttestation` must run first (Freighter only signs once).
  *  `onPhase` lets the caller
  *  surface the submitting → confirming UI transition during polling.
+ *  `onTxHash` fires as soon as the network accepts the transaction, before
+ *  confirmation polling begins, so the caller can persist it for recovery.
  *  Returns the transaction hash. */
 export async function submitSignedAttestation(
     signedXdr: string,
     onPhase?: (phase: 'submitting' | 'confirming') => void,
+    onTxHash?: (txHash: string) => void,
 ): Promise<string> {
     requireStellarEnabled();
     const { TransactionBuilder } = await import('@stellar/stellar-sdk');
@@ -173,6 +229,7 @@ export async function submitSignedAttestation(
         throw new Error('The network rejected the transaction before it entered a ledger.');
     }
 
+    onTxHash?.(sent.hash);
     onPhase?.('confirming');
     await waitForConfirmation(server, sent.hash);
     return sent.hash;
@@ -197,24 +254,35 @@ async function waitForConfirmation(
         if (!res) continue;
         if (res.status === 'SUCCESS') return;
         if (res.status === 'FAILED') {
-            throw new Error('The attestation transaction failed on-chain.');
+            throw new TransactionPendingError(
+                'The attestation transaction was included in a ledger but failed on-chain.',
+                txHash,
+                'failed',
+            );
         }
     }
-    throw new Error(
-        `Timed out waiting for ${getActiveConfig().label} confirmation — the network may be slow or unavailable. The transaction might still confirm; check the explorer shortly.`,
+    throw new TransactionPendingError(
+        `Timed out waiting for Stellar ${getActiveConfig().label} confirmation — the network may be slow or unavailable. The transaction was already submitted and might still confirm; check the explorer before retrying.`,
+        txHash,
+        'timeout',
     );
 }
 
-/** Read an attestation back from the chain by report hash (free simulated read). */
+/** Read an attestation back from the chain by report hash (free simulated read).
+ *  Defaults to the active network; pass `network` to read a specific chain. */
 export async function fetchChainAttestation(
     reportHashHex: string,
     readerAddress?: string,
+    network?: StellarNetwork,
+    contractIdOverride?: string,
 ): Promise<ChainAttestation | null> {
-    requireStellarEnabled();
+    const targetNetwork = network ?? getActiveNetwork();
+    requireStellarEnabled(targetNetwork);
     const { Account, Contract, TransactionBuilder, scValToNative, xdr } =
         await import('@stellar/stellar-sdk');
-    const config = getActiveConfig();
+    const config = getNetworkConfig(targetNetwork);
     const server = await getServer(config.network);
+    const targetContractId = contractIdOverride?.trim() || config.contractId;
 
     // Simulated reads don't submit, but the builder needs a plausible
     // account. Contract ids are NOT valid Account ids — use a fixed
@@ -227,7 +295,7 @@ export async function fetchChainAttestation(
         source = new Account(READ_ONLY_SOURCE_ID, '0');
     }
 
-    const contract = new Contract(config.contractId);
+    const contract = new Contract(targetContractId);
     const tx = new TransactionBuilder(source, {
         fee: '100',
         networkPassphrase: config.networkPassphrase,

@@ -1,8 +1,9 @@
 /* ==========================
-   STELLAR WALLET (Freighter via StellarWalletsKit)
+   STELLAR WALLET (via StellarWalletsKit)
    Connect / disconnect / address / network awareness / transaction signing.
-   This is NOT a second auth system — the app's session still comes from the
-   FastAPI cookie; the wallet only signs Stellar transactions.
+   Supports Freighter, Albedo, xBull, Rabet, LOBSTR, and Hana through one kit
+   session. This is NOT a second auth system — the app's session still comes
+   from the FastAPI cookie; the wallet only signs Stellar transactions.
 ========================== */
 
 import {
@@ -194,14 +195,14 @@ export function normalizeWalletError(err: unknown): Error {
     // Week 3: explicit timeout + insufficient-balance mapping (plan: timeout + confirmation states)
     if (msg.includes('timed out') || msg.includes('timeout') || msg.includes('deadline')) {
         return new Error(
-            `Timed out waiting for ${config.label} confirmation \u2014 the network may be slow. The transaction might still confirm; check the explorer before retrying.`,
+            `Timed out waiting for Stellar ${config.label} confirmation \u2014 the network may be slow. The transaction might still confirm; check the explorer before retrying.`,
         );
     }
     if (
         msg.includes('insufficient') ||
         msg.includes('underfunded') ||
-        msg.includes('balance') ||
-        msg.includes('fee') && msg.includes('high')
+        (msg.includes('balance') && !msg.includes('balance check passed')) ||
+        (msg.includes('fee') && msg.includes('high'))
     ) {
         return new Error(
             config.isMainnet
@@ -221,7 +222,6 @@ export function normalizeWalletError(err: unknown): Error {
     if (
         msg.includes('not installed') ||
         msg.includes('no wallet') ||
-        msg.includes('freighter') ||
         msg.includes('extension') ||
         msg.includes('unavailable') ||
         msg.includes('not available') ||
@@ -231,11 +231,11 @@ export function normalizeWalletError(err: unknown): Error {
         msg.includes('no address')
     ) {
         return new Error(
-            'The Freighter browser extension is not installed, locked, or unavailable in this browser.',
+            'Your Stellar wallet is not installed, locked, or unavailable in this browser.',
         );
     }
-    if (msg.includes('passphrase') || msg.includes('wrong network') || msg.includes('network')) {
-        return new Error(`Wallet network mismatch — switch Freighter to ${config.label}.`);
+    if (msg.includes('passphrase') || msg.includes('wrong network') || msg.includes('network mismatch')) {
+        return new Error(`Wallet network mismatch \u2014 switch your wallet to Stellar ${config.label}.`);
     }
     return new Error(raw);
 }
