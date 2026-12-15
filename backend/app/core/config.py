@@ -202,9 +202,22 @@ class Settings(BaseSettings):
     # receive email.
     demo_bypass_emails: str = ""
 
+    # Developer accounts allowed to see EVERY user's wallet and transaction
+    # records. Comma-separated emails (case-insensitive). Regular users --
+    # including LGU Administrators -- only ever see their own wallets.
+    developer_emails: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def developer_email_set(self) -> set[str]:
+        return {
+            email.strip().lower()
+            for email in self.developer_emails.split(",")
+            if email.strip()
+        }
 
     @property
     def sqlalchemy_url(self) -> str:

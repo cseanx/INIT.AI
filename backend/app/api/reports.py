@@ -8,7 +8,12 @@ from sqlalchemy.orm import Session, joinedload
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
-from app.models import Barangay, Report, ReportAttestation, User
+from app.models import Barangay, ProjectTransaction, Report, ReportAttestation, User
+from app.schemas.wallet import (
+    AttestationAttemptCreate,
+    AttestationAttemptFail,
+    AttestationAttemptOut,
+)
 from app.schemas.report import (
     ReportAttestationCreate,
     ReportAttestationMessage,
@@ -26,6 +31,7 @@ from app.services.stellar_verify import (
     TransactionVerificationError,
     verify_attest_transaction,
 )
+from app.services.wallet_link import link_wallet_to_user
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -63,6 +69,147 @@ def _selected_network(network: str | None) -> str:
             detail="network must be 'testnet' or 'mainnet'.",
         )
     return selected
+
+
+def _previous_hash(
+    db: Session, report: Report, current_hash: str, network: str
+) -> str | None:
+    """Latest confirmed proof hash that differs from the current content.
+
+    Used as `prev_hash` for the next revision (xdr-prepare and attempt rows).
+    """
+    rows = list(
+        db.scalars(
+            select(ReportAttestation)
+            .where(
+                ReportAttestation.report_id == report.id,
+                ReportAttestation.status == "confirmed",
+                ReportAttestation.network == network,
+            )
+            .order_by(ReportAttestation.created_at.desc())
+        )
+    )
+    for row in rows:
+        if row.stellar_hash != current_hash:
+            return row.stellar_hash
+    return None
+
+
+def _record_project_transaction(
+    db: Session,
+    *,
+    user: User,
+    report: Report,
+    tx_hash: str,
+    report_hash: str,
+    prev_hash: str | None,
+    wallet: str,
+    network: str,
+    contract_id: str,
+    attempt_id: int | None,
+    ledger: int | None,
+    horizon_meta: dict,
+) -> None:
+    """Tie a verified attestation to the project transaction ledger.
+
+    Links the wallet to the signer on first confirmed attestation and moves
+    the matching pending attempt (when present) to `confirmed`.
+    """
+    now = datetime.now(timezone.utc)
+    link_wallet_to_user(
+        db,
+        user_id=user.id,
+        public_key=wallet,
+        network=network,
+        verified_via="attestation",
+    )
+
+    tx_row = db.scalar(
+        select(ProjectTransaction).where(
+            ProjectTransaction.network == network,
+            ProjectTransaction.tx_hash == tx_hash,
+        )
+    )
+    attempt_row = None
+    if attempt_id is not None:
+        attempt_row = db.scalar(
+            select(ProjectTransaction).where(
+                ProjectTransaction.id == attempt_id,
+                ProjectTransaction.report_id == report.id,
+                ProjectTransaction.user_id == user.id,
+                ProjectTransaction.kind == "report_attestation",
+            )
+        )
+
+    if tx_row is not None:
+        # Already indexed (e.g. chain sync ran first). Fold any separate
+        # attempt row into this confirmed transaction row.
+        if attempt_row is not None and attempt_row.id != tx_row.id and attempt_row.tx_hash is None:
+            db.delete(attempt_row)
+        row = tx_row
+        row.status = "confirmed"
+        row.error_code = None
+        row.error_message = None
+        row.report_id = report.id
+        row.report_hash = report_hash
+        row.prev_hash = prev_hash
+        row.contract_id = contract_id
+        row.wallet = wallet
+        row.user_id = row.user_id or user.id
+        row.confirmed_at = row.confirmed_at or now
+        if ledger is not None:
+            row.ledger = ledger
+        row.meta = {**(row.meta or {}), "verified_via": horizon_meta.get("verified_via")}
+        db.flush()
+        return
+
+    row = attempt_row
+    if row is None:
+        row = db.scalar(
+            select(ProjectTransaction)
+            .where(
+                ProjectTransaction.network == network,
+                ProjectTransaction.wallet == wallet,
+                ProjectTransaction.report_id == report.id,
+                ProjectTransaction.report_hash == report_hash,
+                ProjectTransaction.tx_hash.is_(None),
+                ProjectTransaction.status == "pending",
+                ProjectTransaction.user_id == user.id,
+            )
+            .order_by(ProjectTransaction.created_at.desc())
+        )
+    if row is None:
+        row = ProjectTransaction(
+            user_id=user.id,
+            wallet=wallet,
+            network=network,
+            kind="report_attestation",
+            report_id=report.id,
+            report_hash=report_hash,
+            prev_hash=prev_hash,
+            contract_id=contract_id,
+            status="pending",
+            source="app",
+            meta={"source": "web"},
+        )
+        db.add(row)
+
+    row.tx_hash = tx_hash
+    row.status = "confirmed"
+    row.error_code = None
+    row.error_message = None
+    row.report_id = report.id
+    row.report_hash = report_hash
+    row.prev_hash = prev_hash
+    row.contract_id = contract_id
+    row.wallet = wallet
+    row.user_id = user.id
+    if ledger is not None:
+        row.ledger = ledger
+    row.confirmed_at = now
+    row.submitted_at = row.submitted_at or now
+    row.meta = {**(row.meta or {}), "verified_via": horizon_meta.get("verified_via")}
+    db.flush()
 
 
 _REPORT_METRIC_FIELDS = (
@@ -260,23 +407,7 @@ def get_xdr_prepare(
     report = _get_report(db, report_id)
     current_hash = attestation_hash(report)
     canonical = canonical_json(report)
-
-    rows = list(
-        db.scalars(
-            select(ReportAttestation)
-            .where(
-                ReportAttestation.report_id == report.id,
-                ReportAttestation.status == "confirmed",
-                ReportAttestation.network == selected,
-            )
-            .order_by(ReportAttestation.created_at.desc())
-        )
-    )
-    prev_hash: str | None = None
-    for row in rows:
-        if row.stellar_hash != current_hash:
-            prev_hash = row.stellar_hash
-            break
+    prev_hash = _previous_hash(db, report, current_hash, selected)
 
     return XdrPrepareResponse(
         report_id=str(report.id),
@@ -296,6 +427,119 @@ def get_xdr_prepare(
         rpc_url=network_cfg.rpc_url,
         canonical_payload=canonical,
     )
+
+
+@router.post(
+    "/{report_id}/attestation-attempts",
+    response_model=AttestationAttemptOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_attestation_attempt(
+    report_id: int,
+    body: AttestationAttemptCreate,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProjectTransaction:
+    """Record the intent to attest (status=pending) BEFORE the wallet signs.
+
+    The server derives the hash, prev_hash and contract id itself — the client
+    only says which wallet + network it is about to use. Declined or failed
+    signing flows are closed via PATCH .../attestation-attempts/{id}.
+    """
+    report = _get_report(db, report_id)
+    _require_report_manager(report, user)
+    try:
+        network_cfg = settings.stellar_config(body.network)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if not network_cfg.enabled:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Stellar {network_cfg.label} is not enabled on this deployment.",
+        )
+    current_hash = attestation_hash(report)
+    prev_hash = _previous_hash(db, report, current_hash, network_cfg.network)
+    existing = db.scalar(
+        select(ProjectTransaction)
+        .where(
+            ProjectTransaction.user_id == user.id,
+            ProjectTransaction.report_id == report.id,
+            ProjectTransaction.wallet == body.wallet,
+            ProjectTransaction.network == network_cfg.network,
+            ProjectTransaction.report_hash == current_hash,
+            ProjectTransaction.tx_hash.is_(None),
+            ProjectTransaction.status == "pending",
+            ProjectTransaction.kind == "report_attestation",
+        )
+        .order_by(ProjectTransaction.created_at.desc())
+    )
+    if existing is not None:
+        existing.prev_hash = prev_hash
+        existing.contract_id = network_cfg.contract_id
+        existing.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(existing)
+        return existing
+    row = ProjectTransaction(
+        user_id=user.id,
+        wallet=body.wallet,
+        network=network_cfg.network,
+        kind="report_attestation",
+        report_id=report.id,
+        report_hash=current_hash,
+        prev_hash=prev_hash,
+        contract_id=network_cfg.contract_id,
+        status="pending",
+        source="app",
+        meta={"source": "web"},
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+@router.patch(
+    "/{report_id}/attestation-attempts/{attempt_id}",
+    response_model=AttestationAttemptOut,
+)
+def fail_attestation_attempt(
+    report_id: int,
+    attempt_id: int,
+    body: AttestationAttemptFail,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> ProjectTransaction:
+    """Close a pending attempt as failed (declined, rejected, timed out).
+
+    A confirmed transaction is never downgraded; calling this after the proof
+    was verified simply returns the confirmed record.
+    """
+    report = _get_report(db, report_id)
+    row = db.scalar(
+        select(ProjectTransaction).where(
+            ProjectTransaction.id == attempt_id,
+            ProjectTransaction.report_id == report.id,
+            ProjectTransaction.kind == "report_attestation",
+        )
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="Attestation attempt not found.")
+    if row.user_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only update your own attestation attempts.",
+        )
+    if row.status == "confirmed" or row.status == "failed":
+        return row
+    row.status = "failed"
+    row.error_code = (body.error_code or "failed")[:60]
+    row.error_message = body.error_message[:500] if body.error_message else None
+    db.commit()
+    db.refresh(row)
+    return row
 
 
 @router.post(
@@ -422,6 +666,20 @@ def record_attestation(
         existing.status = "confirmed"
         existing.meta = verification_meta
         existing.last_verified_at = datetime.now(timezone.utc)
+        _record_project_transaction(
+            db,
+            user=user,
+            report=report,
+            tx_hash=body.tx_hash,
+            report_hash=body.report_hash,
+            prev_hash=body.prev_hash,
+            wallet=body.wallet,
+            network=network_cfg.network,
+            contract_id=network_cfg.contract_id,
+            attempt_id=body.attempt_id,
+            ledger=horizon_meta.get("ledger"),
+            horizon_meta=horizon_meta,
+        )
         db.commit()
         db.refresh(existing)
         return existing
@@ -438,6 +696,20 @@ def record_attestation(
         meta=verification_meta,
     )
     db.add(record)
+    _record_project_transaction(
+        db,
+        user=user,
+        report=report,
+        tx_hash=body.tx_hash,
+        report_hash=body.report_hash,
+        prev_hash=body.prev_hash,
+        wallet=body.wallet,
+        network=network_cfg.network,
+        contract_id=network_cfg.contract_id,
+        attempt_id=body.attempt_id,
+        ledger=horizon_meta.get("ledger"),
+        horizon_meta=horizon_meta,
+    )
     db.commit()
     db.refresh(record)
     return record

@@ -2,7 +2,7 @@ from datetime import datetime
 
 import re
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -107,6 +107,9 @@ class ReportAttestationCreate(BaseModel):
     network: str = "testnet"
     wallet: str
     meta: dict | None = None
+    # Optional id returned by POST /attestation-attempts so the confirmed
+    # transaction is tied to the attempt row created before signing.
+    attempt_id: int | None = Field(default=None, ge=1)
 
     @field_validator("report_hash")
     @classmethod
