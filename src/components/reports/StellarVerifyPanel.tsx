@@ -8,6 +8,8 @@ import {
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import {
     crossCheckProof,
+    diffCanonicalPayloads,
+    snapshotFromRecord,
     summarizeProof,
     type ProofIntegrityReport,
 } from '../../services/stellar/proof';
@@ -235,6 +237,17 @@ export default function StellarVerifyPanel({
     const confirmed = summary.confirmed;
     const currentProof = summary.currentProof;
     const integrity = crossCheckProof(currentProof, verification.record);
+    const latestSnapshotJson = summary.latestProof
+        ? snapshotFromRecord(summary.latestProof)
+        : null;
+    const currentCanonicalJson = prep?.canonicalPayload ?? null;
+    const fieldDiff = useMemo(
+        () =>
+            summary.editedSinceProof
+                ? diffCanonicalPayloads(latestSnapshotJson, currentCanonicalJson)
+                : null,
+        [summary.editedSinceProof, latestSnapshotJson, currentCanonicalJson],
+    );
     const justVerified =
         att.phase === 'verified' &&
         att.result &&
@@ -509,6 +522,63 @@ export default function StellarVerifyPanel({
                                 . Attesting now records version {confirmed.length + 1}, linked to the
                                 previous digest.
                             </p>
+                            {fieldDiff?.available ? (
+                                fieldDiff.changes.length > 0 ? (
+                                    <div className="mt-3 pl-[19px]">
+                                        <p className="text-[11px] font-semibold uppercase tracking-[.06em] text-[#ffd89b]">
+                                            {fieldDiff.changes.length} field
+                                            {fieldDiff.changes.length === 1 ? '' : 's'} changed since this
+                                            proof
+                                        </p>
+                                        <ul className="mt-2 flex flex-col gap-1.5">
+                                            {fieldDiff.changes.map((change) => (
+                                                <li
+                                                    key={change.field}
+                                                    className="rounded-[10px] border border-[#ffb03a]/15 bg-black/15 p-[8px_10px]"
+                                                >
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-[12px] font-semibold text-[#ffd89b]">
+                                                            {change.label}
+                                                        </span>
+                                                        <span className="font-mono text-[10.5px] text-[#c7a66f]">
+                                                            {change.field}
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                                        <div className="min-w-0">
+                                                            <span className="block text-[10px] font-medium uppercase tracking-[.05em] text-[#b99a6a]">
+                                                                Attested
+                                                            </span>
+                                                            <p className="mt-[2px] max-h-[76px] overflow-auto whitespace-pre-wrap break-words rounded-[8px] border border-white/6 bg-black/20 p-[6px_8px] font-mono text-[11px] leading-relaxed text-[#e8d9bf]">
+                                                                {change.beforeText}
+                                                            </p>
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <span className="block text-[10px] font-medium uppercase tracking-[.05em] text-[#ffd89b]">
+                                                                Now
+                                                            </span>
+                                                            <p className="mt-[2px] max-h-[76px] overflow-auto whitespace-pre-wrap break-words rounded-[8px] border border-[#ffb03a]/20 bg-black/25 p-[6px_8px] font-mono text-[11px] leading-relaxed text-white">
+                                                                {change.afterText}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ) : (
+                                    <p className="mt-[5px] pl-[19px] text-[11.5px] text-[#e5c48f]">
+                                        The digest changed, but no individual report field differs
+                                        under the canonical rules.
+                                    </p>
+                                )
+                            ) : fieldDiff ? (
+                                <p className="mt-[5px] pl-[19px] text-[11.5px] text-[#e5c48f]">
+                                    {loading
+                                        ? 'Comparing report fields…'
+                                        : 'Field-level changes are unavailable for this earlier proof because no content snapshot was stored with it.'}
+                                </p>
+                            ) : null}
                         </div>
                     ) : null}
                     <VerificationStatusLine verification={verification} />
