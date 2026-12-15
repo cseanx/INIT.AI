@@ -301,6 +301,15 @@ export default function StellarVerifyPanel({
                             </span>
                         ) : null}
                     </div>
+                    <a
+                        href={`/verify?hash=${hash}&network=${network}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent hover:text-white hover:underline"
+                    >
+                        Open public verifier
+                        <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                    </a>
                 </div>
 
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">

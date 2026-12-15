@@ -1,0 +1,700 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import Particles from '../components/common/Particles';
+import CopyButton from '../components/common/CopyButton';
+import { ApiError, api } from '../services/api';
+import {
+    STELLAR_ENABLED,
+    explorerAccountUrl,
+    explorerContractUrl,
+    explorerTxUrl,
+    type StellarNetwork,
+} from '../services/stellar/client';
+import { fetchChainAttestation } from '../services/stellar/attestation';
+import { crossCheckProof } from '../services/stellar/proof';
+import { useStellarNetwork } from '../services/stellar/NetworkContext';
+import type {
+    AttestationLookup,
+    ChainAttestation,
+    ReportAttestationRecord,
+} from '../types/stellar';
+
+const HASH_RE = /^[a-f0-9]{64}$/;
+const INPUT_CLASSES =
+    'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[14px] font-mono text-[13px] text-white outline-none transition duration-300 placeholder:font-sans placeholder:text-[#777] focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
+const PRIMARY_BTN_CLASSES =
+    'flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent px-5 text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50';
+const LABEL_CLASSES =
+    'block text-[11.5px] font-medium uppercase tracking-[.06em] text-[#999]';
+const MONO_VALUE_CLASSES =
+    'mt-1 block break-all font-mono text-[12.5px] leading-relaxed text-white';
+
+type Status = 'idle' | 'loading' | 'found' | 'not-found' | 'error';
+
+interface LookupResultState {
+    lookup: AttestationLookup | null;
+    lookupNotFound: boolean;
+    lookupError: string | null;
+    chain: ChainAttestation | null;
+    chainError: string | null;
+}
+
+function normalizeHash(raw: string): string {
+    return raw.trim().replace(/^0x/i, '').toLowerCase();
+}
+
+function formatWhen(value: string | number | null | undefined): string {
+    if (value === null || value === undefined) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+    });
+}
+
+function ProofRow({
+    label,
+    value,
+    copyLabel,
+    href,
+    children,
+}: {
+    label: string;
+    value?: string | null;
+    copyLabel?: string;
+    href?: string;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="min-w-0">
+            <span className={LABEL_CLASSES}>{label}</span>
+            <div className="mt-1 flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                    {children ?? <span className={MONO_VALUE_CLASSES}>{value ?? '—'}</span>}
+                    {href && value ? (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:text-white hover:underline"
+                        >
+                            Open in Stellar Expert
+                            <i
+                                className="fa-solid fa-arrow-up-right-from-square text-[11px]"
+                                aria-hidden="true"
+                            ></i>
+                        </a>
+                    ) : null}
+                </div>
+                {value && copyLabel ? (
+                    <CopyButton value={value} label={copyLabel} className="mt-0.5" />
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
+function TrustBoundary() {
+    return (
+        <div className="mt-5 rounded-[14px] border border-white/8 bg-white/[.03] p-[12px_14px] text-[12px] leading-relaxed text-[#aaa]">
+            <p className="flex items-start gap-[8px]">
+                <i className="fa-solid fa-shield-halved mt-[2px] text-accent" aria-hidden="true"></i>
+                <span>
+                    <strong className="font-semibold text-[#ddd]">
+                        What this proof does and does not show.
+                    </strong>{' '}
+                    It shows that a wallet submitted this SHA-256 digest to the INIT.AI Soroban
+                    contract at the recorded ledger time. It does not certify the scientific
+                    accuracy of the heat data, the identity or LGU authorization of the signer, or
+                    government endorsement. Report content, place names, and coordinates remain
+                    off-chain with INIT.AI.
+                </span>
+            </p>
+        </div>
+    );
+}
+
+/**
+ * Public proof verification page (/verify?hash=...&network=...).
+ * Works without an account: combines INIT.AI's public mirror lookup with an
+ * independent Soroban contract readback of verify(hash).
+ */
+export default function PublicVerify() {
+    const [params, setParams] = useSearchParams();
+    const { network, config, available, setNetwork } = useStellarNetwork();
+
+    const rawHash = params.get('hash') ?? params.get('digest') ?? '';
+    const submittedHash = normalizeHash(rawHash);
+    const queryNetworkRaw = (params.get('network') ?? '').toLowerCase();
+    const requestedNetwork: StellarNetwork | null =
+        queryNetworkRaw === 'testnet' || queryNetworkRaw === 'mainnet'
+            ? (queryNetworkRaw as StellarNetwork)
+            : null;
+
+    const [input, setInput] = useState(rawHash);
+    const [inputError, setInputError] = useState<string | null>(null);
+    const [status, setStatus] = useState<Status>('idle');
+    const [result, setResult] = useState<LookupResultState | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [reload, setReload] = useState(0);
+    const [copiedLink, setCopiedLink] = useState(false);
+
+    useEffect(() => {
+        setInput(rawHash);
+    }, [rawHash]);
+
+    // Honour ?network= on first load (when that network is enabled in this build).
+    useEffect(() => {
+        if (!requestedNetwork || requestedNetwork === network) return;
+        if (available[requestedNetwork]) {
+            setNetwork(requestedNetwork);
+        }
+        // Only on initial mount / URL network change.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [requestedNetwork]);
+
+    const networkReady =
+        !requestedNetwork || network === requestedNetwork || !available[requestedNetwork];
+    const hashInvalidInUrl = rawHash.trim().length > 0 && !HASH_RE.test(submittedHash);
+
+    useEffect(() => {
+        if (status === 'found' || status === 'not-found') setCopiedLink(false);
+    }, [status, submittedHash, network]);
+
+    useEffect(() => {
+        if (!submittedHash || !HASH_RE.test(submittedHash)) {
+            setStatus('idle');
+            setResult(null);
+            setLoadError(null);
+            return;
+        }
+        if (!STELLAR_ENABLED) {
+            setStatus('error');
+            setLoadError('Stellar verification is not enabled in this deployment.');
+            return;
+        }
+        if (!networkReady) return;
+
+        let active = true;
+        setStatus('loading');
+        setResult(null);
+        setLoadError(null);
+
+        void (async () => {
+            // Resolve the public mirror first so the contract read targets the
+            // exact contract the proof was recorded on (older proofs may live on
+            // a superseded deployment). Without a mirror record, use this build's
+            // configured contract for the selected network.
+            let lookup: AttestationLookup | null = null;
+            let lookupError: string | null = null;
+            let lookupNotFound = false;
+            try {
+                lookup = await api.stellar.lookupAttestation(submittedHash, network);
+            } catch (err) {
+                lookupError = err instanceof Error ? err.message : 'The public lookup failed.';
+                lookupNotFound = err instanceof ApiError && err.status === 404;
+            }
+
+            let chain: ChainAttestation | null = null;
+            let chainError: string | null = null;
+            try {
+                chain = await fetchChainAttestation(
+                    submittedHash,
+                    undefined,
+                    network,
+                    lookup?.contractId ?? config.contractId,
+                );
+            } catch (err) {
+                chainError = err instanceof Error ? err.message : 'Could not read the contract.';
+            }
+            if (!active) return;
+
+            if (!lookup && !chain) {
+                if (lookupNotFound && !chainError) {
+                    setResult({
+                        lookup: null,
+                        lookupNotFound: true,
+                        lookupError: null,
+                        chain: null,
+                        chainError: null,
+                    });
+                    setStatus('not-found');
+                } else {
+                    setLoadError(lookupError ?? chainError ?? 'Could not verify this digest right now.');
+                    setStatus('error');
+                }
+                return;
+            }
+
+            setResult({ lookup, lookupNotFound, lookupError, chain, chainError });
+            setStatus('found');
+        })();
+
+        return () => {
+            active = false;
+        };
+    }, [submittedHash, network, networkReady, reload, config.contractId]);
+
+    const mirrorRecord = useMemo<ReportAttestationRecord | null>(() => {
+        const lookup = result?.lookup;
+        if (!lookup) return null;
+        return {
+            id: 0,
+            reportId: lookup.reportId,
+            stellarHash: lookup.stellarHash,
+            prevHash: lookup.prevHash,
+            txHash: lookup.txHash,
+            contractId: lookup.contractId,
+            network: lookup.network,
+            wallet: lookup.wallet,
+            status: lookup.status,
+            meta: null,
+            lastVerifiedAt: null,
+            createdAt: String(lookup.createdAt),
+        };
+    }, [result?.lookup]);
+
+    const integrity = useMemo(
+        () => crossCheckProof(mirrorRecord, result?.chain ?? null),
+        [mirrorRecord, result?.chain],
+    );
+
+    function handleSubmit(event: FormEvent) {
+        event.preventDefault();
+        const normalized = normalizeHash(input);
+        if (!HASH_RE.test(normalized)) {
+            setInputError('Enter a 64-character SHA-256 hex digest.');
+            return;
+        }
+        setInputError(null);
+        const next = new URLSearchParams(params);
+        next.set('hash', normalized);
+        next.set('network', network);
+        setParams(next);
+        setReload((value) => value + 1);
+    }
+
+    function chooseNetwork(next: StellarNetwork) {
+        if (next === network || !available[next]) return;
+        if (!setNetwork(next)) return;
+        const nextParams = new URLSearchParams(params);
+        nextParams.set('network', next);
+        setParams(nextParams, { replace: true });
+    }
+
+    const shareUrl =
+        typeof window !== 'undefined' && HASH_RE.test(submittedHash)
+            ? `${window.location.origin}/verify?hash=${submittedHash}&network=${network}`
+            : '';
+
+    async function copyShareLink() {
+        if (!shareUrl) return;
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            setCopiedLink(true);
+            window.setTimeout(() => setCopiedLink(false), 1800);
+        } catch {
+            /* clipboard unavailable */
+        }
+    }
+
+    const displayHashError =
+        inputError ??
+        (hashInvalidInUrl ? 'That digest is not a valid 64-character SHA-256 hex string.' : null);
+
+    const lookup = result?.lookup ?? null;
+    const chain = result?.chain ?? null;
+    const digest = chain?.hash ?? lookup?.stellarHash ?? submittedHash;
+    const wallet = chain?.submitter ?? lookup?.wallet ?? null;
+    const txHash = lookup?.txHash ?? null;
+    const contractId = lookup?.contractId ?? config.contractId;
+    const reportRef = chain?.reportId ?? (lookup ? String(lookup.reportId) : null);
+    const prevHash = chain ? chain.prevHash : lookup?.prevHash ?? null;
+    const chainFound = status === 'found' && !!chain;
+    const chainMissing = status === 'found' && !chain && !result?.chainError;
+    const chainUnavailable = status === 'found' && !chain && !!result?.chainError;
+    const mismatched = chainFound && integrity.checked && !integrity.ok;
+    const verifiedOnChain = chainFound && !mismatched;
+
+    return (
+        <div className="background fixed inset-0 overflow-y-auto">
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.03)_1px,transparent_1px)] bg-[size:50px_50px]"></div>
+            <div className="pointer-events-none absolute h-[700px] w-[700px] rounded-full bg-[rgba(var(--accent-glow),.22)] blur-[120px] animate-glow-one"></div>
+            <div className="pointer-events-none absolute -bottom-[150px] -right-[150px] h-[700px] w-[700px] rounded-full bg-[rgba(var(--accent-glow),.12)] blur-[120px] animate-glow-two"></div>
+            <Particles />
+
+            <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[920px] flex-col items-center justify-center p-4 sm:p-6">
+                <section className="w-full rounded-[24px] border border-white/8 bg-white/5 p-5 shadow-[0_0_60px_rgba(var(--accent-glow),.12),0_20px_80px_rgba(0,0,0,.45)] backdrop-blur-[25px] sm:rounded-[28px] sm:p-[34px]">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex items-center gap-[13px]">
+                            <div className="logo-circle flex h-[48px] w-[48px] shrink-0 items-center justify-center">
+                                <img
+                                    src="/assets/images/logo.svg"
+                                    alt="INIT.AI logo"
+                                    className="h-full w-full object-contain drop-shadow-[0_0_14px_rgba(var(--accent-glow),.35)]"
+                                />
+                            </div>
+                            <div>
+                                <h1 className="text-[21px] leading-none">Public Proof Verification</h1>
+                                <p className="mt-1.5 text-[12px] text-[#9f9f9f]">
+                                    Independently check an INIT.AI report attestation on Stellar
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-2">
+                            <div
+                                className="inline-flex rounded-[12px] border border-white/10 bg-white/[.03] p-[3px]"
+                                role="group"
+                                aria-label="Stellar network"
+                            >
+                                {(['testnet', 'mainnet'] as StellarNetwork[]).map((option) => (
+                                    <button
+                                        key={option}
+                                        type="button"
+                                        aria-pressed={network === option}
+                                        disabled={!available[option]}
+                                        onClick={() => chooseNetwork(option)}
+                                        className={`cursor-pointer rounded-[9px] border-none px-[11px] py-[6px] text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                                            network === option
+                                                ? 'bg-white/12 text-white'
+                                                : 'bg-transparent text-[#999] hover:text-white'
+                                        }`}
+                                    >
+                                        {option === 'mainnet' ? 'Mainnet' : 'Testnet'}
+                                    </button>
+                                ))}
+                            </div>
+                            <Link
+                                to="/login"
+                                className="text-[12px] font-medium text-accent hover:text-white hover:underline"
+                            >
+                                Back to INIT.AI
+                            </Link>
+                        </div>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="mt-6" noValidate>
+                        <label htmlFor="verify-hash" className={LABEL_CLASSES}>
+                            Report digest · SHA-256
+                        </label>
+                        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                            <input
+                                id="verify-hash"
+                                type="text"
+                                value={input}
+                                onChange={(event) => {
+                                    setInput(event.target.value);
+                                    if (inputError) setInputError(null);
+                                }}
+                                placeholder="Paste a 64-character SHA-256 hex digest"
+                                autoComplete="off"
+                                spellCheck={false}
+                                aria-invalid={displayHashError ? true : undefined}
+                                className={INPUT_CLASSES}
+                            />
+                            <button type="submit" className={PRIMARY_BTN_CLASSES}>
+                                <i className="fa-solid fa-magnifying-glass text-[12px]" aria-hidden="true"></i>
+                                Verify proof
+                            </button>
+                        </div>
+                        {displayHashError ? (
+                            <p className="mt-2 text-[12.5px] text-[#ff7a94]" role="alert">
+                                {displayHashError}
+                            </p>
+                        ) : (
+                            <p className="mt-2 text-[12px] leading-relaxed text-[#888]">
+                                No account or wallet needed. The check reads both INIT.AI&apos;s
+                                public proof index and the Soroban contract directly.
+                            </p>
+                        )}
+                    </form>
+
+                    <div className="mt-6" aria-live="polite">
+                        {status === 'idle' && !displayHashError ? (
+                            <div className="rounded-[14px] border border-white/8 bg-white/[.02] p-[14px_16px] text-[13px] leading-relaxed text-[#aaa]">
+                                Paste the digest shown on a verified INIT.AI report to check whether
+                                it is recorded on Stellar {config.label}. You can also open a shared
+                                proof link directly.
+                            </div>
+                        ) : null}
+
+                        {status === 'loading' ? (
+                            <div className="flex items-center gap-[10px] rounded-[14px] border border-white/8 bg-white/[.02] p-[16px] text-[13px] text-[#bbb]">
+                                <i className="fa-solid fa-spinner fa-spin text-accent" aria-hidden="true"></i>
+                                Reading the proof from INIT.AI and the Soroban contract…
+                            </div>
+                        ) : null}
+
+                        {status === 'error' ? (
+                            <div className="rounded-[14px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[14px_16px] text-[13px] leading-relaxed text-[#ff7a94]">
+                                <p className="font-semibold">The proof could not be checked right now.</p>
+                                <p className="mt-1 break-words">{loadError}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => setReload((value) => value + 1)}
+                                    className="mt-3 cursor-pointer rounded-[10px] border border-white/15 bg-white/[.05] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-white/10"
+                                >
+                                    Try again
+                                </button>
+                            </div>
+                        ) : null}
+
+                        {status === 'not-found' ? (
+                            <div className="rounded-[14px] border border-[#ffb03a]/30 bg-[#ffb03a]/10 p-[14px_16px] text-[13px] leading-relaxed text-[#ffb03a]">
+                                <p className="flex items-start gap-[8px] font-semibold">
+                                    <i className="fa-solid fa-circle-info mt-[2px]" aria-hidden="true"></i>
+                                    No attestation was found for this digest on Stellar {config.label}.
+                                </p>
+                                <p className="mt-1 break-all pl-[22px] font-mono text-[12px]">{submittedHash}</p>
+                                <p className="mt-1 pl-[22px]">
+                                    Confirm you pasted the complete SHA-256 digest and that you are
+                                    checking the same network the report was attested on.
+                                </p>
+                            </div>
+                        ) : null}
+
+                        {status === 'found' && result ? (
+                            <div>
+                                <div
+                                    className={`rounded-[16px] border p-[14px_16px] ${
+                                        verifiedOnChain
+                                            ? 'border-mint/30 bg-mint/[.08] text-mint'
+                                            : mismatched || chainMissing
+                                              ? 'border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] text-[#ff7a94]'
+                                              : 'border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a]'
+                                    }`}
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <p className="flex items-start gap-[8px] text-[13.5px] font-semibold">
+                                            <i
+                                                className={`fa-solid mt-[2px] ${
+                                                    verifiedOnChain
+                                                        ? 'fa-circle-check'
+                                                        : mismatched || chainMissing
+                                                          ? 'fa-triangle-exclamation'
+                                                          : 'fa-clock'
+                                                }`}
+                                                aria-hidden="true"
+                                            ></i>
+                                            {mismatched
+                                                ? 'Contract proof found, but the stored record differs'
+                                                : verifiedOnChain
+                                                  ? `Proof verified on Stellar ${config.label}`
+                                                  : chainMissing
+                                                    ? 'The contract has no matching proof'
+                                                    : chainUnavailable
+                                                      ? 'Stored record found — on-chain readback unavailable'
+                                                      : 'Proof status'}
+                                        </p>
+                                        {chain ? (
+                                            <span className="inline-flex items-center gap-1.5 rounded-full border border-current/25 bg-black/10 px-[10px] py-[3px] text-[11.5px] font-semibold">
+                                                Ledger {chain.ledgerSequence}
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <p className="mt-1.5 pl-[22px] text-[12px] leading-relaxed">
+                                        {verifiedOnChain && !mismatched
+                                            ? `The Soroban contract returned this attestation at ledger time ${formatWhen(
+                                                  chain!.recordedAt * 1000,
+                                              )}.`
+                                            : mismatched
+                                              ? 'The contract has this digest, but one or more fields differ from INIT.AI’s stored record. Treat the contract values below as authoritative.'
+                                              : chainMissing
+                                                ? `INIT.AI has a stored record, but verify(hash) on Stellar ${config.label} returned no attestation. Do not treat the stored record as confirmed.`
+                                                : `INIT.AI has a stored record, but the contract readback failed: ${
+                                                      result.chainError ?? 'unknown error'
+                                                  }`}
+                                    </p>
+                                </div>
+
+                                {integrity.checked && !integrity.ok ? (
+                                    <ul className="mt-3 list-disc space-y-1 rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_14px_10px_30px] text-[12px] leading-relaxed text-[#ff7a94]">
+                                        {integrity.issues.map((issue) => (
+                                            <li key={issue.field}>{issue.message}</li>
+                                        ))}
+                                    </ul>
+                                ) : null}
+
+                                {!lookup && chain ? (
+                                    <p className="mt-3 rounded-[12px] border border-white/8 bg-white/[.03] p-[10px_12px] text-[12px] leading-relaxed text-[#bbb]">
+                                        The contract has this digest, but INIT.AI&apos;s public
+                                        lookup returned no mirror record{result.lookupError ? ` (${result.lookupError})` : ''}.
+                                        Fields below come directly from the contract.
+                                    </p>
+                                ) : null}
+
+                                {lookup?.status && lookup.status !== 'confirmed' ? (
+                                    <p className="mt-3 rounded-[12px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[10px_12px] text-[12px] leading-relaxed text-[#ffb03a]">
+                                        INIT.AI&apos;s stored record is marked &ldquo;{lookup.status}&rdquo; rather than confirmed.
+                                    </p>
+                                ) : null}
+
+                                <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+                                    <div className="sm:col-span-2">
+                                        <ProofRow
+                                            label="Report digest · SHA-256"
+                                            value={digest}
+                                            copyLabel="Copy report digest"
+                                        />
+                                    </div>
+
+                                    {lookup ? (
+                                        <div className="sm:col-span-2">
+                                            <ProofRow label="Report">
+                                                <span className="mt-1 block text-[13px] text-white">
+                                                    {lookup.reportTitle || 'Untitled report'}
+                                                    <span className="text-[#888]"> · report #{lookup.reportId}</span>
+                                                </span>
+                                            </ProofRow>
+                                        </div>
+                                    ) : reportRef ? (
+                                        <ProofRow label="Report reference">
+                                            <span className="mt-1 block font-mono text-[13px] text-white">
+                                                {reportRef}
+                                            </span>
+                                        </ProofRow>
+                                    ) : null}
+
+                                    {wallet ? (
+                                        <ProofRow
+                                            label="Submitting wallet"
+                                            value={wallet}
+                                            copyLabel="Copy wallet address"
+                                            href={explorerAccountUrl(wallet, network)}
+                                        />
+                                    ) : null}
+
+                                    {txHash ? (
+                                        <ProofRow
+                                            label="Transaction"
+                                            value={txHash}
+                                            copyLabel="Copy transaction hash"
+                                            href={explorerTxUrl(txHash, network)}
+                                        />
+                                    ) : null}
+
+                                    <ProofRow
+                                        label="Contract"
+                                        value={contractId}
+                                        copyLabel="Copy contract ID"
+                                        href={explorerContractUrl(contractId, network)}
+                                    />
+
+                                    <ProofRow label="Network">
+                                        <span className="mt-1 block text-[13px] font-medium text-white">
+                                            Stellar {config.label}
+                                        </span>
+                                    </ProofRow>
+
+                                    <ProofRow label="On-chain ledger time">
+                                        <span className="mt-1 block text-[13px] text-white">
+                                            {chain
+                                                ? `${formatWhen(chain.recordedAt * 1000)} · ledger ${chain.ledgerSequence}`
+                                                : 'On-chain readback unavailable'}
+                                        </span>
+                                        {lookup?.createdAt ? (
+                                            <span className="mt-1 block text-[11.5px] text-[#888]">
+                                                Stored record date: {formatWhen(String(lookup.createdAt))}
+                                            </span>
+                                        ) : null}
+                                    </ProofRow>
+
+                                    <ProofRow
+                                        label={prevHash ? 'Previous digest · revision link' : 'Revision chain'}
+                                        value={prevHash ?? undefined}
+                                        copyLabel={prevHash ? 'Copy previous digest' : undefined}
+                                    >
+                                        {prevHash ? (
+                                            <a
+                                                href={`/verify?hash=${prevHash}&network=${network}`}
+                                                className="mt-1 block break-all font-mono text-[12.5px] leading-relaxed text-white underline decoration-white/25 underline-offset-2 hover:text-accent"
+                                                title="Open the previous version in this verifier"
+                                            >
+                                                {prevHash}
+                                            </a>
+                                        ) : (
+                                            <span className="mt-1 block text-[13px] text-[#bbb]">
+                                                First recorded version — no previous hash.
+                                            </span>
+                                        )}
+                                    </ProofRow>
+
+                                    <div className="sm:col-span-2">
+                                        <span className={LABEL_CLASSES}>Current report content</span>
+                                        <div className="mt-1.5">
+                                            {lookup ? (
+                                                lookup.matchesCurrentContent ? (
+                                                    <p className="flex items-start gap-[7px] text-[12.5px] leading-relaxed text-mint">
+                                                        <i className="fa-solid fa-circle-check mt-[2px]" aria-hidden="true"></i>
+                                                        The report&apos;s current content still matches this
+                                                        digest. Nothing has changed since attestation.
+                                                    </p>
+                                                ) : (
+                                                    <p className="flex items-start gap-[7px] text-[12.5px] leading-relaxed text-[#ffb03a]">
+                                                        <i className="fa-solid fa-pen-to-square mt-[2px]" aria-hidden="true"></i>
+                                                        The report was edited after this attestation. This proof
+                                                        remains valid for the earlier digest, but it no longer
+                                                        matches the report&apos;s current content.
+                                                    </p>
+                                                )
+                                            ) : (
+                                                <p className="text-[12.5px] leading-relaxed text-[#999]">
+                                                    Current-content comparison is unavailable because no
+                                                    stored mirror record was returned.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {mismatched && chain ? (
+                                    <div className="mt-4 rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]">
+                                        <p className="font-semibold">On-chain values returned by verify(hash)</p>
+                                        <p className="mt-1 break-all font-mono">
+                                            submitter {chain.submitter}
+                                        </p>
+                                        <p className="break-all font-mono">
+                                            report_id {chain.reportId} · prev_hash {chain.prevHash ?? 'none'}
+                                        </p>
+                                    </div>
+                                ) : null}
+
+                                {shareUrl ? (
+                                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/6 pt-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => void copyShareLink()}
+                                            className="flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
+                                        >
+                                            <i
+                                                className={`fa-solid ${
+                                                    copiedLink ? 'fa-check text-mint' : 'fa-link'
+                                                } text-[11.5px]`}
+                                                aria-hidden="true"
+                                            ></i>
+                                            {copiedLink ? 'Proof link copied' : 'Copy proof link'}
+                                        </button>
+                                        <span className="text-[11.5px] text-[#888]">
+                                            Share this page; anyone can re-run the same contract check.
+                                        </span>
+                                    </div>
+                                ) : null}
+                            </div>
+                        ) : null}
+                    </div>
+
+                    <TrustBoundary />
+                </section>
+                <footer className="mt-4 text-center text-[12px] text-[#999]">
+                    INIT.AI prototype · Wallet-submitted attestations are not LGU certification ·
+                    Stellar {config.label} only for this check
+                </footer>
+            </main>
+        </div>
+    );
+}

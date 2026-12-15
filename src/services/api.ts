@@ -8,6 +8,7 @@ import type {
     UserPreferences,
 } from '../types';
 import type {
+    AttestationLookup,
     AttestationMessage,
     GeoJsonHashResult,
     RecordAttestationBody,
@@ -500,5 +501,13 @@ export const api = {
                 method: 'POST',
                 body: JSON.stringify({ geojson }),
             }),
+
+        /** Week 3: public proof lookup by digest (no authentication required). */
+        lookupAttestation: (hash: string, network?: string): Promise<AttestationLookup> =>
+            authFetch<AttestationLookup>(
+                `/api/stellar/attestation/${encodeURIComponent(hash)}${
+                    network ? `?network=${encodeURIComponent(network)}` : ''
+                }`,
+            ),
     },
 };
