@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import CopyButton from '../common/CopyButton';
 import { api } from '../../services/api';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import { normalizeWalletError, signMessage } from '../../services/stellar/wallet';
-import type { LinkedWallet } from '../../types/wallets';
+import { describeChallengeExpiry } from '../../utils/walletLinkChallenge';
+import type { LinkedWallet, WalletLinkChallenge } from '../../types/wallets';
+
+const SECONDARY_BTN_CLASSES =
+    'min-h-[40px] cursor-pointer rounded-[12px] border border-white/12 bg-white/[.04] px-4 text-[12.5px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
+const PRIMARY_BTN_CLASSES =
+    'flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[10px_18px] text-[13px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0';
 
 function shortKey(key: string): string {
     return key.length > 14 ? `${key.slice(0, 6)}…${key.slice(-6)}` : key;
@@ -27,6 +34,11 @@ function formatDate(value: string | null): string {
  * Wallet ownership card: links the connected Stellar wallet to the signed-in
  * account by signing a one-time message, and lists / unlinks linked wallets.
  * Wallets are also linked automatically on the first confirmed attestation.
+ *
+ * Linking is two-step: request a message (with a visible expiry countdown),
+ * then sign it in the wallet. The countdown can expire locally or be rejected
+ * by the server; in both cases the message is marked expired and the user can
+ * request a fresh one.
  */
 export default function WalletLinkCard({
     onChanged,
@@ -39,9 +51,13 @@ export default function WalletLinkCard({
     const { network, config } = useStellarNetwork();
     const [wallets, setWallets] = useState<LinkedWallet[]>([]);
     const [loading, setLoading] = useState(true);
-    const [busy, setBusy] = useState<'link' | 'unlink' | null>(null);
+    const [busy, setBusy] = useState<'requesting' | 'signing' | 'unlink' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [challenge, setChallenge] = useState<WalletLinkChallenge | null>(null);
+    const [challengeExpired, setChallengeExpired] = useState(false);
+    const [nowMs, setNowMs] = useState(() => Date.now());
+    const [confirmUnlinkId, setConfirmUnlinkId] = useState<number | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -58,15 +74,40 @@ export default function WalletLinkCard({
         void load();
     }, [load]);
 
+    // A challenge is bound to one network; switching networks cancels it.
+    useEffect(() => {
+        setChallenge(null);
+        setChallengeExpired(false);
+        setConfirmUnlinkId(null);
+    }, [network]);
+
+    // Tick the countdown while a linking message is open.
+    useEffect(() => {
+        if (!challenge) return;
+        setNowMs(Date.now());
+        const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, [challenge]);
+
+    // Auto-cancel a pending inline unlink confirmation so it cannot linger.
+    useEffect(() => {
+        if (confirmUnlinkId === null) return;
+        const timer = window.setTimeout(() => setConfirmUnlinkId(null), 6000);
+        return () => window.clearTimeout(timer);
+    }, [confirmUnlinkId]);
+
     const connected = wallet.address;
     const alreadyLinked = connected
         ? wallets.find((w) => w.publicKey === connected && w.network === network) ?? null
         : null;
+    const expiry = challenge ? describeChallengeExpiry(challenge.expiresAt, nowMs) : null;
+    const challengeIsExpired =
+        !!challenge && (challengeExpired || (expiry ? expiry.expired : true));
 
-    async function handleLink() {
+    async function handleCreateChallenge() {
         setError(null);
         setNotice(null);
-        setBusy('link');
+        setBusy('requesting');
         try {
             let address = wallet.address;
             if (!address) {
@@ -80,10 +121,34 @@ export default function WalletLinkCard({
                 setError('Stellar wallet support is disabled in this deployment.');
                 return;
             }
-            const challenge = await api.wallets.createChallenge(address, network);
+            const created = await api.wallets.createChallenge(address, network);
+            setChallenge(created);
+            setChallengeExpired(false);
+            setNowMs(Date.now());
+            setConfirmUnlinkId(null);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : 'Could not prepare a wallet linking message.',
+            );
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    async function handleSignChallenge() {
+        if (!challenge) return;
+        if (challengeIsExpired) {
+            setChallengeExpired(true);
+            setError('This linking message has expired. Request a new message to continue.');
+            return;
+        }
+        setError(null);
+        setNotice(null);
+        setBusy('signing');
+        try {
             let signature: string;
             try {
-                signature = await signMessage(challenge.message, address);
+                signature = await signMessage(challenge.message, challenge.publicKey);
             } catch (err) {
                 throw normalizeWalletError(err);
             }
@@ -94,16 +159,28 @@ export default function WalletLinkCard({
             } catch {
                 /* history can be synced later from the Transactions page */
             }
+            setChallenge(null);
+            setChallengeExpired(false);
             setNotice(
                 `Wallet ${shortKey(linked.publicKey)} linked on ${config.label}. Its project transactions will now be tracked.`,
             );
             await load();
             onChanged?.();
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not link this wallet.');
+            const message = err instanceof Error ? err.message : 'Could not link this wallet.';
+            if (/expired|already used/i.test(message)) {
+                setChallengeExpired(true);
+            }
+            setError(message);
         } finally {
             setBusy(null);
         }
+    }
+
+    function cancelChallenge() {
+        setChallenge(null);
+        setChallengeExpired(false);
+        setError(null);
     }
 
     async function handleUnlink(id: number) {
@@ -112,12 +189,13 @@ export default function WalletLinkCard({
         setBusy('unlink');
         try {
             await api.wallets.unlink(id);
-            setNotice('Wallet unlinked. Its recorded transactions are kept.');
+            setNotice('Wallet unlinked. Its recorded transactions and on-chain proofs are kept.');
             await load();
             onChanged?.();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Could not unlink this wallet.');
         } finally {
+            setConfirmUnlinkId(null);
             setBusy(null);
         }
     }
@@ -130,33 +208,51 @@ export default function WalletLinkCard({
                         Connected wallet · {config.label}
                     </span>
                     {connected ? (
-                        <strong className="block break-all font-mono text-[13px] font-medium text-white">
-                            {connected}
-                        </strong>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <strong className="break-all font-mono text-[13px] font-medium text-white">
+                                {connected}
+                            </strong>
+                            <CopyButton
+                                value={connected}
+                                label="Copy connected wallet address"
+                            />
+                        </div>
                     ) : (
                         <span className="block text-[13px] text-[#aaa]">
                             No wallet connected yet. Connect and sign a one-time message to link it.
                         </span>
                     )}
+                    {!alreadyLinked && !challenge ? (
+                        <span className="mt-1.5 block text-[11.5px] leading-relaxed text-[#888]">
+                            Linking proves wallet ownership with a signed message — not a
+                            transaction, no network fee.
+                        </span>
+                    ) : null}
                 </div>
                 {connected && alreadyLinked ? (
                     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-mint/30 bg-mint/10 px-[11px] py-[5px] text-[12px] font-semibold text-mint">
                         <i className="fa-solid fa-circle-check" aria-hidden="true"></i>
                         Linked
                     </span>
-                ) : (
+                ) : challenge ? null : (
                     <button
                         type="button"
-                        onClick={handleLink}
+                        onClick={() => void handleCreateChallenge()}
                         disabled={busy !== null || wallet.connecting || !wallet.enabled}
-                        className="flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[10px_18px] text-[13px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={PRIMARY_BTN_CLASSES}
                     >
                         <i
-                            className={`fa-solid ${busy === 'link' ? 'fa-spinner fa-spin' : connected ? 'fa-link' : 'fa-wallet'}`}
+                            className={`fa-solid ${
+                                busy === 'requesting'
+                                    ? 'fa-spinner fa-spin'
+                                    : connected
+                                      ? 'fa-link'
+                                      : 'fa-wallet'
+                            }`}
                             aria-hidden="true"
                         ></i>
-                        {busy === 'link'
-                            ? 'Waiting for signature…'
+                        {busy === 'requesting'
+                            ? 'Preparing message…'
                             : connected
                               ? 'Link this wallet'
                               : 'Connect & link wallet'}
@@ -164,13 +260,139 @@ export default function WalletLinkCard({
                 )}
             </div>
 
+            {challenge && expiry ? (
+                <section
+                    aria-label="Wallet linking message to sign"
+                    className={`rounded-[16px] border p-4 ${
+                        challengeIsExpired
+                            ? 'border-[#ffb03a]/35 bg-[#ffb03a]/[.07]'
+                            : 'border-primary/30 bg-white/[.04]'
+                    }`}
+                >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-white">
+                                Confirm wallet ownership
+                            </p>
+                            <p className="mt-1 max-w-[640px] text-[12px] leading-relaxed text-[#aaa]">
+                                Sign this one-time message to prove you control{' '}
+                                <span className="font-mono text-[#ddd]">
+                                    {shortKey(challenge.publicKey)}
+                                </span>{' '}
+                                on Stellar {config.label}. This is{' '}
+                                <strong className="font-semibold text-white">not a transaction</strong> —
+                                no funds move and no network fee is charged.
+                            </p>
+                        </div>
+                        <span
+                            role="timer"
+                            title={`Expires ${formatDate(challenge.expiresAt)}`}
+                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-[10px] py-[4px] text-[12px] font-semibold ${
+                                challengeIsExpired || expiry.urgent
+                                    ? 'border-[#ffb03a]/35 bg-[#ffb03a]/10 text-[#ffb03a]'
+                                    : 'border-white/12 bg-white/[.04] text-[#ccc]'
+                            }`}
+                        >
+                            <i
+                                className={`fa-solid ${
+                                    challengeIsExpired ? 'fa-triangle-exclamation' : 'fa-clock'
+                                } text-[11px]`}
+                                aria-hidden="true"
+                            ></i>
+                            {challengeIsExpired ? 'Link message expired' : expiry.label}
+                        </span>
+                    </div>
+
+                    <div className="mt-3">
+                        <span className="block text-[11px] font-medium uppercase tracking-[.06em] text-[#999]">
+                            Message to sign
+                        </span>
+                        <pre className="mt-1 max-h-[170px] overflow-auto whitespace-pre-wrap break-words rounded-[12px] border border-white/8 bg-black/25 p-[10px_12px] font-mono text-[11.5px] leading-relaxed text-[#ccc]">
+                            {challenge.message}
+                        </pre>
+                    </div>
+
+                    {challengeIsExpired ? (
+                        <p className="mt-3 flex items-start gap-[7px] rounded-[10px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[9px_11px] text-[12px] leading-relaxed text-[#ffb03a]">
+                            <i
+                                className="fa-solid fa-circle-info mt-[2px] text-[11px]"
+                                aria-hidden="true"
+                            ></i>
+                            <span>
+                                This linking message has expired and can no longer be used. Request a
+                                new message to continue.
+                            </span>
+                        </p>
+                    ) : (
+                        <p className="mt-2 flex items-start gap-[7px] text-[11.5px] leading-relaxed text-[#888]">
+                            <i
+                                className="fa-solid fa-shield-halved mt-[2px] text-accent"
+                                aria-hidden="true"
+                            ></i>
+                            <span>
+                                Signing this message proves wallet ownership only. It does not submit
+                                a transaction, move funds, or authorize an attestation.
+                            </span>
+                        </p>
+                    )}
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        {challengeIsExpired ? (
+                            <button
+                                type="button"
+                                onClick={() => void handleCreateChallenge()}
+                                disabled={busy !== null}
+                                className={PRIMARY_BTN_CLASSES}
+                            >
+                                <i
+                                    className={`fa-solid ${
+                                        busy === 'requesting' ? 'fa-spinner fa-spin' : 'fa-rotate-right'
+                                    } text-[12px]`}
+                                    aria-hidden="true"
+                                ></i>
+                                {busy === 'requesting' ? 'Preparing message…' : 'Request new message'}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => void handleSignChallenge()}
+                                disabled={busy !== null}
+                                className={PRIMARY_BTN_CLASSES}
+                            >
+                                <i
+                                    className={`fa-solid ${
+                                        busy === 'signing' ? 'fa-spinner fa-spin' : 'fa-pen-nib'
+                                    } text-[12px]`}
+                                    aria-hidden="true"
+                                ></i>
+                                {busy === 'signing' ? 'Waiting for signature…' : 'Sign message in wallet'}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={cancelChallenge}
+                            disabled={busy !== null}
+                            className={SECONDARY_BTN_CLASSES}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </section>
+            ) : null}
+
             {error ? (
-                <p className="rounded-[12px] border border-accent/25 bg-accent/10 p-[10px_12px] text-[12.5px] leading-relaxed text-accent">
+                <p
+                    role="alert"
+                    className="rounded-[12px] border border-accent/25 bg-accent/10 p-[10px_12px] text-[12.5px] leading-relaxed text-accent"
+                >
                     {error}
                 </p>
             ) : null}
             {notice ? (
-                <p className="rounded-[12px] border border-mint/25 bg-mint/10 p-[10px_12px] text-[12.5px] leading-relaxed text-mint">
+                <p
+                    role="status"
+                    className="rounded-[12px] border border-mint/25 bg-mint/10 p-[10px_12px] text-[12.5px] leading-relaxed text-mint"
+                >
                     {notice}
                 </p>
             ) : null}
@@ -180,36 +402,102 @@ export default function WalletLinkCard({
             ) : wallets.length === 0 ? (
                 <p className="text-[12.5px] leading-relaxed text-[#888]">
                     No linked wallets yet. A wallet is linked automatically the first time you
-                    attest a report with it, or manually above by signing a message.
+                    attest a report with it, or manually above by signing a one-time message (no
+                    transaction, no fee).
                 </p>
             ) : (
                 <ul className="flex flex-col gap-2">
-                    {wallets.map((w) => (
-                        <li
-                            key={w.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-white/7 bg-white/[.02] p-[12px_14px]"
-                        >
-                            <div className="min-w-0">
-                                <span className="block font-mono text-[12.5px] text-white" title={w.publicKey}>
-                                    {shortKey(w.publicKey)}
-                                </span>
-                                <span className="mt-[3px] block text-[11.5px] text-[#999]">
-                                    {w.network === 'mainnet' ? 'Mainnet' : 'Testnet'} · linked via{' '}
-                                    {w.verifiedVia === 'signature' ? 'signed message' : 'report attestation'} ·{' '}
-                                    {formatDate(w.linkedAt)}
-                                    {w.lastSyncedAt ? ` · synced ${formatDate(w.lastSyncedAt)}` : ''}
-                                </span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => handleUnlink(w.id)}
-                                disabled={busy !== null}
-                                className="min-h-[34px] cursor-pointer rounded-[11px] border border-white/10 bg-white/[.03] px-3 text-[12px] font-medium text-[#ccc] transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+                    {wallets.map((w) => {
+                        const confirming = confirmUnlinkId === w.id;
+                        return (
+                            <li
+                                key={w.id}
+                                className={`flex flex-wrap items-start justify-between gap-3 rounded-[14px] border p-[12px_14px] ${
+                                    confirming
+                                        ? 'border-[rgba(255,45,85,.35)] bg-[rgba(255,45,85,.05)]'
+                                        : 'border-white/7 bg-white/[.02]'
+                                }`}
                             >
-                                Unlink
-                            </button>
-                        </li>
-                    ))}
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span
+                                            className="font-mono text-[12.5px] text-white"
+                                            title={w.publicKey}
+                                        >
+                                            {shortKey(w.publicKey)}
+                                        </span>
+                                        <CopyButton
+                                            value={w.publicKey}
+                                            label={`Copy wallet address ${shortKey(w.publicKey)}`}
+                                        />
+                                        {connected === w.publicKey && network === w.network ? (
+                                            <span className="rounded-full border border-mint/25 bg-mint/10 px-[8px] py-[2px] text-[11px] font-semibold text-mint">
+                                                Connected
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <span className="mt-[3px] block text-[11.5px] text-[#999]">
+                                        {w.network === 'mainnet' ? 'Mainnet' : 'Testnet'} · linked via{' '}
+                                        {w.verifiedVia === 'signature'
+                                            ? 'signed message'
+                                            : 'report attestation'}{' '}
+                                        · {formatDate(w.linkedAt)}
+                                        {w.lastSyncedAt
+                                            ? ` · synced ${formatDate(w.lastSyncedAt)}`
+                                            : ''}
+                                    </span>
+                                    {confirming ? (
+                                        <p className="mt-[6px] text-[11.5px] leading-relaxed text-[#ffb03a]">
+                                            Unlinking removes this wallet from your account. Its
+                                            recorded transactions and on-chain proofs are kept, and
+                                            you can link it again later.
+                                        </p>
+                                    ) : null}
+                                </div>
+                                {confirming ? (
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleUnlink(w.id)}
+                                            disabled={busy !== null}
+                                            className="flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[11px] border-none bg-[#ff2d55] px-3 text-[12px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            <i
+                                                className={`fa-solid ${
+                                                    busy === 'unlink'
+                                                        ? 'fa-spinner fa-spin'
+                                                        : 'fa-link-slash'
+                                                } text-[11px]`}
+                                                aria-hidden="true"
+                                            ></i>
+                                            {busy === 'unlink' ? 'Unlinking…' : 'Confirm unlink'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setConfirmUnlinkId(null)}
+                                            disabled={busy !== null}
+                                            className="min-h-[36px] cursor-pointer rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setConfirmUnlinkId(w.id);
+                                            setError(null);
+                                            setNotice(null);
+                                        }}
+                                        disabled={busy !== null}
+                                        className="min-h-[36px] cursor-pointer rounded-[11px] border border-white/10 bg-white/[.03] px-3 text-[12px] font-medium text-[#ccc] transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+                                    >
+                                        Unlink
+                                    </button>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
 
