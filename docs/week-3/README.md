@@ -22,7 +22,11 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 | Unified wallet flow | `src/hooks/useAttestationPreparation.ts`, `src/hooks/useStellarAttestation.ts`, `src/components/reports/VerifyReportModal.tsx`, `src/components/reports/StellarVerifyPanel.tsx` |
 | Structured failure states | `src/services/stellar/errors.ts`, `tests/stellarErrors.test.ts` |
 | Revision timeline + integrity check | `src/components/reports/RevisionTimeline.tsx`, `src/services/stellar/proof.ts`, `tests/proof.test.ts` |
-| Public proof verifier | `/verify?hash=<64-hex>&network=testnet` (`src/pages/PublicVerify.tsx`) |
+| Public proof verifier | `/verify?hash=<64-hex>&network=testnet` or `/verify?tx=<tx-hash>&network=testnet` (`src/pages/PublicVerify.tsx`) |
+| Pending attestation recovery | `src/services/stellar/pending.ts`, `pendingRecovery.ts`, `src/hooks/usePendingAttestation.ts`, `PendingAttestationNotice.tsx`, `PendingAttestationsCard.tsx` |
+| Transactions filters + live refresh | `src/pages/Transactions.tsx`, `src/services/stellar/events.ts` |
+| Proof receipts + tx lookup | `src/services/stellar/receipt.ts`, `GET /api/stellar/attestation/tx/{tx_hash}` |
+| Flow state-machine tests | `src/services/stellar/flow.ts`, `tests/attestationFlow.test.ts` |
 
 ## Week 3 features
 
@@ -92,18 +96,74 @@ A public, no-login page that combines INIT.AI's public lookup
 (`GET /api/stellar/attestation/{hash}`) with an independent Soroban
 `verify(hash)` read.
 
-- Accepts a 64-character SHA-256 digest and network (`testnet` default).
+- Accepts a 64-character SHA-256 digest **or** a Stellar transaction hash
+  (`/verify?tx=…`) and network (`testnet` default).
 - Reads the contract recorded in the lookup (so legacy proofs on superseded
   deployments are still checked against the contract that actually holds them).
 - Shows proof status, ledger/time, wallet, transaction, contract, previous
   digest (linkable), and whether the report's current content still matches.
 - Clearly separates three outcomes: contract verified, stored record differs
   from chain, and contract readback unavailable / proof missing on-chain.
-- Includes a copyable proof link (`/verify?hash=…&network=…`) and the
-  trust-boundary disclosure (existence and time, not scientific accuracy or
-  LGU authorization).
+- Includes a copyable proof link (`/verify?hash=…&network=…`), a downloadable
+  JSON proof receipt, and the trust-boundary disclosure (existence and time,
+  not scientific accuracy or LGU authorization).
 - Reached from the Login footer and from the verified report panel's
   **Open public verifier** link.
+
+### 5. Pending attestation recovery
+
+A small, non-sensitive browser record (`initai_pending_attestation_v1:*`) is
+saved before signing and updated with the transaction hash as soon as the
+network accepts it. It never contains keys or report content.
+
+- A refresh, closed tab, or confirmation timeout no longer loses the recovery
+  path: the report panel, Reports modal, and Transactions page show an
+  **Attestation awaiting confirmation** banner/card with a Stellar Expert link.
+- **Re-check confirmation** runs `verify(hash)` and, when the proof exists,
+  saves the off-chain mirror record and clears the pending entry — no new
+  wallet signature.
+- Records expire after 24 hours and can be dismissed manually.
+- If confirmation succeeded but the off-chain mirror save failed, the pending
+  record is deliberately kept so the user can retry saving it.
+
+### 6. Transactions filters, details, and live refresh
+
+- Search across wallet, report title/id, transaction hash, report digest,
+  error code/message, and account owner.
+- Server-backed status filter (`Confirmed`, `Pending`, `Failed`) and network
+  filter (`Testnet`, `Mainnet`), plus Clear filters.
+- Expandable **Details** row with report digest, previous digest, contract,
+  ledger/fee, submitted/confirmed timestamps, source, and error details.
+- Automatic refresh when an attestation attempt, failure, recovery, or wallet
+  sync changes activity, and when the mounted page becomes visible again.
+
+### 7. Proof receipts and transaction-hash lookup
+
+- **Download proof receipt** produces a portable `initai-proof-receipt/v1`
+  JSON file from both the verified report panel and `/verify`: digest, previous
+  digest, transaction hash, wallet, contract, ledger/time, content-match status,
+  integrity result, Stellar Expert links, public verify paths, and the
+  trust-boundary statement.
+- `GET /api/stellar/attestation/tx/{tx_hash}?network=testnet` resolves a
+  transaction hash to its digest. It uses INIT.AI's mirror record first and
+  falls back to Horizon, decoding the confirmed `attest` invocation parameters
+  (contract, wallet, digest, report reference, optional `prev_hash`) so an
+  auditor with only a tx hash can verify a chain-only proof.
+- Public `/verify` has a **By report digest / By transaction hash** toggle;
+  `?tx=` links resolve to the digest and continue through the normal contract
+  readback.
+
+### 8. Flow state-machine test coverage
+
+- `src/services/stellar/flow.ts` contains the pure reducer
+  (`attestationFlowReducer`, in-flight phase helper, recovery-worthy failure
+  helper) and dependency-injected flow runners (`runAttestationFlow`,
+  `runRecheckFlow`).
+- `useStellarAttestation` is now a thin React binding over that module.
+- `tests/attestationFlow.test.ts` mocks API/wallet/chain/storage dependencies
+  and covers happy revision flow, wallet connect, missing wallet, declined
+  signature, duplicate digest, confirmation timeout + pending record,
+  mirror-save warning, unavailable readback, and recheck recovery.
 
 ## Week 3 commits
 
@@ -112,17 +172,25 @@ A public, no-login page that combines INIT.AI's public lookup
 | `47aae62` `feat(stellar): unify wallet attestation flow and failure states` | Shared preparation + signing flow, revision-safe `prevHash`, structured failure mapping, truthful timeout handling + re-check, error tests |
 | `eb3d0dc` `feat(reports): add revision timeline and proof integrity checks` | Proof summary/timeline/integrity helpers, timeline component, stale-content banner, DB-vs-chain cross-check, proof tests |
 | `a6c730a` `feat(verify): add public proof verification page` | Public `/verify` page, login footer link, verified-panel public verifier link, public lookup API binding |
-| Docs commit | This evidence index, `.gitignore` allowance for `docs/week-3/`, live public verifier capture |
+| `f1d5831` + `0d1d647` `docs(week-3)` | Evidence index, `.gitignore` allowance for `docs/week-3/`, live public verifier capture, PR link |
+| `4648f0d` `Merge branch 'main'` | Syncs the SEP-53 signed-message wallet-link fix from `main` into this branch |
+| `a791dcb` `feat(stellar): persist and recover pending attestations` | Browser-local pending record, recovery service + hooks, report/modal banners, Transactions recovery card, pending tests |
+| `40d257c` `feat(transactions): add filters, row details, and live refresh` | Search, status/network filters, expandable details, activity/page-visible refresh events |
+| `8d11e4e` `feat(verify): add proof receipts and transaction-hash lookup` | JSON proof receipts, public tx-hash lookup endpoint + Horizon resolver, `/verify?tx=` flow, receipt/lookup tests |
+| `37b96c7` `test(stellar): extract attestation flow state machine and cover paths` | Pure flow reducer + dependency-injected runners, hook refactor, mocked flow tests |
+| `8d73640` `test(stellar): cover pending attestation recovery paths` | Recovery-service tests for saved, still-pending, missing tx hash, RPC failure, and persist failure cases |
+| Docs update commit | Refreshes this index, test counts, captures, and feature notes for PR #7 |
 
 ## Evidence and checks
 
 | Check | Result |
 |---|---|
-| Frontend tests | `npm test` → **34 passed** (6 files) |
+| Frontend tests | `npm test` → **61 passed** (10 files) |
 | Frontend build | `npm run build` → passed (TypeScript + Vite) |
-| Backend regression | `cd backend && py -m pytest -q` → **104 passed** |
+| Backend regression | `cd backend && py -m pytest tests -q` → **113 passed** (tracked branch suite) |
 | Live public verifier (local dev against production API + Stellar Testnet) | Attested report #7 digest `923ab672…507a4` → **Proof verified on Stellar Testnet**, ledger `4309716`, stored record matches on-chain fields, current content matches |
 | Chain-only path | Digest `bbbb…bbbb` (v3 contract smoke attestation, not in the API mirror) → verified with contract-only fields and an explicit "no mirror record" notice |
+| Tx-hash lookup (local backend + Horizon + Testnet) | `/api/stellar/attestation/tx/431266e6…89?network=testnet` → `source: horizon`, resolved digest `923ab672…507a4`, contract `CBQSI2…BUBXF`, wallet `GBBU32EB…FAHY`, ledger `4309716`; `/verify?tx=431266…` resolved and displayed the contract-verified proof |
 | Capture | `docs/week-3/assets/public-verify.jpg` |
 
 ## Reproduce
@@ -131,35 +199,46 @@ From the repository root:
 
 ```bash
 npm test
-# Test Files  6 passed (6)
-# Tests      34 passed (34)
+# Test Files  10 passed (10)
+# Tests       61 passed (61)
 
 npm run build
 # tsc -b && vite build passes
 
 cd backend
-py -m pytest -q
-# 104 passed
+py -m pytest tests -q
+# 113 passed on this branch (tracked tests)
 ```
 
-Manual check (with the frontend running against an API that has the public
-lookup endpoint):
+Manual checks (with the frontend running against an API that has the public
+lookup endpoints):
 
 ```text
 http://localhost:5173/verify?hash=923ab672b27d2dbd805a233f25c2e3cc46e4ee9e3ad6ff46b23c294d133507a4&network=testnet
+http://localhost:5173/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452bdec407cf1fbe40b89&network=testnet
 ```
 
 ## Key files
 
 - `src/hooks/useAttestationPreparation.ts` — authoritative hash/prevHash/history loader
-- `src/hooks/useStellarAttestation.ts` — shared wallet signing state machine
+- `src/hooks/useStellarAttestation.ts` — thin React binding for the flow runner
+- `src/services/stellar/flow.ts` — pure attestation state machine + dependency-injected runners
 - `src/services/stellar/errors.ts` — structured failure mapping and guidance
 - `src/services/stellar/proof.ts` — timeline, stale-proof detection, DB-vs-chain cross-check
+- `src/services/stellar/pending.ts` / `pendingRecovery.ts` — browser-local pending record + recovery
+- `src/services/stellar/receipt.ts` — `initai-proof-receipt/v1` builder and download helper
+- `src/services/stellar/events.ts` — in-tab activity refresh event
 - `src/components/reports/VerifyReportModal.tsx` — Reports-page verification dialog
 - `src/components/reports/StellarVerifyPanel.tsx` — report-detail verification panel
 - `src/components/reports/RevisionTimeline.tsx` — revision history UI
-- `src/pages/PublicVerify.tsx` — public `/verify` page
-- `tests/stellarErrors.test.ts`, `tests/proof.test.ts` — new unit tests
+- `src/components/reports/PendingAttestationNotice.tsx` — report/modal pending recovery banner
+- `src/components/wallets/PendingAttestationsCard.tsx` — Transactions-page recovery card
+- `src/pages/Transactions.tsx` — filters, search, expandable row details
+- `src/pages/PublicVerify.tsx` — public `/verify` page (digest or tx hash, receipt, share)
+- `backend/app/api/stellar.py` — public lookup endpoints incl. tx hash
+- `backend/app/services/stellar_verify.py` — Horizon attest verification + tx resolution
+- `tests/stellarErrors.test.ts`, `tests/proof.test.ts`, `tests/pending.test.ts`, `tests/pendingRecovery.test.ts`, `tests/receipt.test.ts`, `tests/attestationFlow.test.ts` — new unit tests
+- `backend/tests/test_stellar_tx_lookup.py` — tx lookup/resolver tests
 
 ## Notes
 
