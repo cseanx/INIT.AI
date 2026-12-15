@@ -48,6 +48,7 @@ export default function App() {
                     element={<ProtectedLayout />}
                 />
                 <Route path="/reports" element={<ProtectedLayout />} />
+                <Route path="/transactions" element={<ProtectedLayout />} />
                 <Route path="/reports/new" element={<ProtectedLayout />} />
                 <Route path="/report/edit" element={<ProtectedLayout />} />
                 <Route path="/settings" element={<ProtectedLayout />} />

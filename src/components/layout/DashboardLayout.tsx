@@ -34,6 +34,7 @@ const PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
         () => import('../../pages/ClimateIntelligence'),
     ),
     reports: lazy(() => import('../../pages/Reports')),
+    transactions: lazy(() => import('../../pages/Transactions')),
     'reports-new': lazy(() => import('../../pages/CreateReport')),
     'report-edit': lazy(() => import('../../pages/ReportEditor')),
     settings: lazy(() => import('../../pages/Settings')),
