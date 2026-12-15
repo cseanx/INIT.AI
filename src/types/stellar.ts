@@ -117,6 +117,22 @@ export interface XdrPrepareParams {
     canonicalPayload: string;
 }
 
+/** Public attestation lookup by Stellar transaction hash. */
+export interface TxAttestationLookup {
+    txHash: string;
+    network: string;
+    stellarHash: string;
+    prevHash: string | null;
+    contractId: string;
+    wallet: string;
+    reportRef: string;
+    ledger: number | null;
+    recordedAt: string | null;
+    /** "mirror" when INIT.AI has a stored row, "horizon" when decoded from chain. */
+    source: string;
+    mirror: AttestationLookup | null;
+}
+
 /** Public attestation lookup (GET /api/stellar/attestation/{hash}). */
 export interface AttestationLookup {
     stellarHash: string;

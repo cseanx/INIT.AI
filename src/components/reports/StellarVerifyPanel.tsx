@@ -11,6 +11,11 @@ import {
     summarizeProof,
     type ProofIntegrityReport,
 } from '../../services/stellar/proof';
+import {
+    buildProofReceipt,
+    downloadJsonFile,
+    receiptFilename,
+} from '../../services/stellar/receipt';
 import { useAttestationPreparation } from '../../hooks/useAttestationPreparation';
 import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
@@ -285,6 +290,32 @@ export default function StellarVerifyPanel({
         const readbackUnavailable =
             !currentProof && justVerified!.readback === 'unavailable';
 
+        function handleDownloadReceipt() {
+            const receipt = buildProofReceipt({
+                network,
+                contractId,
+                reportDigest: hash,
+                previousDigest: prevHash,
+                transactionHash: txHash,
+                submittingWallet: proofWallet,
+                reportReference: String(report.id),
+                reportTitle: report.title,
+                ledgerSequence: chain?.ledgerSequence ?? null,
+                recordedAt: Number.isNaN(recordedAt.getTime())
+                    ? null
+                    : recordedAt.toISOString(),
+                matchesCurrentContent: true,
+                integrity: {
+                    checked: currentProof ? integrity.checked : false,
+                    ok: currentProof ? integrity.ok : true,
+                    issues: currentProof ? integrity.issues.map((issue) => issue.message) : [],
+                },
+                mirrorLookup: currentProof ? 'found' : 'unavailable',
+                contractReadback: chain ? 'verified' : 'unavailable',
+            });
+            downloadJsonFile(receiptFilename(receipt), receipt);
+        }
+
         return (
             <section className={PANEL_CLASSES} aria-label="Stellar attestation proof">
                 <PendingAttestationNotice
@@ -307,15 +338,25 @@ export default function StellarVerifyPanel({
                             </span>
                         ) : null}
                     </div>
-                    <a
-                        href={`/verify?hash=${hash}&network=${network}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent hover:text-white hover:underline"
-                    >
-                        Open public verifier
-                        <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
-                    </a>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={handleDownloadReceipt}
+                            className="inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-[12px] font-semibold text-accent hover:text-white hover:underline"
+                        >
+                            <i className="fa-solid fa-file-arrow-down text-[11px]" aria-hidden="true"></i>
+                            Download proof receipt
+                        </button>
+                        <a
+                            href={`/verify?hash=${hash}&network=${network}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent hover:text-white hover:underline"
+                        >
+                            Open public verifier
+                            <i className="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+                        </a>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">

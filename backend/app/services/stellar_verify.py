@@ -19,6 +19,12 @@ import struct
 import urllib.error
 import urllib.request
 
+from app.services.stellar_codec import (
+    decode_scval_address,
+    decode_scval_bytes,
+    decode_scval_text,
+)
+
 HORIZON_BASE = "https://horizon-testnet.stellar.org"
 REQUEST_TIMEOUT_S = 10
 
@@ -103,6 +109,29 @@ def _scv_optional_bytes_b64(hex32: str | None) -> str | None:
     return scv_bytes_b64(hex32)
 
 
+def _get_transaction(
+    tx_hash: str,
+    horizon_base: str = HORIZON_BASE,
+    network_label: str = "Testnet",
+) -> dict:
+    """Fetch a transaction from Horizon, retrying briefly on 404 indexing lag."""
+    last_err: TransactionVerificationError | None = None
+    for attempt in range(3):
+        try:
+            return _horizon_get(f"/transactions/{tx_hash}", horizon_base, network_label)
+        except TransactionVerificationError as exc:
+            # Only retry on "not found" — other errors (e.g. HTTP 500) fail fast.
+            if "not found" not in str(exc).lower() or attempt == 2:
+                raise
+            last_err = exc
+            import time
+
+            time.sleep(1.2 * (attempt + 1))
+    raise last_err or TransactionVerificationError(
+        f"Transaction not found on Stellar {network_label}."
+    )
+
+
 def verify_attest_transaction(
     tx_hash: str,
     *,
@@ -124,25 +153,7 @@ def verify_attest_transaction(
     confirmed via RPC in the frontend, so a transient indexing delay should
     not surface as a verification error.
     """
-    # Retry briefly for Horizon indexing delay after a greenlit transaction.
-    last_err: TransactionVerificationError | None = None
-    for attempt in range(3):
-        try:
-            tx = _horizon_get(f"/transactions/{tx_hash}", horizon_base, network_label)
-            break
-        except TransactionVerificationError as exc:
-            # Only retry on "not found" — other errors (e.g. HTTP 500) fail fast.
-            if "not found" not in str(exc).lower() or attempt == 2:
-                raise
-            last_err = exc
-            import time
-
-            time.sleep(1.2 * (attempt + 1))
-    else:
-        # Should be unreachable, but keep mypy happy.
-        raise last_err or TransactionVerificationError(
-            f"Transaction not found on Stellar {network_label}."
-        )
+    tx = _get_transaction(tx_hash, horizon_base, network_label)
     if not tx.get("successful"):
         raise TransactionVerificationError("That transaction failed on-chain.")
 
@@ -180,4 +191,78 @@ def verify_attest_transaction(
         "That transaction does not contain an attest call for this report, "
         "wallet, and hash combination."
         + (" (prev_hash mismatch)" if expected_prev_hash_hex else "")
+    )
+
+
+def resolve_attest_transaction(
+    tx_hash: str,
+    *,
+    horizon_base: str = HORIZON_BASE,
+    network_label: str = "Testnet",
+) -> dict:
+    """Resolve a confirmed transaction hash to its `attest` arguments.
+
+    Public proof lookup by transaction hash: reads Horizon (no keys), requires a
+    successful transaction, and decodes the first valid `attest` invocation's
+    parameters. Returns {contract_id, wallet, hash, report_ref, prev_hash,
+    ledger, recorded_at}. Raises TransactionVerificationError otherwise.
+    """
+    tx = _get_transaction(tx_hash, horizon_base, network_label)
+    if not tx.get("successful"):
+        raise TransactionVerificationError("That transaction failed on-chain.")
+
+    operations = _horizon_get(
+        tx["_links"]["operations"]["href"].split("{")[0] + "?limit=10",
+        horizon_base,
+        network_label,
+    )
+    for operation in operations.get("_embedded", {}).get("records", []):
+        if operation.get("type") != "invoke_host_function":
+            continue
+        contract_id = None
+        wallet = None
+        report_hash = None
+        prev_hash = None
+        report_ref = None
+        has_attest_symbol = False
+        try:
+            for param in operation.get("parameters") or []:
+                param_type = param.get("type")
+                value = param.get("value")
+                if not isinstance(value, str):
+                    continue
+                if param_type == "Address":
+                    address = decode_scval_address(value)
+                    if address.startswith("C") and contract_id is None:
+                        contract_id = address
+                    elif address.startswith("G") and wallet is None:
+                        wallet = address
+                elif param_type == "Sym":
+                    if decode_scval_text(value) == "attest":
+                        has_attest_symbol = True
+                elif param_type == "Bytes":
+                    payload = decode_scval_bytes(value)
+                    if len(payload) == 32:
+                        if report_hash is None:
+                            report_hash = payload.hex()
+                        elif prev_hash is None:
+                            prev_hash = payload.hex()
+                elif param_type == "Str":
+                    report_ref = decode_scval_text(value)
+        except (ValueError, TypeError):
+            continue
+
+        if has_attest_symbol and contract_id and wallet and report_hash is not None:
+            return {
+                "contract_id": contract_id,
+                "wallet": wallet,
+                "hash": report_hash,
+                "report_ref": report_ref or "",
+                "prev_hash": prev_hash,
+                "ledger": tx.get("ledger"),
+                "recorded_at": tx.get("created_at"),
+            }
+
+    raise TransactionVerificationError(
+        "That transaction does not contain an INIT.AI attest invocation."
     )
