@@ -16,6 +16,7 @@ import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
 import { useStellarVerification } from '../../hooks/useStellarVerification';
 import CopyButton from '../common/CopyButton';
+import PendingAttestationNotice from './PendingAttestationNotice';
 import RevisionTimeline from './RevisionTimeline';
 import type { Report } from '../../types';
 
@@ -286,6 +287,11 @@ export default function StellarVerifyPanel({
 
         return (
             <section className={PANEL_CLASSES} aria-label="Stellar attestation proof">
+                <PendingAttestationNotice
+                    reportId={reportId}
+                    network={network}
+                    onRecovered={refresh}
+                />
                 <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[10px]">
                     <div className="flex flex-wrap items-center gap-2">
                         <h4 className="flex items-center gap-[9px] text-[14px] font-semibold">
@@ -413,6 +419,11 @@ export default function StellarVerifyPanel({
 
     return (
         <section className={PANEL_CLASSES} aria-label="Stellar attestation">
+            <PendingAttestationNotice
+                reportId={reportId}
+                network={network}
+                onRecovered={refresh}
+            />
             <div className="mb-[12px] flex flex-wrap items-center justify-between gap-[10px]">
                 <h4 className="flex items-center gap-[9px] text-[14px] font-semibold">
                     <i className="fa-solid fa-cubes text-[13px] text-accent" aria-hidden="true"></i>

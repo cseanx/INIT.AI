@@ -5,6 +5,7 @@ import Card from '../components/common/Card';
 import CopyButton from '../components/common/CopyButton';
 import PanelHead from '../components/common/PanelHead';
 import Page from '../components/layout/Page';
+import PendingAttestationsCard from '../components/wallets/PendingAttestationsCard';
 import WalletLinkCard from '../components/wallets/WalletLinkCard';
 import { api } from '../services/api';
 import {
@@ -354,6 +355,8 @@ export default function Transactions() {
                     </>
                 )}
             </Card>
+
+            <PendingAttestationsCard onRecovered={() => void load(scope ?? undefined)} />
 
             {transactions.length > 0 ? (
                 <Card>

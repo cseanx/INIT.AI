@@ -35,6 +35,11 @@ import {
     classifyAttestationError,
     type AttestationFailure,
 } from '../services/stellar/errors';
+import {
+    clearPendingAttestation,
+    savePendingAttestation,
+    updatePendingAttestation,
+} from '../services/stellar/pending';
 import { normalizeWalletError } from '../services/stellar/wallet';
 import type {
     AttestationPhase,
@@ -119,6 +124,14 @@ export function useStellarAttestation(): UseStellarAttestation {
                 persistWarning = err instanceof Error ? err.message : String(err);
             }
 
+            // Keep the browser recovery record only when the off-chain mirror
+            // did not save, so the user can retry saving from the pending banner.
+            if (persistWarning) {
+                updatePendingAttestation(network, reportId, { txHash, attemptId });
+            } else {
+                clearPendingAttestation(network, reportId);
+            }
+
             const res: AttestationResult = {
                 txHash,
                 reportHash: prep.hash,
@@ -149,6 +162,7 @@ export function useStellarAttestation(): UseStellarAttestation {
             const networkConfig = getNetworkConfig(network);
             const { prep, reportId } = request;
             let attemptId: number | null = null;
+            let pendingSaved = false;
 
             try {
                 let address = request.walletAddress ?? wallet.address;
@@ -159,13 +173,14 @@ export function useStellarAttestation(): UseStellarAttestation {
                         throw new Error(wallet.error ?? 'Could not connect to your Stellar wallet.');
                     }
                 }
+                const signer = address;
 
                 // Ledger tracking: record the pending attempt before signing.
                 // Best-effort — tracking must never block the attestation.
                 setPhase('preparing');
                 try {
                     const attempt = await api.reports.createAttestationAttempt(reportId, {
-                        wallet: address,
+                        wallet: signer,
                         network,
                     });
                     attemptId = attempt.id;
@@ -173,13 +188,27 @@ export function useStellarAttestation(): UseStellarAttestation {
                     attemptId = null;
                 }
 
-                lastAttemptRef.current = { request, address, network, attemptId };
+                lastAttemptRef.current = { request, address: signer, network, attemptId };
+
+                // Browser recovery record: lets the user re-check confirmation
+                // after a refresh, closed tab, or timeout without re-signing.
+                savePendingAttestation({
+                    reportId,
+                    network,
+                    wallet: signer,
+                    contractId: prep.contractId,
+                    reportHash: prep.hash,
+                    prevHash: prep.prevHash,
+                    txHash: null,
+                    attemptId,
+                });
+                pendingSaved = true;
 
                 // Build + simulate the unsigned `attest` invocation, then ask the
                 // connected wallet to sign. prev_hash is always the server-derived
                 // revision link — never guessed by the UI.
                 const signedXdr = await prepareSignedAttestation({
-                    address,
+                    address: signer,
                     reportHashHex: prep.hash,
                     reportRef: String(reportId),
                     prevHashHex: prep.prevHash,
@@ -187,18 +216,27 @@ export function useStellarAttestation(): UseStellarAttestation {
                 });
 
                 setPhase('submitting');
-                const txHash = await submitSignedAttestation(signedXdr, (next) =>
-                    setPhase(next),
+                const txHash = await submitSignedAttestation(
+                    signedXdr,
+                    (next) => setPhase(next),
+                    (hash) => {
+                        updatePendingAttestation(network, reportId, { txHash: hash, attemptId });
+                    },
                 );
 
                 // Contract-verification readback: success is only claimed after
                 // verify(hash) returns the record (or the UI discloses it could
                 // not be read back).
                 setPhase('verifying');
-                const record = await fetchChainAttestation(prep.hash, address).catch(() => null);
+                const record = await fetchChainAttestation(
+                    prep.hash,
+                    signer,
+                    network,
+                    prep.contractId,
+                ).catch(() => null);
                 return await completeVerification({
                     request,
-                    address,
+                    address: signer,
                     network,
                     attemptId,
                     txHash,
@@ -220,6 +258,16 @@ export function useStellarAttestation(): UseStellarAttestation {
                         })
                         .catch(() => undefined);
                 }
+                if (pendingSaved) {
+                    if (failure.submittedMayConfirm && failure.txHash) {
+                        updatePendingAttestation(network, reportId, {
+                            txHash: failure.txHash,
+                            attemptId,
+                        });
+                    } else {
+                        clearPendingAttestation(network, reportId);
+                    }
+                }
                 setError(failure);
                 setPhase('failed');
                 return null;
@@ -239,6 +287,8 @@ export function useStellarAttestation(): UseStellarAttestation {
         const record = await fetchChainAttestation(
             last.request.prep.hash,
             last.address,
+            last.network,
+            last.request.prep.contractId,
         ).catch(() => null);
         if (!record) {
             setError({

@@ -202,10 +202,13 @@ export async function prepareSignedAttestation({
  *  `prepareSignedAttestation` must run first (Freighter only signs once).
  *  `onPhase` lets the caller
  *  surface the submitting → confirming UI transition during polling.
+ *  `onTxHash` fires as soon as the network accepts the transaction, before
+ *  confirmation polling begins, so the caller can persist it for recovery.
  *  Returns the transaction hash. */
 export async function submitSignedAttestation(
     signedXdr: string,
     onPhase?: (phase: 'submitting' | 'confirming') => void,
+    onTxHash?: (txHash: string) => void,
 ): Promise<string> {
     requireStellarEnabled();
     const { TransactionBuilder } = await import('@stellar/stellar-sdk');
@@ -226,6 +229,7 @@ export async function submitSignedAttestation(
         throw new Error('The network rejected the transaction before it entered a ledger.');
     }
 
+    onTxHash?.(sent.hash);
     onPhase?.('confirming');
     await waitForConfirmation(server, sent.hash);
     return sent.hash;
