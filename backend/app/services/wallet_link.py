@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
 from datetime import datetime, timezone
 
 from cryptography.exceptions import InvalidSignature
@@ -14,7 +15,8 @@ from sqlalchemy.orm import Session
 from app.models import UserWallet
 from app.services.stellar_codec import is_valid_account_id, strkey_decode
 
-# SEP-53: Wallets (Freighter and others) prefix the signed message with this.
+# SEP-53: Wallets (Freighter and others) prefix the message with this and sign
+# the SHA-256 digest of the prefixed bytes (current spec, updated 2026-06-18).
 SEP53_PREFIX = b"Stellar Signed Message:\n"
 PROOF_DOMAIN = "INIT.AI wallet ownership proof"
 
@@ -39,8 +41,15 @@ def verify_wallet_link_signature(
 ) -> bool:
     """Verify an Ed25519 signature over the challenge message.
 
-    Accepts SEP-53 prefixed payloads (Freighter / StellarWalletsKit standard)
-    and, as a compatibility fallback, signatures over the raw UTF-8 message.
+    Supported signing payloads:
+      1. SEP-53 (current): SHA-256("Stellar Signed Message:\\n" + message)
+         — this is what Freighter / StellarWalletsKit sign.
+      2. Pre-2026 SEP-53 drafts and other wallets: the raw
+         "Stellar Signed Message:\\n" + message bytes.
+      3. Wallets that sign the raw UTF-8 message directly.
+
+    The challenge is domain-separated (site, wallet, network, random nonce,
+    short expiry), so accepting the legacy encodings cannot be replayed.
     """
     if not is_valid_account_id(public_key):
         return False
@@ -58,7 +67,13 @@ def verify_wallet_link_signature(
     except ValueError:
         return False
     verifier = Ed25519PublicKey.from_public_bytes(raw_key)
-    candidates = [SEP53_PREFIX + message.encode("utf-8"), message.encode("utf-8")]
+    message_bytes = message.encode("utf-8")
+    prefixed = SEP53_PREFIX + message_bytes
+    candidates = [
+        hashlib.sha256(prefixed).digest(),  # SEP-53 (current)
+        prefixed,  # legacy SEP-53 drafts
+        message_bytes,  # raw-message wallets
+    ]
     for payload in candidates:
         try:
             verifier.verify(signature, payload)
