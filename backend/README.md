@@ -144,13 +144,12 @@ The seed script creates missing local tables first, so this works on a fresh
 SQLite database:
 
 ```bash
-python -m app.db.seed                  # demo users only
-python -m app.db.seed --demo-domain    # also insert the old prototype rows
+python -m app.db.seed
 ```
 
-The seed upserts the demo users (fixing password hashes on re-runs). Domain
-data is opt-in so a fresh database does not start with fake reports or
-readings; the live product reads the real hotspot snapshot.
+The seed upserts only the demo users (fixing password hashes on re-runs). No
+heat, canopy, mitigation, or report rows are seeded: the live product reads
+the real hotspot snapshot.
 
 ### Demo accounts (development only)
 
@@ -172,9 +171,7 @@ All routes are mounted under `/api`.
 | POST   | /api/auth/login | – | Authenticate, sets an HTTP-only session cookie |
 | POST   | /api/auth/logout | – | Invalidates the session and clears the cookie |
 | GET    | /api/auth/me | – | Current authenticated user (401 if none) |
-| GET    | /api/health | – | Service health check |
-| GET    | /api/cities | – | List cities |
-| GET    | /api/barangays | – | List barangays (with city name) |
+| GET    | /api/health | - | Service health check |
 | GET    | /api/hotspots/latest?city=Quezon%20City | - | Newest real hotspot snapshot (DB, else bundled JSON) |
 | GET    | /api/preferences | ✓ | Get the current user's preferences |
 | PUT    | /api/preferences | ✓ | Update the current user's preferences |

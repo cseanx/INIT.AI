@@ -35,9 +35,7 @@ import { loadStoredReports } from '../reports/reportService';
      GET  /api/auth/me
      GET  /api/preferences
      PUT  /api/preferences
-     GET  /api/heat
-     GET  /api/canopy
-     GET  /api/mitigation
+     GET  /api/hotspots/latest
      GET  /api/reports
    Base URL comes from VITE_API_URL (frontend .env). Authentication uses
    an HTTP-only session cookie — fetch calls must send credentials.
