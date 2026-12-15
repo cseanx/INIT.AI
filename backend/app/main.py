@@ -9,6 +9,7 @@ from app.db.base import Base
 from app.db.ensure import (
     ensure_attestation_columns,
     ensure_attestation_indexes,
+    ensure_legacy_schema_removed,
     ensure_report_columns,
     ensure_user_columns,
 )
@@ -24,6 +25,7 @@ ensure_report_columns(engine)
 ensure_attestation_columns(engine)
 ensure_attestation_indexes(engine)
 ensure_user_columns(engine)
+ensure_legacy_schema_removed(engine)
 
 app = FastAPI(title="INIT.AI API", version="0.1.0")
 

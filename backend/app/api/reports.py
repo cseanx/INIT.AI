@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
-from app.models import Barangay, ProjectTransaction, Report, ReportAttestation, User
+from app.models import ProjectTransaction, Report, ReportAttestation, User
 from app.schemas.wallet import (
     AttestationAttemptCreate,
     AttestationAttemptFail,
@@ -23,7 +23,6 @@ from app.schemas.report import (
     ReportUpdate,
     XdrPrepareResponse,
 )
-from app.services.readings import fetch_all
 from app.services.hotspot_data import PILOT_CITY, load_latest_snapshot, report_metrics
 from app.services.permissions import can_manage_report
 from app.services.report_hash import attestation_hash, canonical_json
@@ -39,7 +38,7 @@ router = APIRouter(prefix="/reports", tags=["reports"])
 def _get_report(db: Session, report_id: int) -> Report:
     report = db.scalar(
         select(Report)
-        .options(joinedload(Report.barangay), joinedload(Report.owner))
+        .options(joinedload(Report.owner))
         .where(Report.id == report_id)
     )
     if report is None:
@@ -308,12 +307,15 @@ def list_reports(
     network: str | None = Query(None, description="testnet or mainnet"),
     db: Session = Depends(get_db),
 ) -> list[ReportOut]:
-    statement = select(Report).options(
-        joinedload(Report.barangay), joinedload(Report.owner)
-    ).order_by(Report.created_at.desc())
+    statement = (
+        select(Report)
+        .options(joinedload(Report.owner))
+        .order_by(Report.created_at.desc())
+        .limit(limit)
+    )
     selected = _selected_network(network)
     return _serialize_with_attestations(
-        db, fetch_all(db, statement, limit), selected
+        db, list(db.scalars(statement)), selected
     )
 
 

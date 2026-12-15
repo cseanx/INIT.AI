@@ -219,7 +219,6 @@ class ReportOut(BaseModel):
     type: str
     status: str
     created_at: datetime
-    barangay_name: str | None = None
 
     city: str | None = None
     coverage: str | None = None
@@ -251,7 +250,7 @@ class ReportOut(BaseModel):
     generated_at: datetime | None = None
 
     # Display fields the frontend table expects. `date` is the generated-on
-    # date; `area` falls back to the legacy barangay for seeded rows.
+    # date and `area` falls back to city + coverage when the report has none.
     date: str = ""
 
     # Ownership: only the owner (created_by_id) or an LGU Administrator may
@@ -270,11 +269,8 @@ class ReportOut(BaseModel):
 
     @model_validator(mode="after")
     def fill_display_fields(self) -> "ReportOut":
-        if not self.area:
-            if self.barangay_name:
-                self.area = self.barangay_name
-            elif self.city:
-                self.area = f"{self.city} ({self.coverage or 'All Areas'})"
+        if not self.area and self.city:
+            self.area = f"{self.city} ({self.coverage or 'All Areas'})"
         if not self.date:
             self.date = self.created_at.strftime("%b %d, %Y")
         return self
