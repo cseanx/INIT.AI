@@ -15,6 +15,7 @@ import { explorerTxUrl } from '../../services/stellar/client';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import type { Report } from '../../types';
 import type { AttestationPhase } from '../../types/stellar';
+import PendingAttestationNotice from './PendingAttestationNotice';
 
 interface VerifyReportModalProps {
     /** Report to attest — drives every piece of info shown. */
@@ -537,6 +538,17 @@ export default function VerifyReportModal({
                             : 'Testnet XLM is free and has no monetary value.'}
                     </span>
                 </div>
+
+                {reportId !== null ? (
+                    <PendingAttestationNotice
+                        reportId={reportId}
+                        network={network}
+                        onRecovered={() => {
+                            refreshPrep();
+                            onVerified?.();
+                        }}
+                    />
+                ) : null}
 
                 {prepError ? (
                     <p className="mb-[10px] flex items-start gap-[7px] rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]">
