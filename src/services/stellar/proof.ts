@@ -6,6 +6,7 @@
 ========================== */
 
 import type { ChainAttestation, ReportAttestationRecord } from '../../types/stellar';
+import { canonicalize } from './canonical';
 
 export type RevisionLinkStatus = 'first' | 'linked' | 'unlinked' | 'mismatch';
 
@@ -171,4 +172,121 @@ export function crossCheckProof(
         });
     }
     return { checked: true, ok: issues.length === 0, issues };
+}
+
+/* ---------- field-level snapshot diff ---------- */
+
+export interface FieldChange {
+    /** Canonical field name, e.g. "recommendations". */
+    field: string;
+    /** Human-readable label for display. */
+    label: string;
+    before: unknown;
+    after: unknown;
+    beforeText: string;
+    afterText: string;
+}
+
+export type PayloadDiffResult =
+    | { available: true; changes: FieldChange[] }
+    | { available: false; reason: 'missing-snapshot' | 'invalid-snapshot' };
+
+const FIELD_LABELS: Record<string, string> = {
+    title: 'Title',
+    type: 'Report type',
+    status: 'Status',
+    area: 'Area',
+    city: 'City',
+    coverage: 'Coverage',
+    periodStart: 'Period start',
+    periodEnd: 'Period end',
+    preparedBy: 'Prepared by',
+    autoPriorityAreas: 'Auto priority areas',
+    datasets: 'Datasets',
+    areas: 'Areas',
+    sections: 'Sections',
+    recommendations: 'Recommendations',
+    avgSurfaceTemp: 'Average surface temperature',
+    peakTemp: 'Peak surface temperature',
+    peakArea: 'Peak area',
+    criticalCount: 'Critical zones',
+    highCount: 'High zones',
+    moderateCount: 'Moderate zones',
+    avgCanopy: 'Average canopy coverage',
+    mitigationProjects: 'Mitigation projects',
+    generatedAt: 'Generated at',
+};
+
+export function fieldLabel(field: string): string {
+    if (FIELD_LABELS[field]) return FIELD_LABELS[field];
+    return field
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, (first) => first.toUpperCase());
+}
+
+export function formatFieldValue(value: unknown): string {
+    if (value === null || value === undefined) return '—';
+    if (typeof value === 'string') return value.length > 0 ? value : '(empty)';
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+    if (Array.isArray(value)) {
+        if (value.length === 0) return 'None';
+        return value
+            .map((item) => (typeof item === 'string' ? item : canonicalize(item)))
+            .join(', ');
+    }
+    if (typeof value === 'object') return canonicalize(value);
+    return String(value);
+}
+
+/** Off-chain canonical content snapshot stored with a mirror attestation. */
+export function snapshotFromRecord(
+    record: Pick<ReportAttestationRecord, 'meta'> | null | undefined,
+): string | null {
+    const meta = record?.meta;
+    if (!meta || typeof meta !== 'object') return null;
+    const raw =
+        (meta as Record<string, unknown>).canonical_payload ??
+        (meta as Record<string, unknown>).canonicalPayload;
+    return typeof raw === 'string' && raw.trim().length > 0 ? raw : null;
+}
+
+function parsePayloadObject(raw: string | null | undefined): Record<string, unknown> | null {
+    if (!raw) return null;
+    try {
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+        return parsed as Record<string, unknown>;
+    } catch {
+        return null;
+    }
+}
+
+export function diffCanonicalPayloads(
+    previousJson: string | null | undefined,
+    currentJson: string | null | undefined,
+): PayloadDiffResult {
+    if (!previousJson || !currentJson) {
+        return { available: false, reason: 'missing-snapshot' };
+    }
+    const previous = parsePayloadObject(previousJson);
+    const current = parsePayloadObject(currentJson);
+    if (!previous || !current) {
+        return { available: false, reason: 'invalid-snapshot' };
+    }
+    const fields = Array.from(new Set([...Object.keys(previous), ...Object.keys(current)])).sort();
+    const changes: FieldChange[] = [];
+    for (const field of fields) {
+        const before = previous[field];
+        const after = current[field];
+        if (canonicalize({ value: before }) === canonicalize({ value: after })) continue;
+        changes.push({
+            field,
+            label: fieldLabel(field),
+            before,
+            after,
+            beforeText: formatFieldValue(before),
+            afterText: formatFieldValue(after),
+        });
+    }
+    return { available: true, changes };
 }

@@ -121,6 +121,38 @@ def test_record_and_list_attestation(client):
     assert listed[0]["txHash"] == VALID_BODY["txHash"]
 
 
+def test_record_stores_offchain_canonical_snapshot(client):
+    tc, _ = client
+    res = tc.post("/api/reports/1/attestation", json=VALID_BODY)
+    assert res.status_code == 201, res.text
+
+    listed = tc.get("/api/reports/1/attestation").json()
+    snapshot_raw = listed[0]["meta"]["canonical_payload"]
+    assert isinstance(snapshot_raw, str)
+    snapshot = json.loads(snapshot_raw)
+    assert snapshot["title"] == "Q3 Urban Heat Island Summary"
+    assert snapshot["recommendations"] == "Plant more trees."
+    assert snapshot["avgSurfaceTemp"] == 36
+
+
+def test_attested_snapshot_survives_later_report_edits(client):
+    tc, _ = client
+    first = tc.post("/api/reports/1/attestation", json=VALID_BODY)
+    assert first.status_code == 201, first.text
+
+    edited = tc.put("/api/reports/1", json={"recommendations": "Updated after proof."})
+    assert edited.status_code == 200
+    assert edited.json()["attestedCurrent"] is False
+
+    listed = tc.get("/api/reports/1/attestation").json()
+    snapshot = json.loads(listed[0]["meta"]["canonical_payload"])
+    assert snapshot["recommendations"] == "Plant more trees."
+
+    current = tc.get("/api/reports/1/attestation-message").json()
+    assert current["hash"] != listed[0]["stellarHash"]
+    assert json.loads(current["canonicalPayload"])["recommendations"] == "Updated after proof."
+
+
 def test_requires_authentication(client):
     tc, _ = client
     app.dependency_overrides.pop(get_current_user)

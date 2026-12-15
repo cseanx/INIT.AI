@@ -645,7 +645,15 @@ def record_attestation(
     except TransactionVerificationError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
 
-    verification_meta = {**(body.meta or {}), **horizon_meta, "verified_at": datetime.now(timezone.utc).isoformat()}
+    verification_meta = {
+        **(body.meta or {}),
+        **horizon_meta,
+        # Off-chain snapshot of the exact canonical content that was attested.
+        # Powers field-level "what changed since attestation" comparisons; the
+        # raw report content never goes on-chain.
+        "canonical_payload": canonical_json(report),
+        "verified_at": datetime.now(timezone.utc).isoformat(),
+    }
 
     existing = db.scalar(
         select(ReportAttestation).where(
