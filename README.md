@@ -217,6 +217,16 @@ history by `report_id`, so the full revision timeline is queryable both
 on-chain (`verify(hash).prev_hash`) and off-chain while each proof stands
 alone. Walking the chain: `verify(latest_hash)` â†’ `prev_hash` â†’ `verify(prev_hash)` â†’ ...
 
+### Wallet Linking & Transaction Tracking
+
+INIT.AI records every project-relevant Stellar transaction (report attestations) in `project_transactions`, including failed or declined signing attempts — not only confirmed proofs.
+
+* **Wallet links (`user_wallets`)** — linked automatically on the first confirmed attestation (the backend already verifies the transaction on Horizon), or explicitly from **Settings / Transactions** by signing a one-time message (SEP-53, no transaction, no fee). A wallet belongs to one account per network.
+* **Attempt lifecycle** — `POST /api/reports/{id}/attestation-attempts` writes a `pending` row before the wallet signs; `PATCH /api/reports/{id}/attestation-attempts/{attemptId}` closes it as `failed` (declined / rejected / timed out); `POST /api/reports/{id}/attestation` confirms it with the tx hash, ledger and fee.
+* **Chain sync** — `POST /api/wallets/{id}/sync` (the **Sync from Stellar** button) or the scheduled job `python -m app.jobs.wallet_tx_sync` (from `backend/`) scans linked wallets' Horizon history for `attest` calls to the pinned contract. It backfills from a saved paging cursor, captures attestations made outside the app, and mirrors them into `report_attestations`.
+* **Visibility** — regular users, including LGU Administrators, only ever see their **own** wallets and transactions in the **Transactions** page (`/transactions`). The cross-account audit/adoption view is limited to developer accounts configured with `DEVELOPER_EMAILS` (comma-separated env var on the backend) or role `Developer`.
+* **Schema** — new tables are created automatically at backend startup (`Base.metadata.create_all`); the Alembic migration is `backend/alembic/versions/0013_wallet_tracking.py`.
+
 ### Stellar Technologies Used
 
 * **Soroban**
