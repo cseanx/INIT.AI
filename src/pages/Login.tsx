@@ -282,7 +282,10 @@ export default function Login() {
                     </p>
 
                     <footer className="mt-3 text-center text-[12px] text-[#999]">
-                        Prototype · Stellar {config.label} · mock environmental data
+                        Prototype · Stellar {config.label} · mock environmental data ·{' '}
+                        <Link to="/verify" className="text-accent hover:text-white hover:underline">
+                            Verify a proof
+                        </Link>
                     </footer>
                 </section>
             </main>

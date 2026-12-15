@@ -10,6 +10,7 @@ const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const VerifyEmailChange = lazy(() => import('./pages/VerifyEmailChange'));
+const PublicVerify = lazy(() => import('./pages/PublicVerify'));
 
 function PageLoader() {
     return (
@@ -38,6 +39,7 @@ export default function App() {
                 <Route path="/verify-email-change" element={<VerifyEmailChange />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/verify" element={<PublicVerify />} />
                 <Route path="/dashboard" element={<ProtectedLayout />} />
                 <Route path="/heatmap" element={<ProtectedLayout />} />
                 <Route path="/hotspots" element={<ProtectedLayout />} />
