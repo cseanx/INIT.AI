@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     STELLAR_ENABLED,
     explorerAccountUrl,
@@ -6,11 +6,17 @@ import {
     explorerTxUrl,
 } from '../../services/stellar/client';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
+import {
+    crossCheckProof,
+    summarizeProof,
+    type ProofIntegrityReport,
+} from '../../services/stellar/proof';
 import { useAttestationPreparation } from '../../hooks/useAttestationPreparation';
 import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
 import { useStellarVerification } from '../../hooks/useStellarVerification';
 import CopyButton from '../common/CopyButton';
+import RevisionTimeline from './RevisionTimeline';
 import type { Report } from '../../types';
 
 const PANEL_CLASSES =
@@ -35,9 +41,12 @@ const IN_FLIGHT_PHASES = new Set([
 /** Plain-language chain status, straight from the Soroban contract. */
 function VerificationStatusLine({
     verification,
+    integrity,
     context = 'unverified',
 }: {
     verification: ReturnType<typeof useStellarVerification>;
+    /** Database-vs-chain comparison for the verified record (when available). */
+    integrity?: ProofIntegrityReport;
     /** "verified" keeps the wording additive instead of casting doubt on the
      *  database proof above it. */
     context?: 'verified' | 'unverified';
@@ -54,10 +63,32 @@ function VerificationStatusLine({
         );
     }
     if (outcome === 'valid') {
+        if (integrity?.checked && !integrity.ok) {
+            return (
+                <div className="rounded-[10px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]">
+                    <p className="flex items-start gap-[7px] font-semibold">
+                        <i className="fa-solid fa-triangle-exclamation mt-[2px]" aria-hidden="true"></i>
+                        The proof exists on-chain, but the stored record does not match the contract.
+                    </p>
+                    <ul className="mt-[6px] list-disc space-y-1 pl-[20px]">
+                        {integrity.issues.map((issue) => (
+                            <li key={issue.field}>
+                                {issue.message}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            );
+        }
         return (
             <p className="flex items-start gap-[7px] text-[12px] leading-relaxed text-mint">
                 <i className="fa-solid fa-circle-check mt-[2px]" aria-hidden="true"></i>
-                Independently confirmed against the Soroban contract.
+                <span>
+                    Independently confirmed against the Soroban contract.
+                    {integrity?.checked
+                        ? ' Stored record matches the on-chain digest, wallet, report reference, and revision link.'
+                        : ''}
+                </span>
             </p>
         );
     }
@@ -152,26 +183,64 @@ export default function StellarVerifyPanel({
     // exactly what will be signed.
     const [reviewing, setReviewing] = useState(false);
 
+    // Re-fetch the server-authoritative digest whenever the report content
+    // changes (e.g. after saving an edit) so stale proofs are detected.
+    const contentFingerprint = useMemo(
+        () =>
+            JSON.stringify([
+                report.title,
+                report.type,
+                report.status,
+                report.area,
+                report.city,
+                report.coverage,
+                report.periodStart,
+                report.periodEnd,
+                report.preparedBy,
+                report.autoPriorityAreas,
+                report.datasets,
+                report.areas,
+                report.sections,
+                report.recommendations,
+                report.avgSurfaceTemp,
+                report.peakTemp,
+                report.peakArea,
+                report.criticalCount,
+                report.highCount,
+                report.moderateCount,
+                report.avgCanopy,
+                report.mitigationProjects,
+                report.generatedAt,
+            ]),
+        [report],
+    );
+    const previousFingerprint = useRef(contentFingerprint);
+    useEffect(() => {
+        if (previousFingerprint.current === contentFingerprint) return;
+        previousFingerprint.current = contentFingerprint;
+        refresh();
+    }, [contentFingerprint, refresh]);
+
     const messageHash = prep?.hash ?? null;
     // Chain-truth check: ask the contract itself, independent of our database.
     const verification = useStellarVerification(messageHash);
 
-    const confirmed = history
-        .filter((record) => record.status === 'confirmed')
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    const currentProof =
-        confirmed.find((record) => record.stellarHash === messageHash) ?? null;
+    const summary = useMemo(() => summarizeProof(history, messageHash), [history, messageHash]);
+    const confirmed = summary.confirmed;
+    const currentProof = summary.currentProof;
+    const integrity = crossCheckProof(currentProof, verification.record);
     const justVerified =
         att.phase === 'verified' &&
         att.result &&
         att.result.reportHash === messageHash
             ? att.result
             : null;
-    const revision = currentProof
-        ? confirmed.findIndex((record) => record.id === currentProof.id) + 1
-        : justVerified
-          ? confirmed.length + 1
-          : 0;
+    const revision =
+        summary.activeRevision > 0
+            ? summary.activeRevision
+            : justVerified
+              ? confirmed.length + 1
+              : 0;
 
     const busy = IN_FLIGHT_PHASES.has(att.phase);
 
@@ -305,7 +374,11 @@ export default function StellarVerifyPanel({
                             Re-open this report to re-check it.
                         </p>
                     ) : currentProof ? (
-                        <VerificationStatusLine verification={verification} context="verified" />
+                        <VerificationStatusLine
+                            verification={verification}
+                            integrity={integrity}
+                            context="verified"
+                        />
                     ) : (
                         <p className="flex items-start gap-[7px] text-[12px] leading-relaxed text-mint">
                             <i className="fa-solid fa-circle-check mt-[2px]" aria-hidden="true"></i>
@@ -313,6 +386,7 @@ export default function StellarVerifyPanel({
                         </p>
                     )}
                 </div>
+                <RevisionTimeline records={history} currentHash={messageHash} network={network} />
             </section>
         );
     }
@@ -354,6 +428,28 @@ export default function StellarVerifyPanel({
                 </p>
             ) : (
                 <>
+                    {summary.editedSinceProof && summary.latestProof ? (
+                        <div className="mb-[12px] rounded-[12px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[10px_12px] text-[12px] leading-relaxed text-[#ffb03a]">
+                            <p className="flex items-start gap-[7px] font-semibold">
+                                <i className="fa-solid fa-pen-to-square mt-[2px]" aria-hidden="true"></i>
+                                Edited since the last attestation
+                            </p>
+                            <p className="mt-[5px] pl-[19px]">
+                                This report&apos;s current content has a new digest and no longer matches
+                                the latest on-chain proof (version {confirmed.length}).{' '}
+                                <a
+                                    href={explorerTxUrl(summary.latestProof.txHash, network)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="underline"
+                                >
+                                    View the previous proof
+                                </a>
+                                . Attesting now records version {confirmed.length + 1}, linked to the
+                                previous digest.
+                            </p>
+                        </div>
+                    ) : null}
                     <VerificationStatusLine verification={verification} />
                     <div className="mt-[14px] grid grid-cols-1 gap-x-6 gap-y-4 border-t border-white/6 pt-[14px] sm:grid-cols-2">
                         <div className="sm:col-span-2">
@@ -553,6 +649,7 @@ export default function StellarVerifyPanel({
                     )}
                 </>
             )}
+            <RevisionTimeline records={history} currentHash={messageHash} network={network} />
         </section>
     );
 }
