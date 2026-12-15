@@ -271,8 +271,9 @@ export default function Settings() {
                 <PanelHead title="Stellar Wallet" />
                 <p className="mb-4 text-[12.5px] leading-5 text-[#888]">
                     Link your Stellar wallet to track its INIT.AI report attestations. Linking
-                    asks you to sign a one-time message (not a transaction, no network fee). A
-                    wallet is also linked automatically the first time you attest a report with it.
+                    proves wallet ownership by signing a one-time message. It is not a transaction,
+                    moves no funds, and costs no network fee. A wallet is also linked automatically
+                    the first time you attest a report with it.
                 </p>
                 <WalletLinkCard showHistoryLink />
             </Card>
