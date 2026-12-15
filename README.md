@@ -21,13 +21,14 @@ The platform transforms complex environmental data into actionable information f
 ```bash
 npm install
 cp .env.example .env              # frontend env (VITE_API_URL, Stellar Testnet config)
-# for local backend only: cp backend/.env.example backend/.env  # then set DATABASE_URL
+# for local backend only:
+cp backend/.env.example backend/.env   # defaults to local SQLite (backend/local.db)
 npm run dev        # start the Vite dev server
 npm run build      # typecheck + production build (outputs to dist/)
 npm run preview    # serve the production build
 ```
 
-> Backend is deployed at `https://api.initai.site` â€” `npm run dev` works without a local backend. For local API/database work see [`backend/README.md`](backend/README.md).
+> Backend is deployed at `https://api.initai.site` â€” `npm run dev` can also run against it, but local backend development defaults to an isolated SQLite database. Never point a local `backend/.env` at the production Neon database; use a Neon dev branch instead. For local API/database work see [`backend/README.md`](backend/README.md).
 
 ## Notes
 
