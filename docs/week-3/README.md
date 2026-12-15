@@ -5,7 +5,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 | Item | Value |
 |---|---|
 | Weekly branch | `week-3/wallet-verification-ui` |
-| Pull request | Opened from this branch — see the GitHub pull request list for this title |
+| Pull request | [#7 — feat(week-3): wallet verification flow, revision integrity, and public proof verification](https://github.com/cseanx/INIT.AI/pull/7) |
 | Contract | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
 | Network | Stellar Testnet (default) · Mainnet-capable behind explicit opt-in |
 | Evidence cut-off | 15 December 2026 |
@@ -15,7 +15,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 
 | Item | Where it is recorded |
 |---|---|
-| GitHub PR / weekly branch with commits | This branch; feature commits listed below |
+| GitHub PR / weekly branch with commits | PR #7; feature commits listed below |
 | Screenshots | `docs/week-3/assets/public-verify.jpg` — live `/verify` run against the production mirror and Stellar Testnet contract. Wallet-flow captures will be added with the Proof of Shipping PDF. |
 | Documentation / demo evidence | This README; `docs/rpc-errors.md`, `docs/canonical-v1.md`; Week 3 Proof of Shipping PDF pending |
 | X weekly ship post | Not published yet (pending) |
