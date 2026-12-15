@@ -45,7 +45,11 @@ from app.services.wallet_indexer import (
     record_chain_attestation,
     sync_wallet,
 )
-from app.services.wallet_link import SEP53_PREFIX, build_link_message
+from app.services.wallet_link import (
+    SEP53_PREFIX,
+    build_link_message,
+    verify_wallet_link_signature,
+)
 
 TESTNET_CONTRACT = settings.stellar_testnet_contract_id
 
@@ -58,8 +62,25 @@ def _keypair() -> tuple[Ed25519PrivateKey, str]:
     return private, codec.strkey_encode(6 << 3, raw)
 
 
-def _sign(private: Ed25519PrivateKey, message: str, *, sep53: bool = True) -> str:
-    payload = (SEP53_PREFIX if sep53 else b"") + message.encode("utf-8")
+def _sign(
+    private: Ed25519PrivateKey,
+    message: str,
+    *,
+    sep53: bool = True,
+    legacy_prefix: bool = False,
+) -> str:
+    """Sign a message the way Freighter does (current SEP-53 signs the
+    SHA-256 digest of the prefixed bytes). ``legacy_prefix`` / ``sep53=False``
+    reproduce older wallet behaviours for compatibility tests."""
+    import hashlib
+
+    message_bytes = message.encode("utf-8")
+    if sep53:
+        payload = hashlib.sha256(SEP53_PREFIX + message_bytes).digest()
+    elif legacy_prefix:
+        payload = SEP53_PREFIX + message_bytes
+    else:
+        payload = message_bytes
     return base64.b64encode(private.sign(payload)).decode("ascii")
 
 
@@ -176,6 +197,39 @@ def test_signed_message_link_flow_and_wallet_uniqueness(env):
     assert tc.get("/api/wallets").json() == []
     state["user"] = user1
     assert len(tc.get("/api/wallets").json()) == 1
+
+
+def test_sep53_reference_vector_verifies():
+    """Official SEP-53 test vector (spec v1.0.0): Freighter-compatible wallets
+    sign SHA-256("Stellar Signed Message:\\n" + message)."""
+    address = "GBXFXNDLV4LSWA4VB7YIL5GBD7BVNR22SGBTDKMO2SBZZHDXSKZYCP7L"
+    signature = (
+        "fO5dbYhXUhBMhe6kId/cuVq/AfEnHRHEvsP8vXh03M1uLpi5e46yO2Q8rEBzu3feXQewcQE5GArp88u6ePK6BA=="
+    )
+    assert verify_wallet_link_signature(address, "Hello, World!", signature) is True
+    assert verify_wallet_link_signature(address, "Hello, World?", signature) is False
+
+
+def test_verify_accepts_legacy_encodings_and_rejects_tampering():
+    private, public_key = _keypair()
+    message = build_link_message(public_key, "testnet", "nonce-123", "2026-12-15T00:00:00+00:00")
+    # Current SEP-53 (hashed), legacy prefixed raw, raw message.
+    assert verify_wallet_link_signature(public_key, message, _sign(private, message)) is True
+    assert (
+        verify_wallet_link_signature(
+            public_key, message, _sign(private, message, sep53=False, legacy_prefix=True)
+        )
+        is True
+    )
+    assert (
+        verify_wallet_link_signature(public_key, message, _sign(private, message, sep53=False))
+        is True
+    )
+    # Signature for a different message or by a different wallet must fail.
+    other_message = message.replace("nonce-123", "nonce-999")
+    assert verify_wallet_link_signature(public_key, other_message, _sign(private, message)) is False
+    _other_private, other_public = _keypair()
+    assert verify_wallet_link_signature(other_public, message, _sign(private, message)) is False
 
 
 def test_link_accepts_raw_message_signature_and_rejects_expired(env):
