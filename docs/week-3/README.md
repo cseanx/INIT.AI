@@ -27,6 +27,9 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 | Transactions filters + live refresh | `src/pages/Transactions.tsx`, `src/services/stellar/events.ts` |
 | Proof receipts + tx lookup | `src/services/stellar/receipt.ts`, `GET /api/stellar/attestation/tx/{tx_hash}` |
 | Flow state-machine tests | `src/services/stellar/flow.ts`, `tests/attestationFlow.test.ts` |
+| Field-level change diff | `backend/app/api/reports.py` (off-chain snapshot), `src/services/stellar/proof.ts`, `StellarVerifyPanel.tsx` |
+| Accessibility + mobile pass | Live phase status, alert/status roles, focus/touch targets, mobile capture `docs/week-3/assets/public-verify-mobile.jpg` |
+| Developer adoption snapshot | `GET /api/transactions/overview` `adoption` field, `DeveloperAdoptionCard.tsx`, `src/utils/adoption.ts` |
 
 ## Week 3 features
 
@@ -165,6 +168,51 @@ network accepts it. It never contains keys or report content.
   signature, duplicate digest, confirmation timeout + pending record,
   mirror-save warning, unavailable readback, and recheck recovery.
 
+### 9. Field-level “what changed since attestation”
+
+- `POST /api/reports/{id}/attestation` now stores the exact attested canonical
+  report payload snapshot off-chain in `ReportAttestation.meta["canonical_payload"]`
+  (no new migration; raw report content still never goes on-chain).
+- `diffCanonicalPayloads` compares the latest attested snapshot against the
+  current `xdr-prepare` canonical payload and reports changed fields with
+  human-readable labels plus **Attested → Now** previews.
+- The stale-proof banner lists changed fields (e.g. `Recommendations`,
+  `Average surface temperature`, `Areas`) and keeps the digest mismatch as the
+  source of truth. Older attestations without a stored snapshot degrade
+  gracefully with “Field-level changes are unavailable for this earlier proof”.
+- Legacy/current snapshots are read defensively (`canonical_payload` /
+  `canonicalPayload`); malformed snapshots never break the panel.
+
+### 10. Accessibility and mobile pass
+
+- Verification modal: live `role="status"` phase announcements, `aria-busy`,
+  `aria-current="step"` progress, `role="alert"` failures, 44px minimum action
+  buttons with visible `focus-visible` outlines, wrapping action rows, and
+  animated icons hidden from assistive tech.
+- `/verify`: helper/error copy connected with `aria-describedby`, error
+  `role="alert"`, `aria-busy` on the live results region, larger network/mode
+  toggle and action touch targets, and a mobile 390×844 capture
+  (`docs/week-3/assets/public-verify-mobile.jpg`).
+- Transactions + recovery cards: labelled search/filters, keyboard-scrollable
+  table region, `aria-expanded` details toggles with descriptive labels,
+  status/alert roles, and larger touch targets across toolbar, recovery, and
+  filter controls.
+- Report panel: live in-flight phase chip (`role="status"`), `aria-busy` on
+  the attestation section, and announcement-ready recovery banners.
+
+### 11. Developer adoption snapshot
+
+- `GET /api/transactions/overview` returns an `adoption` snapshot **only** for
+  developer accounts (`canViewAll: true`); regular users receive `null`.
+- Counts global confirmed `report_attestation` transactions on Stellar Testnet
+  (independent of scope/filters) against the sprint targets: **≥ 3 confirmed
+  Testnet attestations across ≥ 2 unique signing wallets**.
+- Developer-only `DeveloperAdoptionCard` on Transactions shows both progress
+  bars, target-met badges, overall target status, and latest confirmed time;
+  Mainnet confirmations are explicitly excluded.
+- New backend tests cover developer-only visibility, scope/filter independence,
+  Testnet-only counting, unique wallets, and target-met flags.
+
 ## Week 3 commits
 
 | Commit | What it adds |
@@ -179,19 +227,25 @@ network accepts it. It never contains keys or report content.
 | `8d11e4e` `feat(verify): add proof receipts and transaction-hash lookup` | JSON proof receipts, public tx-hash lookup endpoint + Horizon resolver, `/verify?tx=` flow, receipt/lookup tests |
 | `37b96c7` `test(stellar): extract attestation flow state machine and cover paths` | Pure flow reducer + dependency-injected runners, hook refactor, mocked flow tests |
 | `8d73640` `test(stellar): cover pending attestation recovery paths` | Recovery-service tests for saved, still-pending, missing tx hash, RPC failure, and persist failure cases |
-| Docs update commit | Refreshes this index, test counts, captures, and feature notes for PR #7 |
+| `b46c61a` + docs updates `docs(week-3)` | Evidence index, capture refresh, recovery/transaction/receipt/flow-test notes, updated counts |
+| `39520e1` `Merge remote-tracking branch 'origin/main'` | Syncs current `main` (including direct-to-main wallet-link polish) into the PR branch |
+| `14de280` `feat(reports): show field-level changes since the last attestation` | Off-chain canonical snapshot in attestation meta, snapshot diff helper + labels, stale-banner changed-field list, backend + frontend diff tests |
+| `7b6cf98` `feat(ui): improve accessibility and mobile behavior of verification surfaces` | Live phase status, alert/status roles, focus-visible outlines, touch targets, keyboard-scroll table region, mobile `/verify` capture |
+| `d846bdd` `feat(transactions): add developer Testnet adoption snapshot` | Developer-only adoption API field + card with target progress bars, backend tests, frontend helper tests |
+| Docs snapshot commit | Adds the new features, commits, test counts, and mobile capture to this index |
 
 ## Evidence and checks
 
 | Check | Result |
 |---|---|
-| Frontend tests | `npm test` → **61 passed** (10 files) |
+| Frontend tests | `npm test` → **76 passed** (13 files) |
 | Frontend build | `npm run build` → passed (TypeScript + Vite) |
-| Backend regression | `cd backend && py -m pytest tests -q` → **113 passed** (tracked branch suite) |
+| Backend regression | `cd backend && py -m pytest tests -q` → **118 passed** (tracked branch suite) |
 | Live public verifier (local dev against production API + Stellar Testnet) | Attested report #7 digest `923ab672…507a4` → **Proof verified on Stellar Testnet**, ledger `4309716`, stored record matches on-chain fields, current content matches |
 | Chain-only path | Digest `bbbb…bbbb` (v3 contract smoke attestation, not in the API mirror) → verified with contract-only fields and an explicit "no mirror record" notice |
 | Tx-hash lookup (local backend + Horizon + Testnet) | `/api/stellar/attestation/tx/431266e6…89?network=testnet` → `source: horizon`, resolved digest `923ab672…507a4`, contract `CBQSI2…BUBXF`, wallet `GBBU32EB…FAHY`, ledger `4309716`; `/verify?tx=431266…` resolved and displayed the contract-verified proof |
-| Capture | `docs/week-3/assets/public-verify.jpg` |
+| Mobile `/verify` check | 390×844 viewport loaded and verified the report #7 proof; capture at `docs/week-3/assets/public-verify-mobile.jpg` |
+| Captures | `docs/week-3/assets/public-verify.jpg`, `docs/week-3/assets/public-verify-mobile.jpg` |
 
 ## Reproduce
 
@@ -199,15 +253,15 @@ From the repository root:
 
 ```bash
 npm test
-# Test Files  10 passed (10)
-# Tests       61 passed (61)
+# Test Files  13 passed (13)
+# Tests       76 passed (76)
 
 npm run build
 # tsc -b && vite build passes
 
 cd backend
 py -m pytest tests -q
-# 113 passed on this branch (tracked tests)
+# 118 passed on this branch (tracked tests)
 ```
 
 Manual checks (with the frontend running against an API that has the public
@@ -228,6 +282,9 @@ http://localhost:5173/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452bd
 - `src/services/stellar/pending.ts` / `pendingRecovery.ts` — browser-local pending record + recovery
 - `src/services/stellar/receipt.ts` — `initai-proof-receipt/v1` builder and download helper
 - `src/services/stellar/events.ts` — in-tab activity refresh event
+- `src/utils/adoption.ts` / `src/components/wallets/DeveloperAdoptionCard.tsx` — developer adoption targets progress
+- `src/services/stellar/proof.ts` (diff helpers) — field-level snapshot comparison + labels
+- `backend/app/schemas/wallet.py` / `backend/app/api/wallets.py` — developer-only `adoption` snapshot
 - `src/components/reports/VerifyReportModal.tsx` — Reports-page verification dialog
 - `src/components/reports/StellarVerifyPanel.tsx` — report-detail verification panel
 - `src/components/reports/RevisionTimeline.tsx` — revision history UI
@@ -237,8 +294,8 @@ http://localhost:5173/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452bd
 - `src/pages/PublicVerify.tsx` — public `/verify` page (digest or tx hash, receipt, share)
 - `backend/app/api/stellar.py` — public lookup endpoints incl. tx hash
 - `backend/app/services/stellar_verify.py` — Horizon attest verification + tx resolution
-- `tests/stellarErrors.test.ts`, `tests/proof.test.ts`, `tests/pending.test.ts`, `tests/pendingRecovery.test.ts`, `tests/receipt.test.ts`, `tests/attestationFlow.test.ts` — new unit tests
-- `backend/tests/test_stellar_tx_lookup.py` — tx lookup/resolver tests
+- `tests/stellarErrors.test.ts`, `tests/proof.test.ts`, `tests/reportDiff.test.ts`, `tests/pending.test.ts`, `tests/pendingRecovery.test.ts`, `tests/receipt.test.ts`, `tests/attestationFlow.test.ts`, `tests/adoption.test.ts` — new unit tests
+- `backend/tests/test_stellar_tx_lookup.py` — tx lookup/resolver tests; `backend/tests/test_attestation_api.py` + `backend/tests/test_wallet_tracking.py` — snapshot + adoption coverage
 
 ## Notes
 
