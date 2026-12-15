@@ -57,6 +57,13 @@ export const ROUTES: RouteMeta[] = [
         title: 'Reports',
         sub: 'Generated intelligence briefs for stakeholders',
     },
+    {
+        path: '/transactions',
+        label: 'Transactions',
+        icon: 'fa-receipt',
+        title: 'Transactions',
+        sub: 'Linked wallets and Stellar attestation history',
+    },
 ];
 
 export const SETTINGS_ROUTE: RouteMeta = {

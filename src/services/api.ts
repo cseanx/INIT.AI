@@ -15,6 +15,13 @@ import type {
     SimulateResult,
     XdrPrepareParams,
 } from '../types/stellar';
+import type {
+    AttestationAttempt,
+    LinkedWallet,
+    TransactionsOverview,
+    WalletLinkChallenge,
+    WalletSyncResult,
+} from '../types/wallets';
 import { loadStoredReports } from '../reports/reportService';
 
 /* ==========================
@@ -319,6 +326,78 @@ export const api = {
                 method: 'POST',
                 body: JSON.stringify(body),
             }),
+
+        /** Track the intent to attest (pending) before the wallet is asked to sign. */
+        createAttestationAttempt: (
+            id: number | string,
+            body: { wallet: string; network: string },
+        ): Promise<AttestationAttempt> =>
+            authFetch<AttestationAttempt>(`/api/reports/${id}/attestation-attempts`, {
+                method: 'POST',
+                body: JSON.stringify(body),
+            }),
+
+        /** Close a pending attempt as failed (declined / rejected / timed out). */
+        failAttestationAttempt: (
+            id: number | string,
+            attemptId: number,
+            body: { errorCode?: string; errorMessage?: string },
+        ): Promise<AttestationAttempt> =>
+            authFetch<AttestationAttempt>(
+                `/api/reports/${id}/attestation-attempts/${attemptId}`,
+                {
+                    method: 'PATCH',
+                    body: JSON.stringify(body),
+                },
+            ),
+    },
+
+    wallets: {
+        /** Wallets linked to the signed-in account. */
+        list: (): Promise<LinkedWallet[]> => authFetch<LinkedWallet[]>('/api/wallets'),
+
+        createChallenge: (
+            publicKey: string,
+            network: string,
+        ): Promise<WalletLinkChallenge> =>
+            authFetch<WalletLinkChallenge>('/api/wallets/link-challenge', {
+                method: 'POST',
+                body: JSON.stringify({ publicKey, network }),
+            }),
+
+        link: (challengeId: number, signedMessage: string): Promise<LinkedWallet> =>
+            authFetch<LinkedWallet>('/api/wallets/link', {
+                method: 'POST',
+                body: JSON.stringify({ challengeId, signedMessage }),
+            }),
+
+        unlink: (walletId: number): Promise<{ message: string }> =>
+            authFetch<{ message: string }>(`/api/wallets/${walletId}`, {
+                method: 'DELETE',
+            }),
+
+        /** Backfill / incrementally sync this wallet's attest txs from Horizon. */
+        sync: (walletId: number): Promise<WalletSyncResult> =>
+            authFetch<WalletSyncResult>(`/api/wallets/${walletId}/sync`, {
+                method: 'POST',
+            }),
+    },
+
+    transactions: {
+        overview: (opts?: {
+            scope?: 'mine' | 'all';
+            network?: string;
+            status?: string;
+        }): Promise<TransactionsOverview> => {
+            const params = new URLSearchParams();
+            if (opts?.scope) params.set('scope', opts.scope);
+            if (opts?.network) params.set('network', opts.network);
+            if (opts?.status) params.set('status', opts.status);
+            const qs = params.toString();
+            return authFetch<TransactionsOverview>(
+                `/api/transactions/overview${qs ? `?${qs}` : ''}`,
+            );
+        },
     },
 
     auth: {

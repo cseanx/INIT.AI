@@ -134,6 +134,25 @@ export async function assertNetworkSelected(): Promise<void> {
     }
 }
 
+/** Sign a plain-text message (SEP-53 signed message) with the connected
+ *  account. Used to prove wallet ownership when linking a wallet. */
+export async function signMessage(message: string, address: string): Promise<string> {
+    const { StellarWalletsKit } = await getKit();
+    const config = getActiveConfig();
+    try {
+        const { signedMessage } = await StellarWalletsKit.signMessage(message, {
+            networkPassphrase: config.networkPassphrase,
+            address,
+        });
+        if (!signedMessage) {
+            throw new Error('The wallet returned an empty signature.');
+        }
+        return signedMessage;
+    } catch (err) {
+        throw normalizeWalletError(err);
+    }
+}
+
 /** Sign a prepared transaction XDR with the connected account. */
 export async function signTransaction(xdr: string, address: string): Promise<string> {
     const { StellarWalletsKit } = await getKit();

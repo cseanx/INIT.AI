@@ -6,6 +6,7 @@ import Switch from '../components/settings/Switch';
 import ThemePicker from '../components/settings/ThemePicker';
 import { usePreferences } from '../preferences/PreferencesContext';
 import { useAuth } from '../auth/AuthContext';
+import WalletLinkCard from '../components/wallets/WalletLinkCard';
 import { api } from '../services/api';
 
 const SUBHEAD_CLASSES = 'mb-[14px] block text-[12px] uppercase tracking-[.05em] text-[#999]';
@@ -264,6 +265,16 @@ export default function Settings() {
                         </button>
                     </div>
                 </div>
+            </Card>
+
+            <Card>
+                <PanelHead title="Stellar Wallet" />
+                <p className="mb-4 text-[12.5px] leading-5 text-[#888]">
+                    Link your Stellar wallet to track its INIT.AI report attestations. Linking
+                    asks you to sign a one-time message (not a transaction, no network fee). A
+                    wallet is also linked automatically the first time you attest a report with it.
+                </p>
+                <WalletLinkCard showHistoryLink />
             </Card>
 
             <Card>
