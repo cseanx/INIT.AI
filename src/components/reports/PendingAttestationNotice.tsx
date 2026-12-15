@@ -92,15 +92,23 @@ export default function PendingAttestationNotice({
                         to see whether a proof exists on-chain.
                     </p>
                 )}
-                {notice ? <p className="text-[#ffd89b]">{notice}</p> : null}
-                {error ? <p className="text-[#ff7a94]">{error}</p> : null}
+                {notice ? (
+                    <p role="status" className="text-[#ffd89b]">
+                        {notice}
+                    </p>
+                ) : null}
+                {error ? (
+                    <p role="alert" className="text-[#ff7a94]">
+                        {error}
+                    </p>
+                ) : null}
             </div>
             <div className="mt-[8px] flex flex-wrap items-center gap-2 pl-[19px]">
                 <button
                     type="button"
                     onClick={() => void handleRecover()}
                     disabled={busy}
-                    className="flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-[10px] border-none bg-[#ffb03a] px-3 text-[12px] font-semibold text-[#1a1205] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[10px] border-none bg-[#ffb03a] px-3 text-[12px] font-semibold text-[#1a1205] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <i
                         className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-rotate-right'} text-[11px]`}
@@ -112,7 +120,7 @@ export default function PendingAttestationNotice({
                     type="button"
                     onClick={dismiss}
                     disabled={busy}
-                    className="min-h-[34px] cursor-pointer rounded-[10px] border border-white/15 bg-white/[.05] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+                    className="min-h-[40px] cursor-pointer rounded-[10px] border border-white/15 bg-white/[.05] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                 >
                     Dismiss
                 </button>

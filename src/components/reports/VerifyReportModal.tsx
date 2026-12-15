@@ -36,9 +36,9 @@ const LABEL_CLASSES =
     'text-[12px] font-medium uppercase tracking-[.06em] text-[#999]';
 const VALUE_CLASSES = 'min-w-0 truncate text-[13px] text-white';
 const PRIMARY_BTN_CLASSES =
-    'flex cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[11px_20px] text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0';
+    'flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[11px_20px] text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0';
 const GHOST_BTN_CLASSES =
-    'cursor-pointer rounded-[14px] border border-white/12 bg-white/[.04] p-[11px_20px] text-[13px] font-semibold text-[#ccc] transition duration-200 hover:bg-white/9 hover:text-white';
+    'min-h-[44px] cursor-pointer rounded-[14px] border border-white/12 bg-white/[.04] p-[11px_20px] text-[13px] font-semibold text-[#ccc] transition duration-200 hover:bg-white/9 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 const FEE_NOTE_CLASSES =
     'flex items-start gap-[8px] rounded-[12px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[10px_12px] text-[12px] leading-relaxed text-[#ffb03a]';
 
@@ -81,6 +81,37 @@ function stepForPhase(phase: AttestationPhase): StepKey | null {
     }
 }
 
+function phaseAnnouncement(phase: AttestationPhase, networkLabel: string): string {
+    switch (phase) {
+        case 'connecting':
+            return 'Connecting to your Stellar wallet.';
+        case 'preparing':
+            return 'Preparing the attestation transaction and simulating it on Stellar.';
+        case 'signing':
+            return 'Waiting for your wallet signature. Check your wallet for the signature prompt.';
+        case 'submitting':
+            return 'Submitting the signed transaction to Stellar.';
+        case 'confirming':
+            return `Waiting for the transaction to be confirmed on Stellar ${networkLabel}.`;
+        case 'verifying':
+            return 'Transaction confirmed. Verifying the proof on-chain with verify.';
+        case 'verified':
+            return 'Report verified on Stellar.';
+        case 'failed':
+            return 'Verification did not complete.';
+        default:
+            return 'Ready to verify this report on Stellar.';
+    }
+}
+
+function LiveStatus({ message }: { message: string }) {
+    return (
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            {message}
+        </p>
+    );
+}
+
 /** Shorten long hex/addresses: first N … last M. */
 function shorten(value: string, head = 10, tail = 8): string {
     return value.length <= head + tail + 2 ? value : `${value.slice(0, head)}…${value.slice(-tail)}`;
@@ -100,23 +131,24 @@ function ProgressStepper({ phase, networkLabel }: { phase: AttestationPhase; net
     const activeStep = stepForPhase(phase);
     const currentIndex = steps.findIndex((step) => step.key === activeStep);
     return (
-        <ol className="flex flex-col gap-[8px]">
+        <ol className="flex flex-col gap-[8px]" aria-label="Attestation progress">
             {steps.map((step, index) => {
                 const done = currentIndex > index;
                 const current = currentIndex === index;
                 return (
                     <li
                         key={step.key}
+                        aria-current={current ? 'step' : undefined}
                         className={`flex items-center gap-[10px] text-[12.5px] ${
                             current ? 'font-semibold text-accent' : done ? 'text-mint' : 'text-[#999]'
                         }`}
                     >
                         {done ? (
-                            <i className="fa-solid fa-circle-check text-[13px]"></i>
+                            <i className="fa-solid fa-circle-check text-[13px]" aria-hidden="true"></i>
                         ) : current ? (
-                            <i className="fa-solid fa-spinner fa-spin text-[13px]"></i>
+                            <i className="fa-solid fa-spinner fa-spin text-[13px]" aria-hidden="true"></i>
                         ) : (
-                            <i className="fa-solid fa-circle text-[7px] opacity-50"></i>
+                            <i className="fa-solid fa-circle text-[7px] opacity-50" aria-hidden="true"></i>
                         )}
                         {step.label}
                         {current ? '…' : ''}
@@ -263,10 +295,12 @@ export default function VerifyReportModal({
                     aria-modal="true"
                     tabIndex={-1}
                     aria-label="Verifying report on Stellar"
+                    aria-busy="true"
                     className={CARD_CLASSES}
                 >
+                    <LiveStatus message={phaseAnnouncement(phase, config.label)} />
                     <h4 className="mb-[16px] flex items-center gap-[9px] text-[14px] font-semibold">
-                        <i className="fa-solid fa-cubes text-[13px] text-accent"></i>
+                        <i className="fa-solid fa-cubes text-[13px] text-accent" aria-hidden="true"></i>
                         Verifying on Stellar
                     </h4>
                     <ProgressStepper phase={phase} networkLabel={config.label} />
@@ -295,6 +329,7 @@ export default function VerifyReportModal({
                     aria-label="Report verified"
                     className={CARD_CLASSES}
                 >
+                    <LiveStatus message={phaseAnnouncement('verified', config.label)} />
                     <div className="mb-[14px] flex items-center gap-[12px]">
                         <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[rgba(0,255,132,.14)] text-[17px] text-mint">
                             <i className="fa-solid fa-check"></i>
@@ -347,7 +382,7 @@ export default function VerifyReportModal({
                             </span>
                         </p>
                     ) : null}
-                    <div className="mt-[16px] flex justify-end">
+                    <div className="mt-[16px] flex flex-wrap justify-end">
                         <button type="button" className={PRIMARY_BTN_CLASSES} onClick={onClose}>
                             Done
                         </button>
@@ -376,6 +411,7 @@ export default function VerifyReportModal({
                     aria-label={heading}
                     className={CARD_CLASSES}
                 >
+                    <LiveStatus message={`${heading}. ${flowError.message}`} />
                     <div className="mb-[12px] flex items-center gap-[12px]">
                         <span
                             className={`flex h-[38px] w-[38px] items-center justify-center rounded-full text-[16px] ${
@@ -398,6 +434,7 @@ export default function VerifyReportModal({
                         </div>
                     </div>
                     <p
+                        role="alert"
                         className={`mb-[8px] break-words rounded-[12px] p-[10px_12px] text-[12px] leading-snug ${
                             pendingConfirmation
                                 ? 'border border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a]'
@@ -551,8 +588,11 @@ export default function VerifyReportModal({
                 ) : null}
 
                 {prepError ? (
-                    <p className="mb-[10px] flex items-start gap-[7px] rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]">
-                        <i className="fa-solid fa-triangle-exclamation mt-[2px] text-[12px]"></i>
+                    <p
+                        role="alert"
+                        className="mb-[10px] flex items-start gap-[7px] rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]"
+                    >
+                        <i className="fa-solid fa-triangle-exclamation mt-[2px] text-[12px]" aria-hidden="true"></i>
                         <span>Could not prepare this attestation: {prepError}</span>
                     </p>
                 ) : null}
@@ -587,7 +627,7 @@ export default function VerifyReportModal({
                     </p>
                 ) : null}
 
-                <div className="flex justify-end gap-[10px]">
+                <div className="flex flex-wrap justify-end gap-[10px]">
                     <button type="button" className={GHOST_BTN_CLASSES} onClick={handleClose}>
                         Cancel
                     </button>

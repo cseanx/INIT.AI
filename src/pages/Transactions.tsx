@@ -24,7 +24,7 @@ type StatusFilter = 'all' | 'pending' | 'confirmed' | 'failed';
 type NetworkFilter = 'all' | 'testnet' | 'mainnet';
 
 const FILTER_CLASSES =
-    'min-h-[36px] cursor-pointer rounded-[12px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] font-medium text-white outline-none transition hover:bg-white/8 focus:border-primary [color-scheme:dark]';
+    'min-h-[40px] cursor-pointer rounded-[12px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] font-medium text-white outline-none transition hover:bg-white/8 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [color-scheme:dark]';
 
 function shortHash(value: string | null): string {
     if (!value) return '';
@@ -214,7 +214,8 @@ function TransactionRow({
                         type="button"
                         onClick={() => setExpanded((value) => !value)}
                         aria-expanded={expanded}
-                        className="mt-[6px] flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[11.5px] font-semibold text-[#999] transition hover:text-white"
+                        aria-label={`${expanded ? 'Hide' : 'Show'} details for transaction ${shortHash(tx.txHash)}`}
+                        className="mt-[4px] flex min-h-[36px] cursor-pointer items-center gap-1 rounded-[8px] border-none bg-transparent px-1 text-[11.5px] font-semibold text-[#999] transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                         <i
                             className={`fa-solid fa-chevron-${expanded ? 'up' : 'down'} text-[9px]`}
@@ -403,7 +404,10 @@ export default function Transactions() {
     return (
         <Page className="flex flex-col gap-4 sm:gap-5">
             {error ? (
-                <div className="rounded-[14px] border border-accent/25 bg-accent/10 p-[12px_14px] text-[13px] text-accent">
+                <div
+                    role="alert"
+                    className="rounded-[14px] border border-accent/25 bg-accent/10 p-[12px_14px] text-[13px] text-accent"
+                >
                     {error}
                 </div>
             ) : null}
@@ -424,7 +428,7 @@ export default function Transactions() {
                                                 if (scope === option) return;
                                                 void load({ scope: option });
                                             }}
-                                            className={`cursor-pointer rounded-[9px] border-none px-[12px] py-[6px] text-[12px] font-semibold transition ${
+                                            className={`min-h-[40px] cursor-pointer rounded-[9px] border-none px-[12px] py-[6px] text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                                                 scope === option
                                                     ? 'bg-white/12 text-white'
                                                     : 'bg-transparent text-[#999] hover:text-white'
@@ -439,7 +443,7 @@ export default function Transactions() {
                                 type="button"
                                 onClick={handleSyncOwnWallets}
                                 disabled={syncing || loading || refreshing}
-                                className="flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+                                className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] font-medium text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                             >
                                 <i
                                     className={`fa-solid ${syncing ? 'fa-spinner fa-spin' : 'fa-rotate'}`}
@@ -456,7 +460,10 @@ export default function Transactions() {
                     remains the source of truth — open any transaction in Stellar Expert to verify it.
                 </p>
                 {syncNotice ? (
-                    <p className="mb-4 rounded-[12px] border border-mint/25 bg-mint/10 p-[10px_12px] text-[12.5px] text-mint">
+                    <p
+                        role="status"
+                        className="mb-4 rounded-[12px] border border-mint/25 bg-mint/10 p-[10px_12px] text-[12.5px] text-mint"
+                    >
                         {syncNotice}
                     </p>
                 ) : null}
@@ -520,7 +527,7 @@ export default function Transactions() {
                                     onChange={(event) => setSearch(event.target.value)}
                                     placeholder="Search wallet, report, tx hash, or error…"
                                     aria-label="Search transactions"
-                                    className="min-h-[36px] w-full rounded-[12px] border border-white/10 bg-white/[.04] pl-9 pr-3 text-[12.5px] text-white outline-none transition placeholder:text-[#777] focus:border-primary"
+                                    className="min-h-[40px] w-full rounded-[12px] border border-white/10 bg-white/[.04] pl-9 pr-3 text-[12.5px] text-white outline-none transition placeholder:text-[#777] focus:border-primary"
                                 />
                             </div>
                             <select
@@ -548,7 +555,7 @@ export default function Transactions() {
                                 <button
                                     type="button"
                                     onClick={resetFilters}
-                                    className="flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-white/10 bg-transparent px-3 text-[12px] font-semibold text-[#ccc] transition hover:bg-white/8 hover:text-white"
+                                    className="flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-[12px] border border-white/10 bg-transparent px-3 text-[12px] font-semibold text-[#ccc] transition hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                                 >
                                     <i className="fa-solid fa-xmark text-[11px]" aria-hidden="true"></i>
                                     Clear filters
@@ -576,7 +583,12 @@ export default function Transactions() {
                                 : filteredTransactions.length
                         })`}
                     />
-                    <div className="oc-table overflow-x-auto">
+                    <div
+                        className="oc-table overflow-x-auto rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        role="region"
+                        aria-label="Transaction history table"
+                        tabIndex={0}
+                    >
                         <table className="w-full min-w-[820px] border-collapse text-left">
                             <thead>
                                 <tr className="text-[11px] uppercase tracking-[.05em] text-[#999]">
@@ -607,7 +619,7 @@ export default function Transactions() {
                         <button
                             type="button"
                             onClick={resetFilters}
-                            className="mt-3 min-h-[36px] cursor-pointer rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10"
+                            className="mt-3 min-h-[40px] cursor-pointer rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             Clear filters
                         </button>
