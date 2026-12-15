@@ -6,7 +6,8 @@
 ========================== */
 
 import { useCallback, useState } from 'react';
-import { STELLAR_ENABLED } from '../services/stellar/client';
+import { STELLAR_ENABLED, getActiveNetwork } from '../services/stellar/client';
+import { api } from '../services/api';
 import {
     attestOnChain,
     fetchChainAttestation,
@@ -31,6 +32,8 @@ export interface AttestRequest {
     reportRef: string;
     /** Optional previous hash for on-chain revision chain — null for first version. */
     prevHash?: string | null;
+    /** When set, a pending attempt row is recorded before the wallet signs. */
+    reportId?: number;
 }
 
 export interface UseStellarAttestation {
@@ -58,6 +61,8 @@ export function useStellarAttestation(): UseStellarAttestation {
             setError(null);
             setResult(null);
             setChainRecord(null);
+            let attemptId: number | null = null;
+            let attemptReportId: number | undefined;
 
             try {
                 let address = wallet.address;
@@ -90,6 +95,21 @@ export function useStellarAttestation(): UseStellarAttestation {
                     return res;
                 }
 
+                // Ledger tracking: record the pending attempt before signing.
+                // Best-effort — tracking must never block the attestation.
+                if (request.reportId !== undefined) {
+                    attemptReportId = request.reportId;
+                    try {
+                        const attempt = await api.reports.createAttestationAttempt(
+                            request.reportId,
+                            { wallet: address, network: getActiveNetwork() },
+                        );
+                        attemptId = attempt.id;
+                    } catch {
+                        attemptId = null;
+                    }
+                }
+
                 setPhase('signing');
                 await assertNetworkSafe();
 
@@ -109,12 +129,21 @@ export function useStellarAttestation(): UseStellarAttestation {
                 if (record) setChainRecord(record);
 
                 setPhase('verified');
-                const res: AttestationResult = { txHash, reportHash };
+                const res: AttestationResult = { txHash, reportHash, attemptId };
                 setResult(res);
                 return res;
             } catch (err) {
                 const { normalizeWalletError } = await import('../services/stellar/wallet');
-                setError(normalizeWalletError(err).message);
+                const friendly = normalizeWalletError(err);
+                if (attemptId !== null && attemptReportId !== undefined) {
+                    void api.reports
+                        .failAttestationAttempt(attemptReportId, attemptId, {
+                            errorCode: 'failed',
+                            errorMessage: friendly.message,
+                        })
+                        .catch(() => undefined);
+                }
+                setError(friendly.message);
                 setPhase('idle');
                 return null;
             }

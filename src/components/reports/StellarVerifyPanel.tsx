@@ -184,7 +184,11 @@ export default function StellarVerifyPanel({
     const handleVerify = useCallback(async () => {
         if (!canAttest || !message || typeof report.id !== 'number') return;
         setSaveError(null);
-        const result = await att.attest({ reportHash: message.hash, reportRef: String(report.id) });
+        const result = await att.attest({
+            reportHash: message.hash,
+            reportRef: String(report.id),
+            reportId: report.id,
+        });
         if (!result) return;
 
         // Persist the proof off-chain once the chain confirmed it.
@@ -195,6 +199,7 @@ export default function StellarVerifyPanel({
                 contractId: config.contractId,
                 network,
                 wallet: wallet.address ?? '',
+                attemptId: result.attemptId ?? undefined,
                 meta: { source: 'web' },
             });
             await refresh();

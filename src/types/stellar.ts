@@ -39,6 +39,8 @@ export interface AttestationResult {
     txHash: string;
     /** SHA-256 hex of the canonical payload (what was proven). */
     reportHash: string;
+    /** Pending attempt row created before signing (when reportId was given). */
+    attemptId?: number | null;
 }
 
 /** Wallet session exposed to the UI. */
@@ -76,6 +78,8 @@ export interface RecordAttestationBody {
     network: string;
     wallet: string;
     meta?: Record<string, unknown>;
+    /** Pending attempt id from POST /reports/{id}/attestation-attempts. */
+    attemptId?: number | null;
 }
 
 /** Server-authoritative hash message (GET …/attestation-message). */

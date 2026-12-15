@@ -416,9 +416,22 @@ export default function VerifyReportModal({
         setChainRecord(null);
         setErrorKind('generic');
         setPhase('preparing');
+        // Ledger tracking: a pending row is written before signing so even
+        // declined / failed attempts are recorded for the Transactions page.
+        let attemptId: number | null = null;
         try {
             // Let the preparing state paint before the heavy SDK + RPC work.
             await new Promise<void>((resolve) => setTimeout(resolve, 120));
+            try {
+                const attempt = await api.reports.createAttestationAttempt(report.id, {
+                    wallet: walletAddress,
+                    network,
+                });
+                attemptId = attempt.id;
+            } catch {
+                // Tracking is best-effort and must never block an attestation.
+                attemptId = null;
+            }
             // 1-3: build `attest` invocation, simulate, prepare — then hand to
             // Freighter for the actual signature prompt. prevHash is on-chain revision link.
             setPhase('awaiting-signature');
@@ -458,6 +471,7 @@ export default function VerifyReportModal({
                     contractId: config.contractId,
                     network,
                     wallet: walletAddress,
+                    attemptId,
                     meta: { source: 'web', flow: 'reports-page-verify', prevHash: prevHash ?? null },
                 });
                 setPersistWarning(null);
@@ -473,6 +487,16 @@ export default function VerifyReportModal({
             onVerified?.();
         } catch (err) {
             const msg = normalizeWalletError(err).message;
+            const kind = classifyFlowError(msg);
+            // Close the pending attempt as failed (best-effort).
+            if (attemptId !== null) {
+                void api.reports
+                    .failAttestationAttempt(report.id, attemptId, {
+                        errorCode: kind,
+                        errorMessage: msg,
+                    })
+                    .catch(() => undefined);
+            }
             // Duplicate hash can also surface from the simulation step if the
             // fresh DB check raced. Treat it as already-greenlit, not a failure.
             if (msg.toLowerCase().includes('already been verified') && existingAttestation?.txHash) {
@@ -484,7 +508,7 @@ export default function VerifyReportModal({
                 return;
             }
             setFlowError(msg);
-            setErrorKind(classifyFlowError(msg));
+            setErrorKind(kind);
             setPhase('failed');
         }
     }, [report, walletAddress, reportHash, prevHash, hashLoading, runAttestation, onVerified, alreadyVerified, existingAttestation]);
