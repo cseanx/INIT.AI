@@ -15,8 +15,7 @@ class Report(Base):
 
     Every field the frontend report builder captures is stored here so
     generated reports round-trip to the database and back (edit → PUT).
-    `area` is a display string produced by the report builder; legacy
-    seeded rows fall back to `barangay_name`/city in the API schema.
+    `area` is a display string produced by the report builder.
     """
 
     __tablename__ = "reports"
@@ -65,23 +64,14 @@ class Report(Base):
         ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
     )
 
-    # Legacy: seeded reports referenced a single barangay.
-    barangay_id: Mapped[int | None] = mapped_column(
-        ForeignKey("barangays.id", ondelete="SET NULL"), index=True
-    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
     owner: Mapped["User | None"] = relationship(back_populates="reports")
-    barangay: Mapped["Barangay | None"] = relationship(back_populates="reports")  # type: ignore[name-defined]
     attestations: Mapped[list["ReportAttestation"]] = relationship(  # type: ignore[name-defined]
         back_populates="report", cascade="all, delete-orphan"
     )
-
-    @property
-    def barangay_name(self) -> str | None:
-        return self.barangay.name if self.barangay else None
 
     @property
     def owner_id(self) -> int | None:

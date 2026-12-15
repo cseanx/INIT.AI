@@ -141,3 +141,29 @@ def ensure_user_columns(engine: Engine) -> None:
     with engine.begin() as connection:
         for statement in _USER_ALTERS:
             connection.execute(text(statement))
+
+
+_LEGACY_DROP_STATEMENTS = [
+    # Drop the link from reports first, then the prototype tables in FK order.
+    "ALTER TABLE reports DROP COLUMN IF EXISTS barangay_id",
+    "DROP TABLE IF EXISTS mitigation_projects",
+    "DROP TABLE IF EXISTS canopy_data",
+    "DROP TABLE IF EXISTS heat_data",
+    "DROP TABLE IF EXISTS barangays",
+    "DROP TABLE IF EXISTS cities",
+]
+
+
+def ensure_legacy_schema_removed(engine: Engine) -> None:
+    """Remove the retired prototype catalog tables from existing databases.
+
+    The old ``cities`` / ``barangays`` / ``heat_data`` / ``canopy_data`` /
+    ``mitigation_projects`` tables held only mock demo rows; real values now
+    live in ``hotspot_snapshots``. Idempotent and Postgres-only, so production
+    Neon is cleaned on deploy without a manual migration step.
+    """
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as connection:
+        for statement in _LEGACY_DROP_STATEMENTS:
+            connection.execute(text(statement))
