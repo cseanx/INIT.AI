@@ -14,6 +14,7 @@ import type {
     RecordAttestationBody,
     ReportAttestationRecord,
     SimulateResult,
+    TxAttestationLookup,
     XdrPrepareParams,
 } from '../types/stellar';
 import type {
@@ -506,6 +507,17 @@ export const api = {
         lookupAttestation: (hash: string, network?: string): Promise<AttestationLookup> =>
             authFetch<AttestationLookup>(
                 `/api/stellar/attestation/${encodeURIComponent(hash)}${
+                    network ? `?network=${encodeURIComponent(network)}` : ''
+                }`,
+            ),
+
+        /** Week 3: resolve a Stellar transaction hash to its attestation digest. */
+        lookupAttestationByTx: (
+            txHash: string,
+            network?: string,
+        ): Promise<TxAttestationLookup> =>
+            authFetch<TxAttestationLookup>(
+                `/api/stellar/attestation/tx/${encodeURIComponent(txHash)}${
                     network ? `?network=${encodeURIComponent(network)}` : ''
                 }`,
             ),

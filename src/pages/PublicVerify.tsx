@@ -12,6 +12,11 @@ import {
 } from '../services/stellar/client';
 import { fetchChainAttestation } from '../services/stellar/attestation';
 import { crossCheckProof } from '../services/stellar/proof';
+import {
+    buildProofReceipt,
+    downloadJsonFile,
+    receiptFilename,
+} from '../services/stellar/receipt';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import type {
     AttestationLookup,
@@ -120,23 +125,31 @@ function TrustBoundary() {
 }
 
 /**
- * Public proof verification page (/verify?hash=...&network=...).
+ * Public proof verification page (/verify?hash=...|?tx=...&network=...).
  * Works without an account: combines INIT.AI's public mirror lookup with an
- * independent Soroban contract readback of verify(hash).
+ * independent Soroban contract readback of verify(hash). Accepts either a
+ * 64-hex digest or a Stellar transaction hash.
  */
 export default function PublicVerify() {
     const [params, setParams] = useSearchParams();
     const { network, config, available, setNetwork } = useStellarNetwork();
 
     const rawHash = params.get('hash') ?? params.get('digest') ?? '';
-    const submittedHash = normalizeHash(rawHash);
+    const rawTx = params.get('tx') ?? '';
+    const contractParam = (params.get('contract') ?? '').trim();
+    const contractOverride = /^C[A-Z2-7]{55}$/.test(contractParam) ? contractParam : '';
+    const urlHasTx = rawTx.trim().length > 0 && rawHash.trim().length === 0;
+    const [mode, setMode] = useState<'hash' | 'tx'>(urlHasTx ? 'tx' : 'hash');
+    const submittedHash = mode === 'hash' ? normalizeHash(rawHash) : '';
+    const submittedTx = mode === 'tx' ? normalizeHash(rawTx) : '';
+    const rawQuery = mode === 'tx' ? rawTx : rawHash;
     const queryNetworkRaw = (params.get('network') ?? '').toLowerCase();
     const requestedNetwork: StellarNetwork | null =
         queryNetworkRaw === 'testnet' || queryNetworkRaw === 'mainnet'
             ? (queryNetworkRaw as StellarNetwork)
             : null;
 
-    const [input, setInput] = useState(rawHash);
+    const [input, setInput] = useState(urlHasTx ? normalizeHash(rawTx) : normalizeHash(rawHash));
     const [inputError, setInputError] = useState<string | null>(null);
     const [status, setStatus] = useState<Status>('idle');
     const [result, setResult] = useState<LookupResultState | null>(null);
@@ -145,8 +158,15 @@ export default function PublicVerify() {
     const [copiedLink, setCopiedLink] = useState(false);
 
     useEffect(() => {
-        setInput(rawHash);
-    }, [rawHash]);
+        if (rawTx.trim().length > 0 && rawHash.trim().length === 0) {
+            setMode('tx');
+            setInput(rawTx);
+        } else if (rawHash.trim().length > 0) {
+            setMode('hash');
+            setInput(rawHash);
+        }
+        setInputError(null);
+    }, [rawHash, rawTx]);
 
     // Honour ?network= on first load (when that network is enabled in this build).
     useEffect(() => {
@@ -160,13 +180,71 @@ export default function PublicVerify() {
 
     const networkReady =
         !requestedNetwork || network === requestedNetwork || !available[requestedNetwork];
-    const hashInvalidInUrl = rawHash.trim().length > 0 && !HASH_RE.test(submittedHash);
+    const hashInvalidInUrl =
+        rawQuery.trim().length > 0 && !HASH_RE.test(normalizeHash(rawQuery));
 
     useEffect(() => {
         if (status === 'found' || status === 'not-found') setCopiedLink(false);
-    }, [status, submittedHash, network]);
+    }, [status, submittedHash, submittedTx, network]);
+
+    // Resolve ?tx= to its digest, then hand off to the normal digest flow.
+    useEffect(() => {
+        if (mode !== 'tx' || !submittedTx || !HASH_RE.test(submittedTx)) {
+            if (mode === 'tx' && !submittedTx) {
+                setStatus('idle');
+                setResult(null);
+                setLoadError(null);
+            }
+            return;
+        }
+        if (!STELLAR_ENABLED) {
+            setStatus('error');
+            setLoadError('Stellar verification is not enabled in this deployment.');
+            return;
+        }
+        if (!networkReady) return;
+
+        let active = true;
+        setStatus('loading');
+        setResult(null);
+        setLoadError(null);
+        void (async () => {
+            try {
+                const resolved = await api.stellar.lookupAttestationByTx(submittedTx, network);
+                if (!active) return;
+                const next = new URLSearchParams(params);
+                next.delete('digest');
+                next.delete('tx');
+                next.set('hash', resolved.stellarHash.toLowerCase());
+                next.set('network', network);
+                if (!resolved.mirror && resolved.contractId) {
+                    next.set('contract', resolved.contractId);
+                } else {
+                    next.delete('contract');
+                }
+                setParams(next, { replace: true });
+            } catch (err) {
+                if (!active) return;
+                if (err instanceof ApiError && err.status === 404) {
+                    setResult(null);
+                    setStatus('not-found');
+                } else {
+                    setLoadError(
+                        err instanceof Error
+                            ? err.message
+                            : 'Could not resolve this transaction hash.',
+                    );
+                    setStatus('error');
+                }
+            }
+        })();
+        return () => {
+            active = false;
+        };
+    }, [mode, submittedTx, network, networkReady, reload, params, setParams]);
 
     useEffect(() => {
+        if (mode !== 'hash') return;
         if (!submittedHash || !HASH_RE.test(submittedHash)) {
             setStatus('idle');
             setResult(null);
@@ -188,8 +266,8 @@ export default function PublicVerify() {
         void (async () => {
             // Resolve the public mirror first so the contract read targets the
             // exact contract the proof was recorded on (older proofs may live on
-            // a superseded deployment). Without a mirror record, use this build's
-            // configured contract for the selected network.
+            // a superseded deployment). Without a mirror record, use the contract
+            // passed from a resolved transaction, then this build's configured one.
             let lookup: AttestationLookup | null = null;
             let lookupError: string | null = null;
             let lookupNotFound = false;
@@ -207,7 +285,7 @@ export default function PublicVerify() {
                     submittedHash,
                     undefined,
                     network,
-                    lookup?.contractId ?? config.contractId,
+                    lookup?.contractId ?? (contractOverride || config.contractId),
                 );
             } catch (err) {
                 chainError = err instanceof Error ? err.message : 'Could not read the contract.';
@@ -238,7 +316,7 @@ export default function PublicVerify() {
         return () => {
             active = false;
         };
-    }, [submittedHash, network, networkReady, reload, config.contractId]);
+    }, [mode, submittedHash, network, networkReady, reload, config.contractId, contractOverride]);
 
     const mirrorRecord = useMemo<ReportAttestationRecord | null>(() => {
         const lookup = result?.lookup;
@@ -268,15 +346,44 @@ export default function PublicVerify() {
         event.preventDefault();
         const normalized = normalizeHash(input);
         if (!HASH_RE.test(normalized)) {
-            setInputError('Enter a 64-character SHA-256 hex digest.');
+            setInputError(
+                mode === 'tx'
+                    ? 'Enter a 64-character Stellar transaction hash.'
+                    : 'Enter a 64-character SHA-256 hex digest.',
+            );
             return;
         }
         setInputError(null);
         const next = new URLSearchParams(params);
-        next.set('hash', normalized);
+        next.delete('digest');
+        next.delete('contract');
+        if (mode === 'tx') {
+            next.delete('hash');
+            next.set('tx', normalized);
+        } else {
+            next.delete('tx');
+            next.set('hash', normalized);
+        }
         next.set('network', network);
         setParams(next);
         setReload((value) => value + 1);
+    }
+
+    function switchMode(nextMode: 'hash' | 'tx') {
+        if (nextMode === mode) return;
+        setMode(nextMode);
+        setInput('');
+        setInputError(null);
+        setStatus('idle');
+        setResult(null);
+        setLoadError(null);
+        const nextParams = new URLSearchParams(params);
+        nextParams.delete('hash');
+        nextParams.delete('digest');
+        nextParams.delete('tx');
+        nextParams.delete('contract');
+        nextParams.set('network', network);
+        setParams(nextParams, { replace: true });
     }
 
     function chooseNetwork(next: StellarNetwork) {
@@ -287,9 +394,16 @@ export default function PublicVerify() {
         setParams(nextParams, { replace: true });
     }
 
+    const shareParams = new URLSearchParams();
+    if (mode === 'hash' && HASH_RE.test(submittedHash)) {
+        shareParams.set('hash', submittedHash);
+        shareParams.set('network', network);
+        if (contractOverride) shareParams.set('contract', contractOverride);
+    }
+    const shareQuery = shareParams.toString();
     const shareUrl =
-        typeof window !== 'undefined' && HASH_RE.test(submittedHash)
-            ? `${window.location.origin}/verify?hash=${submittedHash}&network=${network}`
+        typeof window !== 'undefined' && shareQuery
+            ? `${window.location.origin}/verify?${shareQuery}`
             : '';
 
     async function copyShareLink() {
@@ -305,14 +419,18 @@ export default function PublicVerify() {
 
     const displayHashError =
         inputError ??
-        (hashInvalidInUrl ? 'That digest is not a valid 64-character SHA-256 hex string.' : null);
+        (hashInvalidInUrl
+            ? mode === 'tx'
+                ? 'That transaction hash is not a valid 64-character hex string.'
+                : 'That digest is not a valid 64-character SHA-256 hex string.'
+            : null);
 
     const lookup = result?.lookup ?? null;
     const chain = result?.chain ?? null;
     const digest = chain?.hash ?? lookup?.stellarHash ?? submittedHash;
     const wallet = chain?.submitter ?? lookup?.wallet ?? null;
     const txHash = lookup?.txHash ?? null;
-    const contractId = lookup?.contractId ?? config.contractId;
+    const contractId = lookup?.contractId ?? (contractOverride || config.contractId);
     const reportRef = chain?.reportId ?? (lookup ? String(lookup.reportId) : null);
     const prevHash = chain ? chain.prevHash : lookup?.prevHash ?? null;
     const chainFound = status === 'found' && !!chain;
@@ -320,6 +438,36 @@ export default function PublicVerify() {
     const chainUnavailable = status === 'found' && !chain && !!result?.chainError;
     const mismatched = chainFound && integrity.checked && !integrity.ok;
     const verifiedOnChain = chainFound && !mismatched;
+    const notFoundValue = mode === 'tx' ? normalizeHash(rawTx) : submittedHash;
+
+    function handleDownloadReceipt() {
+        const recordedAt = chain
+            ? new Date(chain.recordedAt * 1000).toISOString()
+            : lookup?.createdAt
+              ? String(lookup.createdAt)
+              : null;
+        const receipt = buildProofReceipt({
+            network,
+            contractId,
+            reportDigest: digest,
+            previousDigest: prevHash,
+            transactionHash: txHash,
+            submittingWallet: wallet ?? '',
+            reportReference: reportRef,
+            reportTitle: lookup?.reportTitle ?? null,
+            ledgerSequence: chain?.ledgerSequence ?? null,
+            recordedAt,
+            matchesCurrentContent: lookup ? lookup.matchesCurrentContent : null,
+            integrity: {
+                checked: integrity.checked,
+                ok: integrity.ok,
+                issues: integrity.issues.map((issue) => issue.message),
+            },
+            mirrorLookup: lookup ? 'found' : result?.lookupNotFound ? 'missing' : 'unavailable',
+            contractReadback: chain ? 'verified' : chainMissing ? 'missing' : 'unavailable',
+        });
+        downloadJsonFile(receiptFilename(receipt), receipt);
+    }
 
     return (
         <div className="background fixed inset-0 overflow-y-auto">
@@ -379,8 +527,31 @@ export default function PublicVerify() {
                     </div>
 
                     <form onSubmit={handleSubmit} className="mt-6" noValidate>
+                        <div
+                            className="mb-3 inline-flex rounded-[12px] border border-white/10 bg-white/[.03] p-[3px]"
+                            role="group"
+                            aria-label="Lookup type"
+                        >
+                            {(['hash', 'tx'] as const).map((option) => (
+                                <button
+                                    key={option}
+                                    type="button"
+                                    aria-pressed={mode === option}
+                                    onClick={() => switchMode(option)}
+                                    className={`cursor-pointer rounded-[9px] border-none px-[11px] py-[6px] text-[12px] font-semibold transition ${
+                                        mode === option
+                                            ? 'bg-white/12 text-white'
+                                            : 'bg-transparent text-[#999] hover:text-white'
+                                    }`}
+                                >
+                                    {option === 'hash' ? 'By report digest' : 'By transaction hash'}
+                                </button>
+                            ))}
+                        </div>
                         <label htmlFor="verify-hash" className={LABEL_CLASSES}>
-                            Report digest · SHA-256
+                            {mode === 'tx'
+                                ? 'Stellar transaction hash'
+                                : 'Report digest · SHA-256'}
                         </label>
                         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                             <input
@@ -391,7 +562,11 @@ export default function PublicVerify() {
                                     setInput(event.target.value);
                                     if (inputError) setInputError(null);
                                 }}
-                                placeholder="Paste a 64-character SHA-256 hex digest"
+                                placeholder={
+                                    mode === 'tx'
+                                        ? 'Paste a 64-character Stellar transaction hash'
+                                        : 'Paste a 64-character SHA-256 hex digest'
+                                }
                                 autoComplete="off"
                                 spellCheck={false}
                                 aria-invalid={displayHashError ? true : undefined}
@@ -408,8 +583,9 @@ export default function PublicVerify() {
                             </p>
                         ) : (
                             <p className="mt-2 text-[12px] leading-relaxed text-[#888]">
-                                No account or wallet needed. The check reads both INIT.AI&apos;s
-                                public proof index and the Soroban contract directly.
+                                No account or wallet needed. Paste either a report digest or a Stellar
+                                transaction hash; the check reads INIT.AI&apos;s public proof index and
+                                the Soroban contract directly.
                             </p>
                         )}
                     </form>
@@ -448,12 +624,17 @@ export default function PublicVerify() {
                             <div className="rounded-[14px] border border-[#ffb03a]/30 bg-[#ffb03a]/10 p-[14px_16px] text-[13px] leading-relaxed text-[#ffb03a]">
                                 <p className="flex items-start gap-[8px] font-semibold">
                                     <i className="fa-solid fa-circle-info mt-[2px]" aria-hidden="true"></i>
-                                    No attestation was found for this digest on Stellar {config.label}.
+                                    No attestation was found for this{' '}
+                                    {mode === 'tx' ? 'transaction hash' : 'digest'} on Stellar{' '}
+                                    {config.label}.
                                 </p>
-                                <p className="mt-1 break-all pl-[22px] font-mono text-[12px]">{submittedHash}</p>
+                                <p className="mt-1 break-all pl-[22px] font-mono text-[12px]">
+                                    {notFoundValue}
+                                </p>
                                 <p className="mt-1 pl-[22px]">
-                                    Confirm you pasted the complete SHA-256 digest and that you are
-                                    checking the same network the report was attested on.
+                                    {mode === 'tx'
+                                        ? 'Confirm you pasted the complete Stellar transaction hash and that it is a successful INIT.AI attestation on this network.'
+                                        : 'Confirm you pasted the complete SHA-256 digest and that you are checking the same network the report was attested on.'}
                                 </p>
                             </div>
                         ) : null}
@@ -664,26 +845,39 @@ export default function PublicVerify() {
                                     </div>
                                 ) : null}
 
-                                {shareUrl ? (
-                                    <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/6 pt-4">
-                                        <button
-                                            type="button"
-                                            onClick={() => void copyShareLink()}
-                                            className="flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
-                                        >
-                                            <i
-                                                className={`fa-solid ${
-                                                    copiedLink ? 'fa-check text-mint' : 'fa-link'
-                                                } text-[11.5px]`}
-                                                aria-hidden="true"
-                                            ></i>
-                                            {copiedLink ? 'Proof link copied' : 'Copy proof link'}
-                                        </button>
-                                        <span className="text-[11.5px] text-[#888]">
-                                            Share this page; anyone can re-run the same contract check.
-                                        </span>
-                                    </div>
-                                ) : null}
+                                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/6 pt-4">
+                                    <button
+                                        type="button"
+                                        onClick={handleDownloadReceipt}
+                                        className="flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
+                                    >
+                                        <i
+                                            className="fa-solid fa-file-arrow-down text-[11.5px] text-accent"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Download proof receipt
+                                    </button>
+                                    {shareUrl ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => void copyShareLink()}
+                                                className="flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
+                                            >
+                                                <i
+                                                    className={`fa-solid ${
+                                                        copiedLink ? 'fa-check text-mint' : 'fa-link'
+                                                    } text-[11.5px]`}
+                                                    aria-hidden="true"
+                                                ></i>
+                                                {copiedLink ? 'Proof link copied' : 'Copy proof link'}
+                                            </button>
+                                            <span className="text-[11.5px] text-[#888]">
+                                                Share this page; anyone can re-run the same contract check.
+                                            </span>
+                                        </>
+                                    ) : null}
+                                </div>
                             </div>
                         ) : null}
                     </div>
