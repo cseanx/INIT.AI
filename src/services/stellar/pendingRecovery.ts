@@ -7,6 +7,7 @@
 
 import { api } from '../api';
 import { fetchChainAttestation } from './attestation';
+import { notifyTransactionsChanged } from './events';
 import { clearPendingAttestation, type PendingAttestation } from './pending';
 
 export type PendingRecoveryResult =
@@ -80,5 +81,6 @@ export async function recoverPendingAttestation(
     }
 
     clearPendingAttestation(pending.network, pending.reportId);
+    notifyTransactionsChanged();
     return { status: 'recovered', ledgerSequence: record.ledgerSequence };
 }

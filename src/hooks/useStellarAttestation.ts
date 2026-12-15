@@ -35,6 +35,7 @@ import {
     classifyAttestationError,
     type AttestationFailure,
 } from '../services/stellar/errors';
+import { notifyTransactionsChanged } from '../services/stellar/events';
 import {
     clearPendingAttestation,
     savePendingAttestation,
@@ -118,6 +119,7 @@ export function useStellarAttestation(): UseStellarAttestation {
                         prevHash: prep.prevHash ?? null,
                     },
                 });
+                notifyTransactionsChanged();
             } catch (err) {
                 // Chain confirmation is the source of truth; a database hiccup
                 // is surfaced as a warning, not a failed verification.
@@ -184,6 +186,7 @@ export function useStellarAttestation(): UseStellarAttestation {
                         network,
                     });
                     attemptId = attempt.id;
+                    notifyTransactionsChanged();
                 } catch {
                     attemptId = null;
                 }
@@ -256,7 +259,10 @@ export function useStellarAttestation(): UseStellarAttestation {
                             errorCode: failure.code,
                             errorMessage: failure.message,
                         })
-                        .catch(() => undefined);
+                        .then(
+                            () => notifyTransactionsChanged(),
+                            () => undefined,
+                        );
                 }
                 if (pendingSaved) {
                     if (failure.submittedMayConfirm && failure.txHash) {
