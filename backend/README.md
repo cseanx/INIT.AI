@@ -1,7 +1,9 @@
 # INIT.AI Backend
 
-FastAPI + PostgreSQL backend for the INIT.AI platform, deployed on
-**Vercel** (project `backend`, entrypoint `app.main:app`, see `vercel.json`).
+FastAPI backend for the INIT.AI platform, deployed on **Vercel** (project
+`backend`, entrypoint `app.main:app`, see `vercel.json`). Production uses
+PostgreSQL (Neon); local development defaults to a separate SQLite database so
+it cannot alter production.
 
 ## Do I still need to run `uvicorn app.main:app`?
 
@@ -16,9 +18,9 @@ and the frontend `.env` points straight at it via `VITE_API_URL`, so
 
 A local uvicorn instance is only needed when you want to:
 
-- run Alembic migrations or the seed script against a database,
 - debug API behavior locally,
-- develop against a throwaway/local PostgreSQL instead of Neon.
+- develop against an isolated local database,
+- test schema or seeding changes before deploying.
 
 To use a local server instead of the hosted one, set `VITE_API_URL=http://localhost:8000`
 in the root `.env` (and re-enable the Vite proxy block in `vite.config.ts` if you prefer same-origin calls), then follow the steps below.
@@ -26,7 +28,9 @@ in the root `.env` (and re-enable the Vite proxy block in `vite.config.ts` if yo
 ## Requirements
 
 - Python 3.12+
-- PostgreSQL (local, or a hosted instance such as Neon) — only for local runs
+- SQLite for the default local setup (built into Python)
+- PostgreSQL only if you want production parity (local Postgres or a Neon
+  **dev branch**)
 
 ## Setup
 
@@ -38,8 +42,23 @@ python -m venv .venv
 pip install -r requirements.txt
 
 cp .env.example .env
-# Edit .env and set DATABASE_URL (Neon connection string or local Postgres)
+# The example already points at sqlite:///./local.db
 ```
+
+The local database file is `backend/local.db` and is gitignored. Never put the
+production Neon connection string in `backend/.env`; production credentials
+belong only in the deployment environment.
+
+## Database isolation
+
+| Environment | Database | Notes |
+|---|---|---|
+| Local default | `backend/local.db` (SQLite) | Separate from production; schema comes from `Base.metadata.create_all` on startup |
+| Local Postgres parity | local Postgres or Neon dev branch | Use a dev-only connection string |
+| Production | Neon (Vercel env) | Never used by a local backend |
+
+If you need to inspect production, use a read-only database role or a Neon
+branch, not the app's local `.env`.
 
 ## Run locally (optional)
 
@@ -51,7 +70,14 @@ API docs: http://localhost:8000/docs
 
 On startup the app runs `Base.metadata.create_all(engine)` plus an additive
 column sync (`app/db/ensure.py`), so a fresh database comes up usable without
-a manual migration step. Alembic remains the source of truth for schema history.
+a manual migration step.
+
+For local SQLite this is the schema path; Alembic migrations target the
+Postgres schema. On an existing Postgres database that was brought forward by
+startup sync, running `alembic upgrade head` can try to replay changes that
+already exist. Check `SELECT version_num FROM alembic_version` first; if the
+schema objects are already present, use `alembic stamp <revision>` to align
+history instead of `upgrade`.
 
 ## Tests
 
@@ -102,6 +128,10 @@ The bundled JSON is also copied to
 
 ## Migrations (Alembic)
 
+Use these against a Postgres database (local Postgres, Neon dev branch, or
+staging) — not the SQLite local default and not production unless you are
+deliberately managing it:
+
 ```bash
 alembic upgrade head      # apply migrations
 alembic revision --autogenerate -m "describe change"   # new migration
@@ -110,7 +140,8 @@ alembic downgrade -1      # roll back one step
 
 ## Seed demo data
 
-Requires an up-to-date schema (`alembic upgrade head` first):
+The seed script creates missing local tables first, so this works on a fresh
+SQLite database:
 
 ```bash
 python -m app.db.seed                  # demo users only
