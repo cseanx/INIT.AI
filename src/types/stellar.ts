@@ -21,17 +21,20 @@ export interface ChainAttestation {
 }
 
 /** State machine phases for an in-flight attestation (Week 3: explicit 5-state flow).
- *  idle → hashing → (connecting) → signing → submitting → confirming → verifying → verified
- *  `verifying` is the contract-verification readback (`verify(hash)` on-chain). */
+ *  idle → connecting → preparing → signing → submitting → confirming → verifying
+ *       → verified | failed
+ *  `preparing` covers simulation of the unsigned invocation; `verifying` is the
+ *  contract-verification readback (`verify(hash)` on-chain). */
 export type AttestationPhase =
     | 'idle'
-    | 'hashing'
     | 'connecting'
+    | 'preparing'
     | 'signing'
     | 'submitting'
     | 'confirming'
     | 'verifying'
-    | 'verified';
+    | 'verified'
+    | 'failed';
 
 /** Result of a successful attestation. */
 export interface AttestationResult {
@@ -39,8 +42,18 @@ export interface AttestationResult {
     txHash: string;
     /** SHA-256 hex of the canonical payload (what was proven). */
     reportHash: string;
-    /** Pending attempt row created before signing (when reportId was given). */
+    /** Server-derived previous digest for revisions, null for a first version. */
+    prevHash: string | null;
+    /** Wallet that signed the transaction. */
+    wallet: string;
+    /** Pending attempt row created before signing (when available). */
     attemptId?: number | null;
+    /** On-chain record read back via verify(hash), when available. */
+    chainRecord: ChainAttestation | null;
+    /** Whether the on-chain readback succeeded after confirmation. */
+    readback: 'verified' | 'unavailable';
+    /** Non-fatal warning when the off-chain database mirror failed to save. */
+    persistWarning: string | null;
 }
 
 /** Wallet session exposed to the UI. */
@@ -102,6 +115,22 @@ export interface XdrPrepareParams {
     timeoutSeconds: number;
     rpcUrl: string;
     canonicalPayload: string;
+}
+
+/** Public attestation lookup (GET /api/stellar/attestation/{hash}). */
+export interface AttestationLookup {
+    stellarHash: string;
+    prevHash: string | null;
+    txHash: string;
+    contractId: string;
+    network: string;
+    wallet: string;
+    status: string;
+    createdAt: string;
+    reportId: number;
+    reportTitle: string;
+    /** True when the attested digest equals the report's CURRENT content hash. */
+    matchesCurrentContent: boolean;
 }
 
 /** Week 2: structured simulation result (POST /stellar/simulate). */
