@@ -18,7 +18,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 | GitHub PR / weekly branch with commits | PR #7; feature commits listed below |
 | Screenshots | `docs/week-3/assets/public-verify.jpg` (desktop `/verify` against the live Testnet contract), `public-verify-mobile.jpg` (390×844 mobile view), `pr-checks.png` (PR #7 header) — embedded in the Proof of Shipping PDF |
 | Documentation / demo evidence | [Week 3 Proof of Shipping PDF](INIT-AI-Week-3-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) · this README · `docs/rpc-errors.md`, `docs/canonical-v1.md` |
-| X weekly ship post | Caption prepared; not published yet (pending link) |
+| X weekly ship post | Published 16 December 2026, 3:14 PM PHT — [post](https://x.com/initaiproject/status/2133098390527385614) |
 | Unified wallet flow | `src/hooks/useAttestationPreparation.ts`, `src/hooks/useStellarAttestation.ts`, `src/components/reports/VerifyReportModal.tsx`, `src/components/reports/StellarVerifyPanel.tsx` |
 | Structured failure states | `src/services/stellar/errors.ts`, `tests/stellarErrors.test.ts` |
 | Revision timeline + integrity check | `src/components/reports/RevisionTimeline.tsx`, `src/services/stellar/proof.ts`, `tests/proof.test.ts` |
@@ -246,6 +246,7 @@ network accepts it. It never contains keys or report content.
 | Tx-hash lookup (local backend + Horizon + Testnet) | `/api/stellar/attestation/tx/431266e6…89?network=testnet` → `source: horizon`, resolved digest `923ab672…507a4`, contract `CBQSI2…BUBXF`, wallet `GBBU32EB…FAHY`, ledger `4309716`; `/verify?tx=431266…` resolved and displayed the contract-verified proof |
 | Mobile `/verify` check | 390×844 viewport loaded and verified the report #7 proof; capture at `docs/week-3/assets/public-verify-mobile.jpg` |
 | Proof of Shipping | `docs/week-3/INIT-AI-Week-3-Proof-of-Shipping.pdf` (7 pages) + `docs/week-3/proof-of-shipping.html` source |
+| X ship post | [Published 16 December 2026, 3:14 PM PHT](https://x.com/initaiproject/status/2133098390527385614) · @initaiproject · `@riseinweb3 @StellarOrg @PHI_Stellar` + `initai.site` |
 | Captures | `docs/week-3/assets/public-verify.jpg`, `docs/week-3/assets/public-verify-mobile.jpg`, `docs/week-3/assets/pr-checks.png` |
 
 ## Reproduce
@@ -302,8 +303,8 @@ http://localhost:5173/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452bd
 ## Notes
 
 - The Week 3 Proof of Shipping PDF and HTML source are included under
-  `docs/week-3/`. The X ship post caption is prepared; its publication link
-  will be added when posted.
+  `docs/week-3/`. The Week 3 X ship post is published:
+  [16 December 2026, 3:14 PM PHT](https://x.com/initaiproject/status/2133098390527385614).
 - All Stellar operations remain Testnet by default. Mainnet stays behind the
   existing explicit two-key opt-in and is not claimed as deployed.
 - Wallet-submitted attestations remain exactly that: they prove a digest was
