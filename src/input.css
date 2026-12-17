@@ -480,14 +480,85 @@ html:not([data-theme='light']) .text-\[\#777\] {
 }
 
 /* ==========================
-   SIDEBAR LABELS
+   SIDEBAR HEADER + LABELS
+   The logo and the collapse chevron share one 48px row. When collapsed the
+   row grows just enough for the chevron to sit under the centered mark;
+   left/top/transform all animate, so the control glides instead of snapping.
    Text labels clip smoothly via max-width (animatable) instead of width
    (auto -> 0 is not animatable, which made them pop in/out instantly).
 ========================== */
 
+.sidebar-head {
+    position: relative;
+    height: 48px;
+    transition: height .35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sidebar-head .logo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 48px;
+    gap: 12px;
+    transition: gap .35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sidebar-head .toggle-btn {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(255, 255, 255, .55);
+    cursor: pointer;
+    transform: translate(-100%, -50%);
+    transition:
+        top .35s cubic-bezier(0.32, 0.72, 0, 1),
+        left .35s cubic-bezier(0.32, 0.72, 0, 1),
+        transform .35s cubic-bezier(0.32, 0.72, 0, 1),
+        background-color .2s ease,
+        color .2s ease;
+}
+
+.sidebar-head .toggle-btn:hover {
+    background: rgba(255, 255, 255, .07);
+    color: #fff;
+}
+
+.sidebar-head .toggle-btn:focus-visible {
+    outline: none;
+    background: rgba(255, 255, 255, .07);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .4);
+}
+
+.sidebar-head .toggle-btn i {
+    transition: transform .35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-theme='light'] .sidebar-head .toggle-btn {
+    color: rgba(20, 25, 35, .5);
+}
+
+[data-theme='light'] .sidebar-head .toggle-btn:hover,
+[data-theme='light'] .sidebar-head .toggle-btn:focus-visible {
+    background: rgba(20, 25, 35, .06);
+    color: #181a20;
+}
+
+[data-theme='light'] .sidebar-head .toggle-btn:focus-visible {
+    box-shadow: 0 0 0 1px rgba(20, 25, 35, .35);
+}
+
 .logo-text {
     max-width: 200px;
-    font-weight: 500;
 }
 
 .topbar h1 {
@@ -513,9 +584,22 @@ nav a span,
     padding-right: 12px;
 }
 
+.sidebar.collapsed .sidebar-head {
+    height: 90px; /* 48px logo + 10px gap + 32px chevron */
+}
+
 .sidebar.collapsed .logo {
-    padding-left: 0; /* 0 + 48px circle + 0 = 48px content box */
     gap: 0;
+}
+
+.sidebar.collapsed .sidebar-head .toggle-btn {
+    top: 58px;
+    left: 50%;
+    transform: translate(-50%, 0);
+}
+
+.sidebar.collapsed .sidebar-head .toggle-btn i {
+    transform: rotate(180deg);
 }
 
 .sidebar.collapsed .logo-text {
@@ -536,11 +620,6 @@ nav a span,
     opacity: 0;
     max-width: 0;
     overflow: hidden;
-}
-
-.sidebar.collapsed .toggle-btn {
-    margin-left: 3px; /* 3 + 42px button + 3 = 48px content box */
-    margin-right: 3px;
 }
 
 .sidebar.collapsed .account-info,
@@ -1096,8 +1175,16 @@ p {
         padding-right: 18px;
     }
 
+    .sidebar.collapsed .sidebar-head {
+        height: 48px;
+    }
+
+    .sidebar-head .toggle-btn {
+        display: none;
+    }
+
     .sidebar.collapsed .logo {
-        gap: 15px;
+        gap: 12px;
     }
 
     .sidebar.collapsed .logo-text {
@@ -1115,11 +1202,6 @@ p {
     .sidebar.collapsed .sidebar-bottom span {
         opacity: 1;
         max-width: 200px;
-    }
-
-    .sidebar.collapsed .toggle-btn {
-        margin-left: 0;
-        margin-right: 0;
     }
 
     .sidebar.collapsed .account-info,

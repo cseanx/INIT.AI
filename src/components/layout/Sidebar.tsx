@@ -41,27 +41,8 @@ export default function Sidebar({
                 collapsed ? 'collapsed' : ''
             } ${mobileOpen ? 'mobile-open' : ''}`}
         >
-            <div className="sidebar-top flex flex-col gap-[25px]">
-                <div className="flex items-center justify-between">
-                    <button
-                        id="toggleSidebar"
-                        className="toggle-btn flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-[14px] border-none bg-white/5 text-white transition-all duration-[.35s] hover:bg-white/8 max-[899px]:hidden"
-                        onClick={onToggle}
-                        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                    >
-                        <i className="fa-solid fa-bars"></i>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close navigation"
-                        className="flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-[14px] border-none bg-white/5 text-white transition hover:bg-white/8 min-[900px]:hidden"
-                    >
-                        <i className="fa-solid fa-xmark text-[18px]"></i>
-                    </button>
-                </div>
-
-                <div className="logo flex items-center gap-[15px] transition-all duration-[.35s]">
+            <div className="sidebar-head">
+                <div className="logo flex items-center">
                     <div className="logo-circle flex h-12 w-12 shrink-0 items-center justify-center">
                         <img
                             src="/assets/images/logo.svg"
@@ -70,13 +51,35 @@ export default function Sidebar({
                         />
                     </div>
                     <div className="logo-text overflow-hidden whitespace-nowrap transition-all duration-[.25s]">
-                        <h2>INIT.AI</h2>
-                        <span>Urban Intelligence</span>
+                        <h2 className="text-[16px] font-bold leading-[1.15] tracking-[-0.01em]">
+                            INIT.AI
+                        </h2>
+                        <span className="mt-[2px] block text-[11px] font-medium leading-[1.2] text-[#888]">
+                            Urban Intelligence
+                        </span>
                     </div>
                 </div>
+
+                <button
+                    type="button"
+                    id="toggleSidebar"
+                    className="toggle-btn"
+                    onClick={onToggle}
+                    aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                >
+                    <i className="fa-solid fa-chevron-left text-[12px]"></i>
+                </button>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close navigation"
+                    className="sidebar-close absolute right-0 top-1/2 flex h-[42px] w-[42px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-[14px] border-none bg-white/5 text-white transition hover:bg-white/8 min-[900px]:hidden"
+                >
+                    <i className="fa-solid fa-xmark text-[18px]"></i>
+                </button>
             </div>
 
-            <nav className="mt-[18px] flex flex-col gap-2 min-[900px]:gap-3" aria-label="Primary">
+            <nav className="mt-[18px] flex flex-col gap-2" aria-label="Primary">
                 {ROUTES.map((route) =>
                     route.path === '/mitigation' ? (
                         <div key={route.path} className="nav-group">
