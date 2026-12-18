@@ -16,3 +16,8 @@ docs
 .vercel
 *.docx
 *.pdf
+
+# Docs subsite build artifacts (docs.initai.site has its own Vercel project)
+docs-site/node_modules
+docs-site/dist
+docs-site/.astro

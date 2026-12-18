@@ -1,0 +1,65 @@
+---
+title: Workspace basics
+description: Navigate the INIT.AI sidebar, top bar, city selector, theme controls, and mobile layout.
+---
+
+INIT.AI is a fixed-viewport console. The sidebar stays in place, while the main column holds the top bar and whichever page you open.
+
+## The sidebar
+
+At the top of the sidebar is the INIT.AI mark and wordmark. On desktop, the small chevron beside it collapses the sidebar into an icon-only rail; when collapsed, the chevron sits beneath the mark and points right to expand it again.
+
+The primary navigation is a flat list, in this order:
+
+- Dashboard
+- Heat Map
+- Hotspots
+- Canopy Analysis
+- Mitigation
+- Climate Intelligence
+- Reports
+- Transactions
+
+At the bottom you will find **User Guide** (this site), **Settings**, and the account card. Selecting the account card opens the menu with **Log Out**.
+
+When the sidebar is collapsed, hover over an icon to see its label in a tooltip. On screens narrower than 900 px, the sidebar becomes an off-canvas drawer opened by the menu button in the top bar.
+
+## The top bar
+
+The top bar identifies the current page and holds the controls that apply everywhere:
+
+- **Page title and subtitle** — a short reminder of what the page covers.
+- **City selector** — switches between Quezon City, Manila, Pasig, and Caloocan. Only Quezon City has the real pilot snapshot; other cities show explicit unavailable states rather than borrowed numbers.
+- **Clock** — local date and time, hidden on very narrow screens.
+- **TESTNET / wallet indicator** — shows the current Stellar network and opens wallet connection controls. In this prototype the badge reads **TESTNET DEMO**.
+
+## Reading the visual language
+
+INIT.AI uses color for meaning, not decoration:
+
+- **Thermal red** marks active navigation, primary actions, live signals, and critical severity.
+- **Orange and gold** represent high and moderate heat severity.
+- **Mint** marks canopy, positive state, and confirmed proofs.
+- **Sky blue** marks neutral data and water-related context.
+- **A dash (—)** or an explicit unavailable message means there is no measured value. INIT.AI does not fill gaps with guesses.
+
+Each page's subtitle and badges state whether the data is a real snapshot, a pilot-only module, or a prototype.
+
+## Theme and sidebar preference
+
+Open [Settings](/settings/) to switch between the dark obsidian theme and the light theme, or to start every session with the sidebar collapsed. The theme choice is saved in your browser preferences.
+
+## Keyboard and accessibility
+
+- Page content is reachable through the **Skip to main content** link at the top of the page.
+- Form fields and major actions have visible focus states.
+- Charts and maps are paired with text summaries and numeric readouts.
+- The interface is usable down to phone widths; map and inspector sections stack instead of clipping.
+
+## Mobile layout
+
+Below 900 px:
+
+- The top bar wraps its controls onto a second row instead of cutting off the title.
+- The sidebar opens as a 272 px drawer with a dimmed backdrop and a close button.
+- Primary links scroll inside the drawer on short screens so Settings and the account card stay reachable.

@@ -6,7 +6,7 @@
 
 [![Status](https://img.shields.io/badge/Status-Testnet_Alpha-18181b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) [![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?style=flat-square&logo=stellar&logoColor=white)](https://developers.stellar.org/docs/learn/fundamentals/contract-development) [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev) [![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![Rust](https://img.shields.io/badge/Rust-Soroban-dea584?style=flat-square&logo=rust&logoColor=black)](https://soroban.stellar.org) [![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
-[Live dApp](https://www.initai.site) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
+[Live dApp](https://www.initai.site) · [User Guide](https://docs.initai.site) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
 
 > **Important:** The deployed INIT.AI instance runs on **Stellar Testnet**. The code is Mainnet-capable behind an explicit two-key opt-in, but **no Mainnet contract is deployed** and no production audit or official endorsement is claimed. Attestations are wallet-submitted, not LGU-certified. See [`contracts/soroban/MAINNET-RUNBOOK.md`](contracts/soroban/MAINNET-RUNBOOK.md).
 
@@ -26,6 +26,13 @@ cp backend/.env.example backend/.env   # defaults to local SQLite (backend/local
 npm run dev        # start the Vite dev server
 npm run build      # typecheck + production build (outputs to dist/)
 npm run preview    # serve the production build
+```
+
+The public user guide lives in [`docs-site/`](docs-site/) and builds independently for `docs.initai.site`:
+
+```bash
+npm run docs:dev   # local guide at http://localhost:4321
+npm run docs:build # static build -> docs-site/dist
 ```
 
 > Backend is deployed at `https://api.initai.site` â€” `npm run dev` can also run against it, but local backend development defaults to an isolated SQLite database. Never point a local `backend/.env` at the production Neon database; use a Neon dev branch instead. For local API/database work see [`backend/README.md`](backend/README.md).
