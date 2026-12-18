@@ -1,0 +1,105 @@
+---
+title: Pag-troubleshoot at FAQ
+description: Mga sagot sa karaniwang tanong tungkol sa lungsod, mapa, report, wallet, proof, at access.
+---
+
+## Mga lungsod at data
+
+### Bakit unavailable ang value sa Manila, Pasig, at Caloocan?
+
+Quezon City lang ang may totoong hotspot at canopy snapshot sa pilot na ito. Hindi nanghihiram ang INIT.AI ng reading ng Quezon City para sa ibang lungsod. Gamitin ang **Switch to Quezon City** sa pahina, o piliin ito sa top bar.
+
+### Bakit kulang ang reading ng isang barangay?
+
+Kailangan ng barangay ng hindi bababa sa **30% valid clear-sky pixels** sa 8-day composite. Ang mga barangay na mas mababa sa threshold na iyon ay ire-report bilang missing data sa halip na i-estimate. Ipinapakita ng **Barangays with Data** card sa Dashboard kung ilan sa 142 barangay ang pumasa.
+
+### Bakit may stale-snapshot banner ang Dashboard?
+
+Mas luma ang snapshot kaysa inaasahang refresh window. Sinasabi ng banner ang edad nito sa mga araw. Mula pa rin sa dated snapshot na iyon ang mga value at malinaw na naka-label bilang stale; hindi ito tahimik na nire-refresh o ni-estimate.
+
+### Bakit blangko ang Heat Map sa ilang lugar?
+
+Walang valid land-surface temperature retrieval ang mga makapal na ulap at ocean gap. Kapag na-click ang mga lugar na iyon, **No retrieval** ang nakalagay. Subukan ang ibang petsa, lumipat sa pagitan ng **Daily** at **8-day** cadence, pumili ng ibang pass (Day/Night), o lumipat ng platform sa MODIS Aqua, MODIS Terra, at VIIRS NOAA-20. Nagbubukas ang date picker sa pinakabagong petsa na may malinaw na city retrieval.
+
+### Bakit hindi eksaktong tugma ang petsa ng Heat Map at hotspot?
+
+Ang LST layer ng mapa ay totoong NASA GIBS imagery para sa petsang pipiliin mo. Ang hotspot layer ay mula sa hiwalay na 8-day Quezon City snapshot. Magkaugnay ang mga observation na ito, hindi parehong raster, kaya tingnan ang mga badge at legend para malaman kung anong period ang kinakatawan ng bawat layer.
+
+### Bakit hindi ko makita ang five-year canopy change?
+
+May isang kasalukuyang land-cover epoch (ESA WorldCover 2021) lang ang pilot na ito. Kung walang pangalawang epoch, walang tapat na change value, kaya minamarkahan ng INIT.AI ang historical canopy change bilang unavailable.
+
+## Reports
+
+### Bakit sinasabing unavailable ang report metrics sa New Report?
+
+Kailangan ng report metrics ang totoong Quezon City pilot snapshot. Kapag hindi ma-load ang snapshot, sadyang hindi available ang report generation sa halip na gumawa ng estimate.
+
+### Bakit hindi ko ma-edit o ma-attest ang report?
+
+Ang **owner** ng report o isang **LGU Administrator** lang ang makakapag-edit, mag-delete, o mag-attest nito. Ang ibang user ay nagbubukas ng report sa read-only mode. Tiyakin din na naka-save na ang report sa database; sa mga saved report lang lumilitaw ang attestation panel.
+
+### Bakit naka-markang "Outdated" ang report?
+
+Na-edit ang report pagkatapos ng huling attestation nito, kaya hindi na tumutugma ang kasalukuyang digest sa digest na naitala on-chain. I-attest ang bagong bersyon para magdagdag ng naka-link na revision.
+
+### Paano mag-export ng report?
+
+Buksan ang report at piliin ang **Print / Export PDF**. Magbubukas ang browser print dialog; piliin ang "Save as PDF" para i-download ito.
+
+### Ano ang ginagawa ng Delete?
+
+Kailangan ng pangalawang confirmation click sa loob ng ilang segundo bago mag-delete. Tinatanggal ng deletion ang saved report; hindi binubura ng pag-delete sa app record ang on-chain revision record.
+
+## Wallet at attestation
+
+### Hindi mag-connect ang wallet o mali ang network
+
+Buksan ang wallet extension, i-unlock ito, at ilipat ang network sa **Stellar Testnet**. Pagkatapos, mag-connect muli mula sa **Connect Wallet** sa top bar. I-refresh ang pahina kapag lumang state pa rin ang nakikita ng wallet indicator.
+
+### Bakit hinihiling na mag-sign ng message para mag-link ng wallet?
+
+Pinapatunayan ng pag-sign sa one-time message na kontrolado mo ang wallet address. **Hindi ito transaksyon**, walang inililipat na pondo, at walang network fee.
+
+### Nag-sign na ako ng attestation pero Pending pa rin
+
+May sandaling bago mag-confirm ang mga transaksyon sa Stellar, at vine-verify ng backend ang transaksyon sa Horizon bago ito iimbak bilang confirmed. Kapag naantala ang signing attempt, gamitin ang pending-attestation notice para i-resume o i-discard ito. Huwag paulit-ulit na i-submit ang parehong report habang pending pa ito.
+
+### Nabigo ang attestation ko
+
+I-expand ang failed row sa [Transactions](/fil/transactions/) para basahin ang error. Karaniwang dahilan: mali ang network ng wallet, tinanggihan ang signature, hindi tinawag ng transaksyon ang inaasahang contract function, o na-attest na ang report digest. Kapag nagbago ang report mula noong huling proof, i-attest ang bagong bersyon bilang revision.
+
+### Bakit wala pang transaction hash?
+
+Umiiral lang ang transaction hash pagkatapos ma-submit sa Stellar ang signed attestation. Bago iyon, maaaring magpakita ang app ng signing o verification state.
+
+### Sinasabing "not found" ng proof verifier
+
+- Tiyaking kumpleto ang na-paste na **64-character** value.
+- Tiyaking pareho ang napiling **network** (Testnet para sa prototype na ito) sa network na ginamit noong na-attest ang report.
+- Suriin kung nabibilang ang digest sa kasalukuyang bersyon ng report. Pagkatapos ng edit, kailangan ng bagong attestation ang bagong digest.
+- Kung sinusundan mo ang lumang shared link, maaaring kailangan nito ang contract override parameter na kasama sa link.
+
+## Access at account
+
+### Sinasabing "Too many failed attempts" sa sign-in
+
+Pansamantalang naka-rate-limit ang sign-in pagkatapos ng paulit-ulit na pagkabigo. Hintayin ang countdown sa mensahe, pagkatapos subukan muli o gamitin ang **Forgot password?**.
+
+### Hindi ako nakatanggap ng verification message
+
+Gamitin ang **Resend verification email** sa sign-in screen kapag lumitaw ito, o mag-resend mula sa [Settings](/fil/settings/). Depende sa deployment ng prototype, maaaring hindi pa naka-configure ang transactional email; patuloy na ipapakitang unverified ang email mo sa interface hanggang makumpirma ito.
+
+### Nawala ang label ng sidebar
+
+Malamang nasa collapsed desktop rail ka. I-hover ang icon para makita ang label tooltip, o i-click ang maliit na chevron sa ilalim ng logo para i-expand. Maaari mo ring i-off ang **Sidebar Collapse** sa [Settings](/fil/settings/).
+
+## Climate Intelligence
+
+### Bakit hindi sumasagot ang assistant sa prompt ko?
+
+**Prototype preview** lang ang Climate Intelligence. Naka-disable ang send action, placeholder lang ang attachment at image, at walang ipinapadala o iniimbak na kahit anong ita-type mo. Ipinapakita ng [Mitigation](/fil/mitigation/) page ang totoong rule-based na rekomendasyong available ngayon.
+
+## Hindi pa rin maayos?
+
+Kapag may mukhang mali, tandaan ang pahina, lungsod, snapshot period (o report ID), eksaktong mensahe sa screen, at kung may naka-connect na wallet. Malaking tulong ang impormasyong iyon para masubaybayan ang isyu.

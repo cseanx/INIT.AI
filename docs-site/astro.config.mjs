@@ -10,6 +10,11 @@ export default defineConfig({
             title: 'INIT.AI',
             description:
                 'User guide for INIT.AI — urban heat intelligence, mitigation planning, and verifiable reports for Philippine cities.',
+            defaultLocale: 'root',
+            locales: {
+                root: { label: 'English', lang: 'en' },
+                fil: { label: 'Filipino', lang: 'fil' },
+            },
             logo: {
                 src: './src/assets/logo.svg',
                 alt: 'INIT.AI',
@@ -46,15 +51,33 @@ export default defineConfig({
             sidebar: [
                 {
                     label: 'Start here',
+                    translations: { fil: 'Magsimula rito' },
                     items: [
-                        { label: 'Welcome', slug: 'index' },
-                        { label: 'Quick start', slug: 'getting-started' },
-                        { label: 'Workspace basics', slug: 'workspace-basics' },
-                        { label: 'Demo roles & access', slug: 'roles-and-demo' },
+                        {
+                            label: 'Welcome',
+                            translations: { fil: 'Panimula' },
+                            slug: 'index',
+                        },
+                        {
+                            label: 'Quick start',
+                            translations: { fil: 'Mabilisang simula' },
+                            slug: 'getting-started',
+                        },
+                        {
+                            label: 'Workspace basics',
+                            translations: { fil: 'Mga pangunahing kaalaman' },
+                            slug: 'workspace-basics',
+                        },
+                        {
+                            label: 'Demo roles & access',
+                            translations: { fil: 'Mga demo role at pag-access' },
+                            slug: 'roles-and-demo',
+                        },
                     ],
                 },
                 {
                     label: 'Workspace guide',
+                    translations: { fil: 'Gabay sa workspace' },
                     items: [
                         { label: 'Dashboard', slug: 'dashboard' },
                         { label: 'Heat Map', slug: 'heat-map' },
@@ -65,6 +88,7 @@ export default defineConfig({
                         { label: 'Reports', slug: 'reports' },
                         {
                             label: 'Wallets & verification',
+                            translations: { fil: 'Mga wallet at verification' },
                             slug: 'wallets-and-verification',
                         },
                         { label: 'Transactions', slug: 'transactions' },
@@ -73,16 +97,34 @@ export default defineConfig({
                 },
                 {
                     label: 'Trust & data',
+                    translations: { fil: 'Pagtiwala at data' },
                     items: [
-                        { label: 'Verify a proof', slug: 'verify-a-proof' },
-                        { label: 'Data sources & limits', slug: 'data-and-limits' },
+                        {
+                            label: 'Verify a proof',
+                            translations: { fil: 'I-verify ang proof' },
+                            slug: 'verify-a-proof',
+                        },
+                        {
+                            label: 'Data sources & limits',
+                            translations: { fil: 'Mga source at limitasyon' },
+                            slug: 'data-and-limits',
+                        },
                     ],
                 },
                 {
                     label: 'Help',
+                    translations: { fil: 'Tulong' },
                     items: [
-                        { label: 'Troubleshooting & FAQ', slug: 'troubleshooting' },
-                        { label: 'Glossary', slug: 'glossary' },
+                        {
+                            label: 'Troubleshooting & FAQ',
+                            translations: { fil: 'Pag-troubleshoot at FAQ' },
+                            slug: 'troubleshooting',
+                        },
+                        {
+                            label: 'Glossary',
+                            translations: { fil: 'Talasalitaan' },
+                            slug: 'glossary',
+                        },
                     ],
                 },
             ],

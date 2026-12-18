@@ -1,9 +1,36 @@
 ---
 const { data, id } = Astro.locals.starlightRoute.entry;
+const { locale } = Astro.locals.starlightRoute;
 const { title = data.title, tagline } = data.hero || {};
-const isNotFound = id === '404';
-const primaryHref = isNotFound ? '/' : '/getting-started/';
-const primaryLabel = isNotFound ? 'Back to guide home' : 'Start the quick tour';
+const isNotFound = id === '404' || id.endsWith('/404');
+const isFilipino = locale === 'fil';
+
+const localePrefix = isFilipino ? '/fil' : '';
+const primaryHref = isNotFound ? `${localePrefix}/` : `${localePrefix}/getting-started/`;
+const primaryLabel = isNotFound
+    ? isFilipino
+        ? 'Bumalik sa gabay'
+        : 'Back to guide home'
+    : isFilipino
+      ? 'Simulan ang mabilisang tour'
+      : 'Start the quick tour';
+const secondaryLabel = isFilipino ? 'Buksan ang INIT.AI' : 'Open INIT.AI';
+const note = isNotFound
+    ? isFilipino
+        ? 'Hanapin sa gabay gamit ang Ctrl K, o pumili ng ibang seksyon sa menu.'
+        : 'Search the guide with Ctrl K, or open another section from the menu.'
+    : isFilipino
+      ? 'Live na prototype (v0.1): Quezon City pilot at Stellar Testnet.'
+      : 'Live prototype (v0.1): Quezon City pilot and Stellar Testnet.';
+const imageAlt = isFilipino
+    ? 'Ang INIT.AI Dashboard na nagpapakita ng heat overview ng lungsod, mga summary metric, at mga priority hotspot.'
+    : 'The INIT.AI Dashboard showing the city heat overview, summary metrics, and priority hotspots.';
+const metaSnapshot = isFilipino
+    ? 'Totoong 8-day snapshot ng Quezon City'
+    : 'Real Quezon City 8-day snapshot';
+const metaProofs = isFilipino
+    ? 'Mga wallet-submitted na proof sa Stellar Testnet'
+    : 'Wallet-submitted proofs on Stellar Testnet';
 ---
 
 <section class="guide-hero" aria-labelledby="_top">
@@ -25,7 +52,7 @@ const primaryLabel = isNotFound ? 'Back to guide home' : 'Start the quick tour';
                 target="_blank"
                 rel="noreferrer"
             >
-                Open INIT.AI
+                {secondaryLabel}
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M7 17 17 7"></path>
                     <path d="M8 7h9v9"></path>
@@ -33,11 +60,7 @@ const primaryLabel = isNotFound ? 'Back to guide home' : 'Start the quick tour';
             </a>
         </div>
 
-        <p class="guide-hero-note">
-            {isNotFound
-                ? 'Search the guide with Ctrl K, or open another section from the menu.'
-                : 'Live prototype (v0.1): Quezon City pilot and Stellar Testnet.'}
-        </p>
+        <p class="guide-hero-note">{note}</p>
     </div>
 
     <figure class="guide-hero-visual">
@@ -50,7 +73,7 @@ const primaryLabel = isNotFound ? 'Back to guide home' : 'Start the quick tour';
                 src="/assets/hero-dashboard.webp"
                 width="1440"
                 height="960"
-                alt="The INIT.AI Dashboard showing the city heat overview, summary metrics, and priority hotspots."
+                alt={imageAlt}
                 fetchpriority="high"
                 decoding="async"
             />
@@ -58,11 +81,11 @@ const primaryLabel = isNotFound ? 'Back to guide home' : 'Start the quick tour';
         <figcaption class="guide-hero-meta">
             <span>
                 <i class="guide-meta-dot guide-meta-dot--mint" aria-hidden="true"></i>
-                Real Quezon City 8-day snapshot
+                {metaSnapshot}
             </span>
             <span>
                 <i class="guide-meta-dot guide-meta-dot--red" aria-hidden="true"></i>
-                Wallet-submitted proofs on Stellar Testnet
+                {metaProofs}
             </span>
         </figcaption>
     </figure>

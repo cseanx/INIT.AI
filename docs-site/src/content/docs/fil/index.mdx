@@ -1,0 +1,109 @@
+---
+title: Gabay sa INIT.AI
+description: Matutunan kung paano gamitin ang INIT.AI para subaybayan ang urban heat, basahin ang mga hotspot, magplano ng mitigation, at i-verify ang mga report sa Stellar.
+template: splash
+hero:
+  title: Gabay sa INIT.AI
+  tagline: Praktikal na manwal para sa mga LGU team na gumagamit ng INIT.AI. Basahin ang heat at canopy data, magplano ng mitigation, at i-verify ang mga report, kasama ang malinaw na hangganan ng bawat numero.
+---
+
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<div className="guide-home">
+
+<Aside type="note" title="Saklaw ng prototype">
+Ang INIT.AI ay isang gumaganang prototype. Ang totoong satellite hotspot at canopy snapshot ay sumasaklaw sa **Quezon City lamang** sa ngayon, ang mga proof record ay nasa **Stellar Testnet**, at ang mga attestation ay **wallet-submitted**, hindi LGU-certified. Kapag hindi pa konektado ang isang feature, sinasabi ito ng interface sa halip na mag-estimate ng value.
+</Aside>
+
+## Magsimula rito
+
+<div className="home-group home-group--start">
+
+<CardGrid>
+  <LinkCard
+    title="Mabilisang simula"
+    href="/fil/getting-started/"
+    description="Mag-sign in, piliin ang Quezon City, at tapusin ang limang minutong tour sa workspace."
+  />
+  <LinkCard
+    title="Mga pangunahing kaalaman"
+    href="/fil/workspace-basics/"
+    description="Sidebar, city selector, wallet indicator, naka-collapse na rail, at tema."
+  />
+  <LinkCard
+    title="Mga demo role at pag-access"
+    href="/fil/roles-and-demo/"
+    description="Gamitin ang mga demo button, gumawa ng account, o bumalik sa iyong access."
+  />
+</CardGrid>
+
+</div>
+
+## Mga karaniwang gawain
+
+<div className="home-group home-group--tasks">
+
+<CardGrid>
+  <Card title="Basahin ang heat picture ng lungsod">
+    <p>Magsimula sa mga city average at pinakamainit na barangay, pagkatapos buksan ang satellite map at area inspector.</p>
+    <div className="task-links">
+      <a href="/fil/dashboard/">Dashboard <span aria-hidden="true">→</span></a>
+      <a href="/fil/heat-map/">Heat Map <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+  <Card title="Unahin ang mga barangay">
+    <p>I-filter ang ranked hotspot list ayon sa severity, pagkatapos ihambing ang heat sa mga low-canopy na lugar.</p>
+    <div className="task-links">
+      <a href="/fil/hotspots/">Hotspots <span aria-hidden="true">→</span></a>
+      <a href="/fil/canopy-analysis/">Canopy Analysis <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+  <Card title="Magplano ng aksyon">
+    <p>Suriin ang mga rule-based na interbensyon mula sa nasusukat na heat at tree cover. Preview pa lamang ang AI assistant.</p>
+    <div className="task-links">
+      <a href="/fil/mitigation/">Mitigation <span aria-hidden="true">→</span></a>
+      <a href="/fil/climate-intelligence/">Climate Intelligence (prototype) <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+  <Card title="Gumawa at mag-verify ng report">
+    <p>Bumuo ng report mula sa kasalukuyang snapshot, i-attest ito gamit ang Stellar wallet, at ibahagi ang public proof link.</p>
+    <div className="task-links">
+      <a href="/fil/reports/">Reports <span aria-hidden="true">→</span></a>
+      <a href="/fil/wallets-and-verification/">Mga wallet at verification <span aria-hidden="true">→</span></a>
+      <a href="/fil/verify-a-proof/">I-verify ang proof <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+</CardGrid>
+
+</div>
+
+## Mga sanggunian at tulong
+
+<div className="home-group home-group--reference">
+
+<CardGrid>
+  <LinkCard
+    title="Mga source ng data at limitasyon"
+    href="/fil/data-and-limits/"
+    description="Ano ang sinusukat, aling dataset ang bumubuo sa bawat pahina, at ano ang hindi available."
+  />
+  <LinkCard
+    title="Pag-troubleshoot at FAQ"
+    href="/fil/troubleshooting/"
+    description="Mga sagot tungkol sa hindi available na lungsod, gaps sa mapa, wallet, report, at access sa account."
+  />
+  <LinkCard
+    title="Talasalitaan"
+    href="/fil/glossary/"
+    description="Simpleng paliwanag sa LST, p90, digest, attestation, at iba pa."
+  />
+  <LinkCard
+    title="Transactions"
+    href="/fil/transactions/"
+    description="Subaybayan ang mga naka-link na wallet at attestation attempt, kasama ang pending at failed."
+  />
+</CardGrid>
+
+</div>
+
+</div>

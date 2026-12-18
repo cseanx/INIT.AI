@@ -2,7 +2,9 @@
 import { logos } from 'virtual:starlight/user-images';
 import config from 'virtual:starlight/user-config';
 
-const { siteTitleHref } = Astro.locals.starlightRoute;
+const { siteTitleHref, locale } = Astro.locals.starlightRoute;
+const isFilipino = locale === 'fil';
+const badgeLabel = isFilipino ? 'Gabay' : 'User guide';
 ---
 
 <a href={siteTitleHref} class="site-title sl-flex">
@@ -15,5 +17,5 @@ const { siteTitleHref } = Astro.locals.starlightRoute;
         />
     )}
     <span class="guide-wordmark" translate="no">INIT.AI</span>
-    <span class="guide-badge">User guide</span>
+    <span class="guide-badge">{badgeLabel}</span>
 </a>

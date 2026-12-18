@@ -22,6 +22,7 @@ npm run dev
 ## Editing content
 
 - Pages live in `src/content/docs/`. Navigation groups are defined in `astro.config.mjs`.
+- The site is bilingual: English is the default locale at `/`, and Filipino translations live in `src/content/docs/fil/` at `/fil/`. UI strings are in `src/content/i18n/fil.json`, and sidebar labels are translated in `astro.config.mjs`.
 - Screenshots live in `src/assets/screenshots/` and are imported through relative Markdown paths. The home hero uses `public/assets/hero-dashboard.webp`.
 - The visual theme lives in `src/styles/custom.css`.
 - `src/components/` holds small Starlight overrides for the header brand (`SiteTitle.astro`), app/GitHub links (`SocialIcons.astro`), and home/404 hero (`Hero.astro`).
