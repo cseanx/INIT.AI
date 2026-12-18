@@ -45,9 +45,10 @@ export default function App() {
                 <Route path="/hotspots" element={<ProtectedLayout />} />
                 <Route path="/canopy" element={<ProtectedLayout />} />
                 <Route path="/mitigation" element={<ProtectedLayout />} />
+                <Route path="/climate-intelligence" element={<ProtectedLayout />} />
                 <Route
                     path="/mitigation/climate-intelligence"
-                    element={<ProtectedLayout />}
+                    element={<Navigate to="/climate-intelligence" replace />}
                 />
                 <Route path="/reports" element={<ProtectedLayout />} />
                 <Route path="/transactions" element={<ProtectedLayout />} />

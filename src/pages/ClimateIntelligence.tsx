@@ -4,7 +4,7 @@ import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
 
 /**
- * Climate Intelligence — Mitigation's AI assistant module.
+ * Climate Intelligence — standalone AI mitigation assistant (prototype).
  *
  * Frontend preview only: the greeting, suggestion prompts, and ask bar are
  * the console shell. Nothing is sent or generated — the send action stays

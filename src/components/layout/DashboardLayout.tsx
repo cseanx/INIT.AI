@@ -30,9 +30,7 @@ const PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
     hotspots: lazy(() => import('../../pages/Hotspots')),
     canopy: lazy(() => import('../../pages/Canopy')),
     mitigation: lazy(() => import('../../pages/Mitigation')),
-    'mitigation-climate-intelligence': lazy(
-        () => import('../../pages/ClimateIntelligence'),
-    ),
+    'climate-intelligence': lazy(() => import('../../pages/ClimateIntelligence')),
     reports: lazy(() => import('../../pages/Reports')),
     transactions: lazy(() => import('../../pages/Transactions')),
     'reports-new': lazy(() => import('../../pages/CreateReport')),

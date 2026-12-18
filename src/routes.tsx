@@ -51,6 +51,13 @@ export const ROUTES: RouteMeta[] = [
         sub: 'Rule-based actions from real heat and canopy data',
     },
     {
+        path: '/climate-intelligence',
+        label: 'Climate Intelligence',
+        icon: 'fa-wand-magic-sparkles',
+        title: 'Climate Intelligence',
+        sub: 'AI mitigation assistant · prototype — not yet functional',
+    },
+    {
         path: '/reports',
         label: 'Reports',
         icon: 'fa-file-lines',
@@ -90,25 +97,12 @@ export const REPORT_EDIT_ROUTE: RouteMeta = {
     sub: 'Review, edit, and attest a generated report',
 };
 
-/** Mitigation sub-module: AI assistant (frontend preview, not yet functional). */
-export const CLIMATE_INTELLIGENCE_ROUTE: RouteMeta = {
-    path: '/mitigation/climate-intelligence',
-    label: 'Climate Intelligence',
-    icon: 'fa-wand-magic-sparkles',
-    title: 'Climate Intelligence',
-    sub: 'AI mitigation assistant · prototype — not yet functional',
-};
-
-/** Children shown in the sidebar's nested Mitigation group. */
-export const MITIGATION_CHILDREN: RouteMeta[] = [CLIMATE_INTELLIGENCE_ROUTE];
-
 export function metaFor(pathname: string): RouteMeta {
     const meta = [
         ...ROUTES,
         SETTINGS_ROUTE,
         CREATE_REPORT_ROUTE,
         REPORT_EDIT_ROUTE,
-        CLIMATE_INTELLIGENCE_ROUTE,
     ].find((r) => r.path === pathname);
     return meta ?? ROUTES[0];
 }
@@ -117,44 +111,30 @@ export function metaFor(pathname: string): RouteMeta {
 export const NAV_LINK_CLASSES =
     'relative flex items-center gap-4 rounded-[18px] p-3 text-[#b4b4b4] no-underline transition-all duration-[.35s] hover:bg-white/5 hover:text-white';
 
-export function NavLinkClasses({ isActive }: { isActive: boolean }): string {
-    return isActive ? `${NAV_LINK_CLASSES} active` : NAV_LINK_CLASSES;
-}
-
 export function SidebarNavLink({
     to,
     icon,
     children,
     onClick,
-    variant = 'top',
 }: {
     to: string;
     icon: string;
     children: ReactNode;
     onClick?: () => void;
-    /** `top` = primary section row; `child` = nested sub-module row. */
-    variant?: 'top' | 'child';
 }) {
-    const childClasses =
-        'relative flex items-center gap-[8px] rounded-[12px] py-[8px] pl-[12px] pr-[6px] text-[12.5px] font-medium text-[#b4b4b4] no-underline transition-all duration-200 hover:bg-white/5 hover:text-white';
-    const base = variant === 'child' ? childClasses : NAV_LINK_CLASSES;
     return (
         <NavLink
             to={to}
             onClick={onClick}
-            className={({ isActive }) => (isActive ? `${base} active` : base)}
+            className={({ isActive }) =>
+                isActive ? `${NAV_LINK_CLASSES} active` : NAV_LINK_CLASSES
+            }
         >
-            <i
-                className={`fa-solid ${icon} ${
-                    variant === 'child' ? 'w-[14px] shrink-0 text-center text-[12px]' : 'w-[22px] shrink-0 text-center text-lg'
-                }`}
-            ></i>
+            <i className={`fa-solid ${icon} w-[22px] shrink-0 text-center text-lg`}></i>
             <span className="whitespace-nowrap transition-all duration-[.25s]">{children}</span>
-            {variant === 'top' ? (
-                <div className="nav-tooltip" role="tooltip">
-                    {children}
-                </div>
-            ) : null}
+            <div className="nav-tooltip" role="tooltip">
+                {children}
+            </div>
         </NavLink>
     );
 }
