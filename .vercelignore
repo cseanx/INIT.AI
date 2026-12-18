@@ -7,17 +7,19 @@ backend/.env.*
 !.env.example
 
 # Large local/build directories not needed for the frontend deployment.
-.git
-node_modules
-backend
-contracts
-docs
-.openchamber
-.vercel
+# Anchor directory paths to the repository root so they do not accidentally
+# match nested folders such as docs-site/src/content/docs.
+/.git
+/node_modules
+/backend
+/contracts
+/docs
+/.openchamber
+/.vercel
 *.docx
 *.pdf
 
 # Docs subsite build artifacts (docs.initai.site has its own Vercel project)
-docs-site/node_modules
-docs-site/dist
-docs-site/.astro
+/docs-site/node_modules
+/docs-site/dist
+/docs-site/.astro
