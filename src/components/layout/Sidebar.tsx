@@ -1,4 +1,10 @@
-import { ROUTES, SETTINGS_ROUTE, SidebarNavLink } from '../../routes';
+import {
+    NAV_LINK_CLASSES,
+    ROUTES,
+    SETTINGS_ROUTE,
+    SidebarNavLink,
+} from '../../routes';
+import { USER_GUIDE_URL } from '../../links';
 import AccountMenu from './AccountMenu';
 
 interface SidebarProps {
@@ -75,6 +81,26 @@ export default function Sidebar({
             </nav>
 
             <div className="sidebar-bottom mt-auto flex flex-col gap-[10px] pt-5">
+                <a
+                    href={USER_GUIDE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="User Guide (opens in a new tab)"
+                    className={NAV_LINK_CLASSES}
+                >
+                    <i className="fa-solid fa-book-open w-[22px] shrink-0 text-center text-lg"></i>
+                    <span className="whitespace-nowrap transition-all duration-[.25s]">
+                        User Guide
+                    </span>
+                    <i
+                        className="fa-solid fa-arrow-up-right-from-square nav-external-icon ml-auto shrink-0 text-[10px] opacity-50"
+                        aria-hidden="true"
+                    ></i>
+                    <div className="nav-tooltip" role="tooltip">
+                        User Guide
+                    </div>
+                </a>
+
                 <SidebarNavLink
                     to={SETTINGS_ROUTE.path}
                     icon={SETTINGS_ROUTE.icon}

@@ -4,6 +4,7 @@ import Particles from '../components/common/Particles';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
+import { USER_GUIDE_URL } from '../links';
 
 const INPUT_CLASSES =
     'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[15px] text-[16px] text-white outline-none transition duration-300 focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
@@ -281,11 +282,33 @@ export default function Login() {
                         </Link>
                     </p>
 
-                    <footer className="mt-3 text-center text-[12px] text-[#999]">
-                        Prototype · Stellar {config.label} · mock environmental data ·{' '}
-                        <Link to="/verify" className="text-accent hover:text-white hover:underline">
-                            Verify a proof
-                        </Link>
+                    <footer className="mt-3 space-y-1.5 text-center text-[12px] text-[#999]">
+                        <p>
+                            Prototype · Stellar {config.label} · mock environmental data
+                        </p>
+                        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                            <a
+                                href={USER_GUIDE_URL}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 font-medium text-accent hover:text-white hover:underline"
+                            >
+                                <i
+                                    className="fa-solid fa-book-open text-[11px]"
+                                    aria-hidden="true"
+                                ></i>
+                                User guide
+                            </a>
+                            <span aria-hidden="true" className="text-white/25">
+                                ·
+                            </span>
+                            <Link
+                                to="/verify"
+                                className="text-accent hover:text-white hover:underline"
+                            >
+                                Verify a proof
+                            </Link>
+                        </p>
                     </footer>
                 </section>
             </main>

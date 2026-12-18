@@ -622,6 +622,10 @@ nav a span,
     overflow: hidden;
 }
 
+.sidebar.collapsed .nav-external-icon {
+    display: none;
+}
+
 .sidebar.collapsed .account-info,
 .sidebar.collapsed .account-chevron {
     display: none;
@@ -630,6 +634,18 @@ nav a span,
 .sidebar.collapsed .account-trigger {
     padding: 9px 5px; /* 9px vertical keeps 56px height (same as expanded), 5px horizontal centers 36px avatar in 48px */
     gap: 0;
+}
+
+/* Short desktop windows: trim vertical gaps so the account card stays in view. */
+@media (min-width: 900px) and (max-height: 760px) {
+    .sidebar nav {
+        gap: 4px;
+    }
+
+    .sidebar-bottom {
+        gap: 6px;
+        padding-top: 12px;
+    }
 }
 
 /* ==========================
@@ -1152,6 +1168,10 @@ p {
     .sidebar.collapsed .sidebar-bottom span {
         opacity: 1;
         max-width: 200px;
+    }
+
+    .sidebar.collapsed .nav-external-icon {
+        display: inline-block;
     }
 
     .sidebar.collapsed .account-info,
