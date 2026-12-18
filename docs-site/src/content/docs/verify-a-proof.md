@@ -3,7 +3,7 @@ title: Verify a proof
 description: Check a report attestation without an account using a report digest or Stellar transaction hash.
 ---
 
-The public verification page lets anyone — an auditor, partner, or member of the public — check an INIT.AI attestation without signing in or connecting a wallet.
+The public verification page lets anyone (an auditor, partner, or member of the public) check an INIT.AI attestation without signing in or connecting a wallet.
 
 Open it at [www.initai.site/verify](https://www.initai.site/verify), or follow a shared proof link such as `/verify?hash=…&network=testnet`.
 
@@ -13,8 +13,8 @@ Open it at [www.initai.site/verify](https://www.initai.site/verify), or follow a
 
 You can verify in either mode:
 
-- **By report digest** — paste the 64-character SHA-256 hex digest shown on an attested report or proof receipt.
-- **By transaction hash** — paste the 64-character Stellar transaction hash for the attestation.
+- **By report digest:** paste the 64-character SHA-256 hex digest shown on an attested report or proof receipt.
+- **By transaction hash:** paste the 64-character Stellar transaction hash for the attestation.
 
 Shared links can include the network (`testnet` or `mainnet`) and an optional contract override for older proofs recorded on a different contract. Choose the same network the report was attested on.
 
@@ -27,7 +27,7 @@ Shared links can include the network (`testnet` or `mainnet`) and an optional co
 The result distinguishes:
 
 - A valid proof found both in INIT.AI's index and on the contract
-- A digest recorded on-chain that does not match INIT.AI's stored record — contract values are shown as authoritative
+- A digest recorded on-chain that does not match INIT.AI's stored record; contract values are shown as authoritative
 - No matching proof found, with a reminder to check the network and that the complete 64-character value was pasted
 - An error reaching the lookup or the Stellar network, with a retry option
 
@@ -41,6 +41,6 @@ A verified proof shows the report digest, transaction hash, wallet address, cont
 
 ## Related pages
 
-- [Wallets & verification](/wallets-and-verification/) — how to create an attestation.
-- [Data sources & limits](/data-and-limits/) — what the underlying data can support.
-- [Glossary](/glossary/) — digest, ledger, attestation, and other terms.
+- [Wallets & verification](/wallets-and-verification/): how to create an attestation.
+- [Data sources & limits](/data-and-limits/): what the underlying data can support.
+- [Glossary](/glossary/): digest, ledger, attestation, and other terms.

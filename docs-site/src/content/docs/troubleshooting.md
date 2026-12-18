@@ -37,7 +37,7 @@ Report metrics require the real Quezon City pilot snapshot. If the snapshot cann
 
 ### Why can't I edit or attest a report?
 
-Only the report's **owner** or an **LGU Administrator** can edit, delete, or attest it. Other users open reports in read-only mode. Also confirm the report has been saved to the database — the attestation panel appears on saved reports only.
+Only the report's **owner** or an **LGU Administrator** can edit, delete, or attest it. Other users open reports in read-only mode. Also confirm the report has been saved to the database; the attestation panel appears on saved reports only.
 
 ### Why is a report marked "Outdated"?
 

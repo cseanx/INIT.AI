@@ -7,7 +7,7 @@ description: Tour the prototype AI mitigation assistant, what works today, and w
 
 ![Climate Intelligence prototype workspace with suggested prompts and an ask bar](../../assets/screenshots/climate-intelligence.webp)
 
-> **Prototype status —** Climate Intelligence is a frontend preview. The assistant is not connected to a model or your city data yet. Nothing you type is sent, generated, or stored.
+> **Prototype status:** Climate Intelligence is a frontend preview. The assistant is not connected to a model or your city data yet. Nothing you type is sent, generated, or stored.
 
 ## What you can do today
 
@@ -25,13 +25,13 @@ Example prompts cover practical LGU tasks:
 
 ## What is intentionally disabled
 
-- **Send** — disabled; no answer will be generated.
-- **Add Attachment** and **Use Image** — shown as unavailable placeholders.
-- **Connected data** — when the assistant ships, answers are intended to draw on the same snapshot-backed data used across INIT.AI (hotspots, canopy, and mitigation) rather than inventing separate readings.
+- **Send:** disabled; no answer will be generated.
+- **Add Attachment** and **Use Image:** shown as unavailable placeholders.
+- **Connected data:** when the assistant ships, answers are intended to draw on the same snapshot-backed data used across INIT.AI (hotspots, canopy, and mitigation) rather than inventing separate readings.
 
 The page labels itself **Prototype module** and repeats the honesty line beneath the ask bar so no one mistakes the preview for a working assistant.
 
 ## Related pages
 
-- [Mitigation](/mitigation/) — the real rule-based recommendations available today.
-- [Workspace basics](/workspace-basics/) — where Climate Intelligence sits in the navigation.
+- [Mitigation](/mitigation/): the real rule-based recommendations available today.
+- [Workspace basics](/workspace-basics/): where Climate Intelligence sits in the navigation.

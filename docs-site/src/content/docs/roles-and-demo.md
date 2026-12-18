@@ -17,9 +17,9 @@ INIT.AI is designed for three LGU roles. In this prototype, the role label descr
 
 The sign-in screen includes three one-tap demo buttons:
 
-- **Admin** — signs in as the LGU Administrator demo account.
-- **Analyst** — signs in as the Climate Analyst demo account.
-- **Coordinator** — signs in as the Field Coordinator demo account.
+- **Admin:** signs in as the LGU Administrator demo account.
+- **Analyst:** signs in as the Climate Analyst demo account.
+- **Coordinator:** signs in as the Field Coordinator demo account.
 
 Use them to explore the full workspace without creating an account. Demo accounts share the same visible workspace in this prototype, so switch roles only when you want to see a different name, role label, or starting context.
 
@@ -33,7 +33,7 @@ Select **Create account** below the sign-in form. Registration asks for:
 - Email address
 - Password and confirmation
 
-After registering, INIT.AI asks you to check your email for a verification link — you must verify before signing in. If the message does not arrive, use **Resend verification email** on the sign-in screen, or resend from Settings. The interface clearly shows when your email is still unverified.
+After registering, INIT.AI asks you to check your email for a verification link. You must verify before signing in. If the message does not arrive, use **Resend verification email** on the sign-in screen, or resend from Settings. The interface clearly shows when your email is still unverified.
 
 ## Forgotten password
 
@@ -45,9 +45,9 @@ If you are already signed in, you can change your password from [Settings](/sett
 
 ## Sign-in troubleshooting
 
-- **Too many failed attempts** — sign-in is temporarily rate-limited. Wait for the countdown shown in the message before trying again.
-- **Account not verified** — use **Resend verification email** when it appears, or resend from Settings.
-- **Session expired** — return to the sign-in screen and sign in again. Sessions are held in an HTTP-only cookie; INIT.AI never stores your password in the browser.
+- **Too many failed attempts:** sign-in is temporarily rate-limited. Wait for the countdown shown in the message before trying again.
+- **Account not verified:** use **Resend verification email** when it appears, or resend from Settings.
+- **Session expired:** return to the sign-in screen and sign in again. Sessions are held in an HTTP-only cookie; INIT.AI never stores your password in the browser.
 
 ## Changing your details
 

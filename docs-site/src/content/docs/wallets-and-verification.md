@@ -26,13 +26,13 @@ In Settings (or Transactions), **Link this wallet** asks you to sign a one-time 
 ## Attest a saved report
 
 1. Open a saved report from [Reports](/reports/).
-2. Confirm you are its owner or an LGU Administrator — only those accounts can attest it.
+2. Confirm you are its owner or an LGU Administrator. Only those accounts can attest it.
 3. Go to the **Stellar attestation** panel and select **Verify on Stellar**.
 4. INIT.AI prepares the attestation data, including the digest to attest and the previous digest when this is a revision.
 5. Your wallet opens and asks you to sign one Soroban attestation. **Nothing is sent until you sign.**
 6. After you sign, INIT.AI submits the transaction and verifies it on-chain. The panel reports **pending**, then **confirmed** or **failed**.
 
-The backend independently verifies the claimed transaction on Horizon — that it exists, succeeded, invoked `attest` with the claimed wallet, hash, and report reference — before storing a confirmed attestation. Duplicate digests are rejected globally.
+Before storing a confirmed attestation, the backend independently verifies the claimed transaction on Horizon: it must exist, succeed, and invoke `attest` with the claimed wallet, hash, and report reference. Duplicate digests are rejected globally.
 
 ## After confirmation
 
@@ -48,8 +48,8 @@ The proof panel displays:
 
 From here you can:
 
-- **Download proof receipt** — a JSON file capturing the proof details.
-- **Open public verification** — `/verify?hash=…&network=…`, which works without an account.
+- **Download proof receipt:** a JSON file capturing the proof details.
+- **Open public verification:** `/verify?hash=…&network=…`, which works without an account.
 
 ## Editing after attestation
 
@@ -57,7 +57,7 @@ If you edit a report that was already attested, INIT.AI marks it **Edited since 
 
 Attesting the updated report records a new version linked to the previous digest. Nothing is overwritten on-chain; the chain keeps the revision trail. A **Pending signature** state can appear if a wallet signing attempt has not finished; the app offers a notice so you can resume or discard it.
 
-## What the proof proves — and does not prove
+## What the proof proves, and does not prove
 
 | The attestation proves | The attestation does not prove |
 | --- | --- |
@@ -66,7 +66,7 @@ Attesting the updated report records a new version linked to the previous digest
 | The report content is unchanged since attestation (digest still matches) | That the wallet or signer was authorized by an LGU |
 | Any later edit produces a different digest (tamper-evidence) | Government endorsement or official certification |
 
-> **Terminology —** INIT.AI uses the term **wallet-submitted attestation**. Never read a confirmed proof as an "official LGU-certified report."
+> **Terminology:** INIT.AI uses the term **wallet-submitted attestation**. Never read a confirmed proof as an "official LGU-certified report."
 
 ## What stays off-chain
 
@@ -74,6 +74,6 @@ Report content, report titles, barangay names, coordinates, GeoJSON, imagery, re
 
 ## Related pages
 
-- [Reports](/reports/) — creating and editing the report being attested.
-- [Transactions](/transactions/) — history of linked wallets and attestation attempts.
-- [Verify a proof](/verify-a-proof/) — public verification without signing in.
+- [Reports](/reports/): creating and editing the report being attested.
+- [Transactions](/transactions/): history of linked wallets and attestation attempts.
+- [Verify a proof](/verify-a-proof/): public verification without signing in.

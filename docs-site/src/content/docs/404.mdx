@@ -1,0 +1,23 @@
+---
+title: Page not found
+description: The page you requested could not be found in the INIT.AI User Guide.
+template: splash
+hero:
+  title: Page not found
+  tagline: That link does not exist in the guide. Search the manual with Ctrl K, or jump back to one of the starting points below.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<div className="guide-home">
+
+## Popular pages
+
+<CardGrid>
+  <LinkCard title="Quick start" href="/getting-started/" description="Sign in and complete a five-minute tour of INIT.AI." />
+  <LinkCard title="Workspace basics" href="/workspace-basics/" description="Sidebar, city selector, wallet indicator, and theme." />
+  <LinkCard title="Troubleshooting & FAQ" href="/troubleshooting/" description="Answers for cities, maps, wallets, reports, and access." />
+  <LinkCard title="Glossary" href="/glossary/" description="Definitions for LST, p90, digest, attestation, and more." />
+</CardGrid>
+
+</div>

@@ -1,0 +1,69 @@
+---
+const { data, id } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline } = data.hero || {};
+const isNotFound = id === '404';
+const primaryHref = isNotFound ? '/' : '/getting-started/';
+const primaryLabel = isNotFound ? 'Back to guide home' : 'Start the quick tour';
+---
+
+<section class="guide-hero" aria-labelledby="_top">
+    <div class="guide-hero-copy">
+        <h1 id="_top" data-page-title>{title}</h1>
+        {tagline && <p class="guide-tagline">{tagline}</p>}
+
+        <div class="guide-hero-actions">
+            <a class="guide-btn guide-btn--primary" href={primaryHref}>
+                {primaryLabel}
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                    <path d="m13 6 6 6-6 6"></path>
+                </svg>
+            </a>
+            <a
+                class="guide-btn guide-btn--secondary"
+                href="https://www.initai.site"
+                target="_blank"
+                rel="noreferrer"
+            >
+                Open INIT.AI
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17 17 7"></path>
+                    <path d="M8 7h9v9"></path>
+                </svg>
+            </a>
+        </div>
+
+        <p class="guide-hero-note">
+            {isNotFound
+                ? 'Search the guide with Ctrl K, or open another section from the menu.'
+                : 'Live prototype (v0.1): Quezon City pilot and Stellar Testnet.'}
+        </p>
+    </div>
+
+    <figure class="guide-hero-visual">
+        <div class="guide-browser">
+            <div class="guide-browser-bar" aria-hidden="true">
+                <span class="guide-browser-dots"><span></span><span></span><span></span></span>
+                <span class="guide-browser-url">www.initai.site/dashboard</span>
+            </div>
+            <img
+                src="/assets/hero-dashboard.webp"
+                width="1440"
+                height="960"
+                alt="The INIT.AI Dashboard showing the city heat overview, summary metrics, and priority hotspots."
+                fetchpriority="high"
+                decoding="async"
+            />
+        </div>
+        <figcaption class="guide-hero-meta">
+            <span>
+                <i class="guide-meta-dot guide-meta-dot--mint" aria-hidden="true"></i>
+                Real Quezon City 8-day snapshot
+            </span>
+            <span>
+                <i class="guide-meta-dot guide-meta-dot--red" aria-hidden="true"></i>
+                Wallet-submitted proofs on Stellar Testnet
+            </span>
+        </figcaption>
+    </figure>
+</section>

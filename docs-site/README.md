@@ -22,8 +22,9 @@ npm run dev
 ## Editing content
 
 - Pages live in `src/content/docs/`. Navigation groups are defined in `astro.config.mjs`.
-- Screenshots live in `src/assets/screenshots/` and are imported through relative Markdown paths.
+- Screenshots live in `src/assets/screenshots/` and are imported through relative Markdown paths. The home hero uses `public/assets/hero-dashboard.webp`.
 - The visual theme lives in `src/styles/custom.css`.
+- `src/components/` holds small Starlight overrides for the header brand (`SiteTitle.astro`), app/GitHub links (`SocialIcons.astro`), and home/404 hero (`Hero.astro`).
 - Search is generated at build time by Pagefind; no external search account is needed.
 
 ## Deployment on Vercel

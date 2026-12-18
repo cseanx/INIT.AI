@@ -16,6 +16,11 @@ export default defineConfig({
             },
             favicon: '/favicon.svg',
             customCss: ['./src/styles/custom.css'],
+            components: {
+                SiteTitle: './src/components/SiteTitle.astro',
+                SocialIcons: './src/components/SocialIcons.astro',
+                Hero: './src/components/Hero.astro',
+            },
             head: [
                 {
                     tag: 'link',
@@ -37,13 +42,6 @@ export default defineConfig({
                     },
                 },
                 { tag: 'meta', attrs: { name: 'theme-color', content: '#0a0a0c' } },
-            ],
-            social: [
-                {
-                    icon: 'github',
-                    label: 'GitHub',
-                    href: 'https://github.com/cseanx/INIT.AI',
-                },
             ],
             sidebar: [
                 {

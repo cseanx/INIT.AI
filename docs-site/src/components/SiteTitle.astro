@@ -1,0 +1,19 @@
+---
+import { logos } from 'virtual:starlight/user-images';
+import config from 'virtual:starlight/user-config';
+
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a href={siteTitleHref} class="site-title sl-flex">
+    {config.logo && logos.dark && (
+        <img
+            alt=""
+            src={logos.dark.src}
+            width={logos.dark.width}
+            height={logos.dark.height}
+        />
+    )}
+    <span class="guide-wordmark" translate="no">INIT.AI</span>
+    <span class="guide-badge">User guide</span>
+</a>

@@ -18,9 +18,9 @@ Each row shows:
 
 Use the controls above the list to narrow it:
 
-- **Severity filter** — All, Critical, High, or Moderate, with counts for the current snapshot.
-- **Search** — matches barangay name or driver text. The search term is stored in the URL as `?q=…`, so the Dashboard's **Inspect hotspot** links can open a pre-filtered view.
-- **Sort** — toggle between hottest-first and coolest-first.
+- **Severity filter:** All, Critical, High, or Moderate, with counts for the current snapshot.
+- **Search:** matches barangay name or driver text. The search term is stored in the URL as `?q=…`, so the Dashboard's **Inspect hotspot** links can open a pre-filtered view.
+- **Sort:** toggle between hottest-first and coolest-first.
 
 The list scrolls inside its panel at every width, so the page stays anchored while you move through many barangays.
 
@@ -48,6 +48,6 @@ Severity labels are quantiles of the **current Quezon City snapshot**, not an ab
 
 ## Related pages
 
-- [Heat Map](/heat-map/) — see the hotspot layer in geographic context.
-- [Mitigation](/mitigation/) — interventions derived from the hotspot and canopy snapshot.
-- [Data sources & limits](/data-and-limits/) — the full method and caveats.
+- [Heat Map](/heat-map/): see the hotspot layer in geographic context.
+- [Mitigation](/mitigation/): interventions derived from the hotspot and canopy snapshot.
+- [Data sources & limits](/data-and-limits/): the full method and caveats.

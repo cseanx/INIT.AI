@@ -15,7 +15,7 @@ The real hotspot and canopy metrics come from one 8-day Quezon City snapshot:
 - **Canopy and land cover:** ESA WorldCover 2021 tree, built-up, and other land-cover fractions.
 - **Barangay reading:** the 90th-percentile (p90) daytime LST across the valid 1 km pixels intersecting the barangay.
 - **Resolution:** 1 km satellite pixels. A barangay value is a zonal summary of those pixels, not a barangay-level sensor.
-- **Severity:** city quantiles of p90 LST for the current snapshot. "Critical", "high", and "moderate" describe this snapshot relative to Quezon City — they are not absolute health or regulatory standards.
+- **Severity:** city quantiles of p90 LST for the current snapshot. "Critical", "high", and "moderate" describe this snapshot relative to Quezon City. They are not absolute health or regulatory standards.
 - **Provenance:** each snapshot carries a SHA-256 `snapshot_hash`. Reports pin the period, method version, and hash that produced their metrics.
 
 The snapshot is refreshed by a backend job; the API serves the newest persisted snapshot, and the frontend falls back to a bundled copy if needed. When the snapshot is stale, an amber banner says so.
@@ -41,11 +41,11 @@ The city selector covers Quezon City, Manila, Pasig, and Caloocan. Only **Quezon
 
 The interface states these gaps instead of filling them with invented numbers:
 
-- **Five-year canopy change** — only one current land-cover epoch (ESA WorldCover 2021) is loaded
+- **Five-year canopy change:** only one current land-cover epoch (ESA WorldCover 2021) is loaded
 - **Population exposure**
 - **Hourly temperature**
 - **Verified cooling estimates** for interventions
-- **Barangay sensor networks** — the pilot uses satellite pixels only
+- **Barangay sensor networks:** the pilot uses satellite pixels only
 - **Nationwide live hotspots** beyond Quezon City
 - **Other cities' hotspot and canopy snapshots**
 

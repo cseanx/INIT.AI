@@ -11,8 +11,8 @@ The Dashboard is the citywide overview. It combines the latest Quezon City 8-day
 
 The hero leads with **Monitor. Analyze. Mitigate.** and two shortcuts:
 
-- **Open Heat Map** — jumps to the spatial view.
-- **Review Hotspots** — jumps to the ranked barangay list.
+- **Open Heat Map:** jumps to the spatial view.
+- **Review Hotspots:** jumps to the ranked barangay list.
 
 On the right, the hero highlights the hottest barangay in the current snapshot:
 
@@ -21,9 +21,9 @@ On the right, the hero highlights the hottest barangay in the current snapshot:
 - How many valid 1 km pixels informed the reading and the sample confidence.
 - A marker on the **City Scale** (28–42 °C) so you can see where it sits relative to the city's own distribution.
 - The change versus the previous 8-day period, when one exists, and the barangay's canopy share.
-- **Inspect hotspot** — opens [Hotspots](/hotspots/) pre-filtered to that barangay.
+- **Inspect hotspot:** opens [Hotspots](/hotspots/) pre-filtered to that barangay.
 
-> **Note —** The snapshot period is printed beneath the hero actions (for example, a start and end date for the 8-day composite). If the snapshot is older than expected, an amber banner warns you that a refresh is due.
+> **Note:** The snapshot period is printed beneath the hero actions (for example, a start and end date for the 8-day composite). If the snapshot is older than expected, an amber banner warns you that a refresh is due.
 
 ## The four summary cards
 
@@ -41,7 +41,7 @@ Color on the trend is domain-aware: rising heat or more hotspots is negative (re
 Below the cards:
 
 - **Priority Hotspots** lists the highest-priority barangays with their temperature and a short driver summary. **View all** opens the full [Hotspots](/hotspots/) page.
-- **Canopy vs Heat** plots barangay tree cover against surface temperature. In the Quezon City pilot the relationship slopes downward: less canopy tends to appear alongside higher surface temperature. Correlation is not proof of causation — read it alongside the hotspot and mitigation pages.
+- **Canopy vs Heat** plots barangay tree cover against surface temperature. In the Quezon City pilot the relationship slopes downward: less canopy tends to appear alongside higher surface temperature. Correlation is not proof of causation; read it alongside the hotspot and mitigation pages.
 
 ## When the snapshot is unavailable
 
@@ -50,6 +50,6 @@ Below the cards:
 
 ## Related pages
 
-- [Data sources & limits](/data-and-limits/) — definitions, sample rules, and what stays unavailable.
-- [Heat Map](/heat-map/) — see where the numbers sit geographically.
-- [Reports](/reports/) — turn the current snapshot into a report with provenance.
+- [Data sources & limits](/data-and-limits/): definitions, sample rules, and what stays unavailable.
+- [Heat Map](/heat-map/): see where the numbers sit geographically.
+- [Reports](/reports/): turn the current snapshot into a report with provenance.

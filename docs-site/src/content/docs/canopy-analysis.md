@@ -38,11 +38,11 @@ The **Priority Zones** panel lists low-canopy barangays that also appear in the 
 
 ## What is not available
 
-> **Caution —** **Five-year canopy change is not available in this pilot.** The app has one current land-cover epoch (2021), so it reports current tree cover and explicitly marks historical canopy change as unavailable instead of estimating it.
+> **Caution:** **Five-year canopy change is not available in this pilot.** The app has one current land-cover epoch (2021), so it reports current tree cover and explicitly marks historical canopy change as unavailable instead of estimating it.
 
 Other cities show a **Canopy values cover Quezon City only** card with a **Switch to Quezon City** button; no borrowed values are displayed.
 
 ## Related pages
 
-- [Mitigation](/mitigation/) — the interventions ranked from heat and canopy data.
-- [Data sources & limits](/data-and-limits/) — source datasets and the epoch caveat.
+- [Mitigation](/mitigation/): the interventions ranked from heat and canopy data.
+- [Data sources & limits](/data-and-limits/): source datasets and the epoch caveat.

@@ -21,11 +21,11 @@ Report counts in the filter rail update with the loaded list so you can see how 
 
 **New Report** opens a five-step builder. Report metrics require the real Quezon City pilot snapshot; if that snapshot is unavailable, the builder says so instead of inventing figures.
 
-1. **Basics** — report title, type, city, coverage area, reporting period, and who prepared it.
-2. **Data** — choose the datasets and analyses to include.
-3. **Areas** — pick the barangays or areas of interest.
-4. **Sections** — choose which sections the report contains.
-5. **Recommendations** — select mitigation recommendations to carry into the report.
+1. **Basics:** report title, type, city, coverage area, reporting period, and who prepared it.
+2. **Data:** choose the datasets and analyses to include.
+3. **Areas:** pick the barangays or areas of interest.
+4. **Sections:** choose which sections the report contains.
+5. **Recommendations:** select mitigation recommendations to carry into the report.
 
 The builder validates required fields and shows a progress stepper across all five steps. Submitting creates the report and opens it in the Report Editor.
 
@@ -45,10 +45,10 @@ The editor is the finished document plus its controls. Sections can include:
 
 For a saved report, the header shows its title, status, and revision context. Available actions depend on permission:
 
-- **Save** — saves changes to the database.
-- **Print / Export PDF** — opens the print view so you can save the report as a PDF.
-- **Delete** — two-step confirmation before deleting.
-- **Attestation panel** — verify or attest the saved report on Stellar (see below).
+- **Save:** saves changes to the database.
+- **Print / Export PDF:** opens the print view so you can save the report as a PDF.
+- **Delete:** two-step confirmation before deleting.
+- **Attestation panel:** verify or attest the saved report on Stellar (see below).
 
 Only the report's **owner** or an **LGU Administrator** can edit, delete, or attest it. Other signed-in users can open the report in read-only mode. Reports opened from Transactions with `mode=view` hide save and delete controls.
 
@@ -73,6 +73,6 @@ For the full step-by-step, trust boundary, and troubleshooting, see [Wallets & v
 
 ## Related pages
 
-- [Wallets & verification](/wallets-and-verification/) — connecting a wallet and signing an attestation.
-- [Verify a proof](/verify-a-proof/) — checking a report without an account.
-- [Transactions](/transactions/) — the audit trail of attestation attempts.
+- [Wallets & verification](/wallets-and-verification/): connecting a wallet and signing an attestation.
+- [Verify a proof](/verify-a-proof/): checking a report without an account.
+- [Transactions](/transactions/): the audit trail of attestation attempts.

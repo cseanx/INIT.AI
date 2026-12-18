@@ -11,8 +11,8 @@ The Heat Map is the spatial workspace. The map occupies the left side on desktop
 
 Two different data layers can appear:
 
-- **Real LST** — satellite land-surface temperature from NASA GIBS, rendered at 1 km resolution and recolored to the INIT.AI 10–40 °C scale. You can choose MODIS Aqua, MODIS Terra, or VIIRS NOAA-20, Daily or 8-day cadence, and Day or Night passes.
-- **Hotspot borders** — the Quezon City barangay choropleth from the current 8-day hotspot snapshot. Colors indicate severity (critical, high, moderate).
+- **Real LST:** satellite land-surface temperature from NASA GIBS, rendered at 1 km resolution and recolored to the INIT.AI 10–40 °C scale. You can choose MODIS Aqua, MODIS Terra, or VIIRS NOAA-20, Daily or 8-day cadence, and Day or Night passes.
+- **Hotspot borders:** the Quezon City barangay choropleth from the current 8-day hotspot snapshot. Colors indicate severity (critical, high, moderate).
 
 The layer selector lets you show or hide each layer independently.
 
@@ -38,7 +38,7 @@ Click a location on the satellite layer to open a compact reading popup. It deco
 - Coordinates
 - Source attribution (NASA GIBS)
 
-If a location has no valid retrieval — for example, cloud or ocean gaps — the popup says **No retrieval** instead of guessing a temperature.
+If a location has no valid retrieval (for example, cloud or ocean gaps), the popup says **No retrieval** instead of guessing a temperature.
 
 ## Selecting a barangay
 
@@ -48,15 +48,15 @@ Click a barangay on the hotspot layer, or choose one from the map/list, to updat
 
 The inspector summarizes the selected barangay in one rail:
 
-- **Identity and verdict** — barangay name and risk severity.
-- **Surface temperature** — the 90th-percentile daytime LST reading from the current snapshot, with sample confidence and valid pixel count.
-- **Drivers and conditions** — canopy share, built-up share, and the main heat driver where available.
-- **Trend** — comparison with the previous 8-day period when a previous snapshot exists.
-- **Recommended actions** — rule-based suggestions derived from measured heat, tree cover, and built-up share.
-- **City hotspots** — nearby ranked hotspots for quick comparison.
-- **Provenance** — the snapshot period, method, and source context.
+- **Identity and verdict:** barangay name and risk severity.
+- **Surface temperature:** the 90th-percentile daytime LST reading from the current snapshot, with sample confidence and valid pixel count.
+- **Drivers and conditions:** canopy share, built-up share, and the main heat driver where available.
+- **Trend:** comparison with the previous 8-day period when a previous snapshot exists.
+- **Recommended actions:** rule-based suggestions derived from measured heat, tree cover, and built-up share.
+- **City hotspots:** nearby ranked hotspots for quick comparison.
+- **Provenance:** the snapshot period, method, and source context.
 
-Fields without a verified source — such as hourly temperature, population exposure, or a modeled cooling estimate — are shown as unavailable rather than filled in.
+Fields without a verified source, such as hourly temperature, population exposure, or a modeled cooling estimate, are shown as unavailable rather than filled in.
 
 ## Map navigation
 
@@ -64,5 +64,5 @@ Use the on-map controls to zoom, reset the view, and toggle layers. The map is c
 
 ## Related pages
 
-- [Hotspots](/hotspots/) — the full ranked list behind the map layer.
-- [Data sources & limits](/data-and-limits/) — pixel resolution, clear-sky filtering, and severity rules.
+- [Hotspots](/hotspots/): the full ranked list behind the map layer.
+- [Data sources & limits](/data-and-limits/): pixel resolution, clear-sky filtering, and severity rules.

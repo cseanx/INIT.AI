@@ -22,13 +22,13 @@ If you switch to Manila, Pasig, or Caloocan, INIT.AI does not borrow Quezon City
 
 ## 3. Take the tour
 
-1. **Dashboard** — Read the citywide snapshot: average surface temperature, active hotspots, canopy coverage, and the hottest barangay in the latest 8-day period.
-2. **Heat Map** — Open the map to see real NASA land-surface temperature imagery and the Quezon City hotspot layer. Click a barangay to open the area inspector.
-3. **Hotspots** — Compare barangays in a ranked list, filter by severity, and read the detail rail for the selected hotspot.
-4. **Canopy Analysis** — Review current tree cover, built-up share, and the lowest-canopy barangays.
-5. **Mitigation** — See rule-based intervention ideas for the most heat-stressed, low-canopy barangays.
-6. **Reports** — Open an existing report or create a new one from the current snapshot. Reports record their provenance and can be attested on Stellar Testnet.
-7. **Verify a proof** — Open the public verification page from the login footer or a shared proof link. No account is required.
+1. **Dashboard:** Read the citywide snapshot: average surface temperature, active hotspots, canopy coverage, and the hottest barangay in the latest 8-day period.
+2. **Heat Map:** Open the map to see real NASA land-surface temperature imagery and the Quezon City hotspot layer. Click a barangay to open the area inspector.
+3. **Hotspots:** Compare barangays in a ranked list, filter by severity, and read the detail rail for the selected hotspot.
+4. **Canopy Analysis:** Review current tree cover, built-up share, and the lowest-canopy barangays.
+5. **Mitigation:** See rule-based intervention ideas for the most heat-stressed, low-canopy barangays.
+6. **Reports:** Open an existing report or create a new one from the current snapshot. Reports record their provenance and can be attested on Stellar Testnet.
+7. **Verify a proof:** Open the public verification page from the login footer or a shared proof link. No account is required.
 
 ## 4. Know what the labels mean
 
@@ -40,7 +40,7 @@ If you switch to Manila, Pasig, or Caloocan, INIT.AI does not borrow Quezon City
 | **Prototype module** | A screen that exists to show direction but is not connected to real processing yet, such as Climate Intelligence. |
 | **TESTNET** | Stellar Testnet is in use. No mainnet contract or real-value transaction is involved. |
 
-> **Caution — trust boundary.** Attestations are **wallet-submitted**. They prove that a wallet recorded a specific report digest on Stellar at a specific time. They do not certify the science, the signer's identity, or LGU endorsement.
+> **Caution: trust boundary.** Attestations are **wallet-submitted**. They prove that a wallet recorded a specific report digest on Stellar at a specific time. They do not certify the science, the signer's identity, or LGU endorsement.
 
 ## 5. Optional: connect a wallet
 
@@ -48,7 +48,7 @@ When you are ready to attest a report, use **Connect Wallet** in the top bar and
 
 ## Where to go next
 
-- [Workspace basics](/workspace-basics/) — navigation, controls, and layout.
-- [Heat Map](/heat-map/) — how to read satellite imagery and the inspector.
-- [Reports](/reports/) — from draft to wallet-submitted attestation.
-- [Data sources & limits](/data-and-limits/) — what the numbers can and cannot support.
+- [Workspace basics](/workspace-basics/): navigation, controls, and layout.
+- [Heat Map](/heat-map/): how to read satellite imagery and the inspector.
+- [Reports](/reports/): from draft to wallet-submitted attestation.
+- [Data sources & limits](/data-and-limits/): what the numbers can and cannot support.

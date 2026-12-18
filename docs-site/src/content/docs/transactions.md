@@ -23,10 +23,10 @@ The wallet link card lets you connect and link a wallet, or unlink one you no lo
 
 Controls above the table narrow the list:
 
-- **Scope** — **All** or **Mine**, when your account can view all transactions
-- **Status** — All, Pending signature, Confirmed, or Failed
-- **Network** — All, Testnet, or Mainnet (this prototype records Testnet activity)
-- **Search** — free text across the loaded rows
+- **Scope:** **All** or **Mine**, when your account can view all transactions
+- **Status:** All, Pending signature, Confirmed, or Failed
+- **Network:** All, Testnet, or Mainnet (this prototype records Testnet activity)
+- **Search:** free text across the loaded rows
 
 Each row shows when the transaction was created or confirmed, who owns it (in the All view), the wallet address and Stellar Expert account link, the report title and reference, the network, and the source (App or chain sync).
 
@@ -54,5 +54,5 @@ The report title links to the saved report in read-only view so you can move fro
 
 ## Related pages
 
-- [Wallets & verification](/wallets-and-verification/) — how attestation works.
-- [Reports](/reports/) — report status and per-report proof panel.
+- [Wallets & verification](/wallets-and-verification/): how attestation works.
+- [Reports](/reports/): report status and per-report proof panel.

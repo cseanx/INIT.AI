@@ -4,36 +4,26 @@ description: Learn how to use INIT.AI to monitor urban heat, read hotspots, plan
 template: splash
 hero:
   title: INIT.AI User Guide
-  tagline: From satellite data to actionable climate intelligence. This manual shows your LGU team how to read heat and canopy data, plan interventions, and verify reports — without overstating what the data proves.
-  image:
-    file: ../../assets/screenshots/dashboard.webp
-    alt: The INIT.AI Dashboard showing city heat metrics, the priority hotspot readout, and the heat map shortcut.
-  actions:
-    - text: Quick start
-      link: /getting-started/
-      icon: right-arrow
-    - text: Open INIT.AI
-      link: https://www.initai.site
-      icon: external
-      variant: secondary
-      attrs:
-        target: _blank
-        rel: noreferrer
+  tagline: A practical manual for LGU teams using INIT.AI. Read heat and canopy data, plan mitigation, and verify reports, with clear limits on what each number proves.
 ---
 
-import { Aside, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-<Aside type="note" title="Prototype scope — read this first">
-INIT.AI is a working prototype. The real satellite hotspot and canopy snapshot currently covers **Quezon City only**, proof records live on **Stellar Testnet**, and attestations are **wallet-submitted** — not LGU-certified. When a feature is not connected yet, the interface says so instead of estimating a value.
+<div className="guide-home">
+
+<Aside type="note" title="Prototype scope">
+INIT.AI is a working prototype. The real satellite hotspot and canopy snapshot currently covers **Quezon City only**, proof records live on **Stellar Testnet**, and attestations are **wallet-submitted**, not LGU-certified. When a feature is not connected yet, the interface says so instead of estimating a value.
 </Aside>
 
 ## Start here
+
+<div className="home-group home-group--start">
 
 <CardGrid>
   <LinkCard
     title="Quick start"
     href="/getting-started/"
-    description="Sign in, pick a city, and take the five-minute tour of a real workflow."
+    description="Sign in, choose Quezon City, and finish a five-minute tour of the workspace."
   />
   <LinkCard
     title="Workspace basics"
@@ -47,62 +37,73 @@ INIT.AI is a working prototype. The real satellite hotspot and canopy snapshot c
   />
 </CardGrid>
 
-## Understand the workspace
+</div>
+
+## Common tasks
+
+<div className="home-group home-group--tasks">
 
 <CardGrid>
-  <LinkCard
-    title="Dashboard"
-    href="/dashboard/"
-    description="City averages, the hottest barangay, and the canopy-versus-heat relationship."
-  />
-  <LinkCard
-    title="Heat Map"
-    href="/heat-map/"
-    description="Real NASA LST layers, dates, hotspot borders, and the area inspector."
-  />
-  <LinkCard
-    title="Hotspots"
-    href="/hotspots/"
-    description="Ranked barangays, severity filters, and the local reading behind each hotspot."
-  />
-  <LinkCard
-    title="Canopy Analysis"
-    href="/canopy-analysis/"
-    description="Tree cover, land cover composition, and low-canopy priority zones."
-  />
-  <LinkCard
-    title="Mitigation"
-    href="/mitigation/"
-    description="Rule-based interventions ranked from measured heat and tree cover."
-  />
-  <LinkCard
-    title="Reports"
-    href="/reports/"
-    description="Compose a report, pin its provenance, and track its attestation status."
-  />
+  <Card title="Read the city heat picture">
+    <p>Start with city averages and the hottest barangay, then open the satellite map and area inspector.</p>
+    <div className="task-links">
+      <a href="/dashboard/">Dashboard <span aria-hidden="true">→</span></a>
+      <a href="/heat-map/">Heat Map <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+  <Card title="Prioritize barangays">
+    <p>Filter the ranked hotspot list by severity, then compare heat with low-canopy zones.</p>
+    <div className="task-links">
+      <a href="/hotspots/">Hotspots <span aria-hidden="true">→</span></a>
+      <a href="/canopy-analysis/">Canopy Analysis <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+  <Card title="Plan a response">
+    <p>Review rule-based interventions derived from measured heat and tree cover. The AI assistant is still a preview.</p>
+    <div className="task-links">
+      <a href="/mitigation/">Mitigation <span aria-hidden="true">→</span></a>
+      <a href="/climate-intelligence/">Climate Intelligence (prototype) <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
+  <Card title="Create and verify a report">
+    <p>Compose a report from the current snapshot, attest it with a Stellar wallet, and share a public proof link.</p>
+    <div className="task-links">
+      <a href="/reports/">Reports <span aria-hidden="true">→</span></a>
+      <a href="/wallets-and-verification/">Wallets &amp; verification <span aria-hidden="true">→</span></a>
+      <a href="/verify-a-proof/">Verify a proof <span aria-hidden="true">→</span></a>
+    </div>
+  </Card>
 </CardGrid>
 
-## Trust, data, and help
+</div>
+
+## Reference and help
+
+<div className="home-group home-group--reference">
 
 <CardGrid>
-  <LinkCard
-    title="Verify a proof"
-    href="/verify-a-proof/"
-    description="Check a report digest or transaction without signing in."
-  />
   <LinkCard
     title="Data sources & limits"
     href="/data-and-limits/"
-    description="What is measured, what is unavailable, and how severity is defined."
+    description="What is measured, which datasets power each page, and what stays unavailable."
   />
   <LinkCard
     title="Troubleshooting & FAQ"
     href="/troubleshooting/"
-    description="Common questions about cities, wallets, reports, and access."
+    description="Answers for unavailable cities, map gaps, wallets, reports, and account access."
   />
   <LinkCard
     title="Glossary"
     href="/glossary/"
     description="Plain-language definitions for LST, p90, digest, attestation, and more."
   />
+  <LinkCard
+    title="Transactions"
+    href="/transactions/"
+    description="Track linked wallets and attestation attempts, including pending and failed ones."
+  />
 </CardGrid>
+
+</div>
+
+</div>
