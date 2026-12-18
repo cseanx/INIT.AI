@@ -65,6 +65,12 @@
     --guide-shadow: 0 22px 48px rgba(0, 0, 0, 0.4);
     --guide-cta: #d21f46;
     --guide-cta-hover: #c91840;
+    --guide-dialog-bg: #100e0f;
+    --guide-search-card: #171415;
+    --guide-search-card-hover: #1e1a1b;
+    --guide-search-card-focus: #27151a;
+    --guide-highlight-bg: rgba(255, 45, 85, 0.2);
+    --guide-backdrop: rgba(5, 5, 6, 0.72);
 }
 
 :root[data-theme='light'] {
@@ -115,6 +121,12 @@
     --guide-shadow: 0 18px 40px rgba(50, 30, 24, 0.14);
     --guide-cta: #c21a40;
     --guide-cta-hover: #a81434;
+    --guide-dialog-bg: #fbf8f4;
+    --guide-search-card: #ffffff;
+    --guide-search-card-hover: #f6f1ed;
+    --guide-search-card-focus: #fdf0f1;
+    --guide-highlight-bg: rgba(194, 26, 64, 0.13);
+    --guide-backdrop: rgba(28, 22, 20, 0.42);
 }
 
 body {
@@ -242,6 +254,60 @@ body {
 
 .site-search button:hover {
     border-color: var(--sl-color-gray-4);
+}
+
+/* Native theme and language selects: force the matching scheme so the
+   browser popup uses our solid obsidian/paper options instead of the
+   default gray system palette. */
+:root {
+    color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+.header select,
+.mobile-preferences select {
+    color-scheme: dark;
+    border-radius: 0.5rem;
+    font-family: var(--sl-font);
+    font-weight: 500;
+}
+
+:root[data-theme='light'] .header select,
+:root[data-theme='light'] .mobile-preferences select {
+    color-scheme: light;
+}
+
+.header select:focus-visible,
+.mobile-preferences select:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+}
+
+.header select option,
+.mobile-preferences select option {
+    background-color: #121011;
+    color: #f1ece9;
+}
+
+.header select option:checked,
+.mobile-preferences select option:checked {
+    background-color: #2a1218;
+    color: #ffffff;
+}
+
+:root[data-theme='light'] .header select option,
+:root[data-theme='light'] .mobile-preferences select option {
+    background-color: #fffdfa;
+    color: #24272e;
+}
+
+:root[data-theme='light'] .header select option:checked,
+:root[data-theme='light'] .mobile-preferences select option:checked {
+    background-color: #fbe3e7;
+    color: #181a20;
 }
 
 /* Inside the mobile menu footer, keep the app link labelled. */
@@ -924,6 +990,295 @@ body {
 .pagination-links a:hover {
     border-color: var(--sl-color-gray-4);
     background: var(--guide-hover);
+}
+
+/* ==========================
+   SEARCH DIALOG (Pagefind)
+   Theme the whole modal: obsidian plate, tinted focus, quiet cards, and a
+   scrollbar that does not punch a gray hole through the panel.
+========================== */
+
+site-search dialog {
+    overflow: hidden;
+    border-color: var(--sl-color-hairline-light);
+    background: var(--guide-dialog-bg);
+    color: var(--sl-color-gray-2);
+}
+
+@media (min-width: 50rem) {
+    site-search dialog {
+        border-radius: 1.05rem;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.62);
+    }
+
+    :root[data-theme='light'] site-search dialog {
+        box-shadow: 0 26px 70px rgba(40, 25, 20, 0.22);
+    }
+}
+
+site-search dialog::backdrop {
+    background: var(--guide-backdrop);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+site-search dialog .dialog-frame {
+    min-height: 0;
+    gap: 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--sl-color-gray-5) transparent;
+}
+
+site-search dialog .dialog-frame::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+site-search dialog .dialog-frame::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+site-search dialog .dialog-frame::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--sl-color-gray-5);
+}
+
+site-search dialog .dialog-frame::-webkit-scrollbar-thumb:hover {
+    background: var(--sl-color-gray-4);
+}
+
+site-search button[data-close-modal] {
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.6rem;
+    color: var(--sl-color-gray-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+site-search button[data-close-modal]:hover {
+    background: var(--guide-hover);
+    color: var(--sl-color-white);
+}
+
+#starlight__search {
+    --pagefind-ui-scale: 0.9;
+    --pagefind-ui-primary: var(--sl-color-text-accent);
+    --pagefind-ui-text: var(--sl-color-gray-2);
+    --pagefind-ui-font: var(--sl-font);
+    --pagefind-ui-background: transparent;
+    --pagefind-ui-border: var(--sl-color-hairline-light);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 0.65rem;
+    --pagefind-ui-tag: var(--guide-block-bg);
+    --sl-search-result-spacing: 0.6rem;
+    --sl-search-result-pad-inline-start: calc(2.85rem * var(--pagefind-ui-scale));
+    --sl-search-result-pad-inline-end: calc(1rem * var(--pagefind-ui-scale));
+    --sl-search-result-pad-block: calc(0.75rem * var(--pagefind-ui-scale));
+    --sl-search-result-nested-pad-block: calc(0.55rem * var(--pagefind-ui-scale));
+    --sl-search-corners: 0.8rem;
+    --sl-search-page-icon-size: calc(1.35rem * var(--pagefind-ui-scale));
+    --sl-search-page-icon-inline-start: calc(
+        (var(--sl-search-result-pad-inline-start) - var(--sl-search-page-icon-size)) / 2
+    );
+    --sl-search-tree-diagram-size: calc(2.1rem * var(--pagefind-ui-scale));
+    --sl-search-tree-diagram-inline-start: calc(
+        (var(--sl-search-result-pad-inline-start) - var(--sl-search-tree-diagram-size)) / 2
+    );
+}
+
+#starlight__search .pagefind-ui__form::before {
+    --pagefind-ui-text: var(--sl-color-gray-3);
+    opacity: 0.85;
+}
+
+#starlight__search .pagefind-ui__search-input {
+    height: 3rem;
+    padding: 0 3rem 0 2.75rem;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.85rem;
+    background-color: var(--guide-block-bg);
+    color: var(--sl-color-white);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.4;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+    color: var(--sl-color-gray-3);
+    opacity: 1;
+}
+
+#starlight__search .pagefind-ui__search-input:focus {
+    outline: none;
+    border-color: var(--guide-cta);
+    background-color: var(--guide-hover);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--guide-cta) 16%, transparent);
+}
+
+#starlight__search .pagefind-ui__search-clear {
+    top: 0.5rem;
+    right: 0.5rem;
+    inset-inline-end: 0.5rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: transparent;
+}
+
+#starlight__search .pagefind-ui__search-clear:hover {
+    background: var(--guide-hover);
+}
+
+#starlight__search .pagefind-ui__search-clear::before {
+    width: 100%;
+    height: 100%;
+    background-color: var(--sl-color-gray-3);
+    -webkit-mask-size: 44%;
+    mask-size: 44%;
+    transition: background-color 0.15s ease;
+}
+
+#starlight__search .pagefind-ui__search-clear:hover::before {
+    background-color: var(--sl-color-white);
+}
+
+#starlight__search .pagefind-ui__search-clear:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+}
+
+#starlight__search .pagefind-ui__message {
+    height: auto;
+    padding: 0.35rem 0.2rem 0.1rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+#starlight__search .pagefind-ui__drawer {
+    gap: 1rem;
+}
+
+#starlight__search .pagefind-ui__results-area {
+    margin-top: 0.85rem;
+}
+
+#starlight__search .pagefind-ui__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sl-search-result-spacing);
+    padding: 0;
+}
+
+#starlight__search .pagefind-ui__results > * + * {
+    margin-top: 0;
+}
+
+#starlight__search .pagefind-ui__result {
+    padding: 0;
+    border: 0;
+    gap: 0;
+}
+
+#starlight__search .pagefind-ui__result:last-of-type {
+    border-bottom: 0;
+}
+
+#starlight__search .pagefind-ui__result-inner {
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 0.8rem;
+    background: var(--sl-color-hairline-light);
+}
+
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)),
+#starlight__search .pagefind-ui__result-nested {
+    background-color: var(--guide-search-card);
+    transition: background-color 0.15s ease;
+}
+
+#starlight__search .pagefind-ui__result-inner > :first-child,
+#starlight__search .pagefind-ui__result-inner > :last-child {
+    border-radius: 0;
+}
+
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)),
+#starlight__search .pagefind-ui__result-inner > .pagefind-ui__result-title {
+    padding: 0.7rem 0.9rem 0.65rem var(--sl-search-result-pad-inline-start);
+}
+
+#starlight__search .pagefind-ui__result-inner > .pagefind-ui__result-title::before {
+    background: var(--sl-color-gray-3);
+}
+
+#starlight__search .pagefind-ui__result-link {
+    --pagefind-ui-text: var(--sl-color-white);
+    color: var(--sl-color-white);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+}
+
+#starlight__search .pagefind-ui__result-nested {
+    padding: 0.55rem 0.9rem 0.6rem var(--sl-search-result-pad-inline-start);
+}
+
+#starlight__search .pagefind-ui__result-nested .pagefind-ui__result-link {
+    --pagefind-ui-text: var(--sl-color-gray-1);
+    color: var(--sl-color-gray-1);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#starlight__search .pagefind-ui__result-nested::before {
+    background: var(--sl-color-gray-5);
+}
+
+#starlight__search .pagefind-ui__result-excerpt {
+    margin-top: 0.2rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.55;
+}
+
+#starlight__search mark {
+    padding: 0 0.12em;
+    border-radius: 0.25rem;
+    background-color: var(--guide-highlight-bg);
+    color: var(--sl-color-white);
+    font-weight: 600;
+}
+
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):hover,
+#starlight__search
+    .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):focus-within,
+#starlight__search .pagefind-ui__result-nested:hover,
+#starlight__search .pagefind-ui__result-nested:focus-within {
+    outline: none;
+}
+
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):hover,
+#starlight__search .pagefind-ui__result-nested:hover {
+    background-color: var(--guide-search-card-hover);
+}
+
+#starlight__search
+    .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):focus-within,
+#starlight__search .pagefind-ui__result-nested:focus-within {
+    background-color: var(--guide-search-card-focus);
 }
 
 /* ==========================
