@@ -1,4 +1,16 @@
 {
+    "redirects": [
+        {
+            "source": "/docs",
+            "destination": "https://docs.initai.site",
+            "permanent": false
+        },
+        {
+            "source": "/docs/:path*",
+            "destination": "https://docs.initai.site/:path*",
+            "permanent": false
+        }
+    ],
     "rewrites": [
         {
             "source": "/(.*)",
