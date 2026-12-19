@@ -168,8 +168,10 @@
   .hero-foot { display: flex; justify-content: space-between; color: #8f9ba8; font-size: 8pt; margin-top: 16pt; }
   .hero-foot .live { color: #69d49a; }
   .commit-table { font-size: 8.5pt; }
-  .commit-table th { font-size: 8.5pt; padding: 4pt 6pt; }
-  .commit-table td { padding: 3.4pt 6pt; }
+  .commit-table th { font-size: 8.5pt; padding: 3pt 6pt; }
+  .commit-table td { padding: 2.2pt 6pt; }
+  .verify-table td { padding: 4pt 6pt; }
+  .verify-table { font-size: 9pt; line-height: 1.3; }
   .commit-table td:first-child { width: 15%; }
   .commit-table td:nth-child(2) { width: 13%; }
   .commit-table td:last-child { width: 72%; }
@@ -206,7 +208,12 @@
     boundary and failure cases, the exact 28,853-byte WASM and checksum are committed with a
     machine-readable deployment manifest, CI runs the tests and verifies the artifact, and the
     production app now points at the new contract. The published ship post records the 15/15 run
-    and the three required tags.
+    and the three required tags. On the active v3 contract, six production wallet attestations
+    across six distinct wallets (reports #17–#22) join three smoke-test records for 9 total
+    on-chain attestations. Current checks: 118 backend tests and 79 frontend tests pass alongside
+    the unchanged 15-test contract suite, and explicit <code>TX_EXPIRED</code> handling is
+    covered in the client flow. Reviewer references: <code>docs/qa-checklist.md</code>,
+    <code>docs/rpc-errors.md</code>, and <code>docs/lgu-quickstart.md</code>.
   </p>
 
   <h2>What shipped</h2>
@@ -273,7 +280,9 @@
       <tr><td>Contract tests</td><td>15 passed, 0 failed · <code>cargo test --manifest-path contracts/soroban/Cargo.toml</code></td></tr>
       <tr><td>CI</td><td>Contract tests + Verify the deployed artifact · green on PR #4 head</td></tr>
       <tr><td>Production frontend</td><td>Live bundle contains <code class="hash">CCAVDEWZ…NRX3</code></td></tr>
-      <tr><td>Production API</td><td><code>GET /api/reports/13/xdr-prepare</code> returns <code class="hash">CCAVDEWZ…NRX3</code></td></tr>
+      <tr><td>Production API</td><td><code>GET /api/reports/22/xdr-prepare?network=testnet</code> returns <code class="hash">CCAVDEWZ…NRX3</code> with authoritative hash <code class="hash">1779da39…ba142b</code></td></tr>
+      <tr><td>Active v3 usage</td><td><code>total_attestations</code> → <b>9</b> · 3 smoke-test + 6 production wallet attestations (reports #17–#22, 6 wallets, Horizon-verified)</td></tr>
+      <tr><td>Current checks</td><td><b>118</b> backend · <b>79</b> frontend tests (13 files) · build passed · <code>TX_EXPIRED</code> covered · QA + LGU docs in <code>docs/</code></td></tr>
       <tr><td>Ship post</td><td><a href="https://x.com/initaiproject/status/2129149671520313796">X post</a> · 5 Dec 2026, 5:43 PM · 15/15 · three required tags</td></tr>
     </tbody>
   </table>
@@ -300,7 +309,7 @@ python contracts/soroban/scripts/verify_week1.py</div>
       <div>
         <div class="hero-kicker">Proof of shipping</div>
         <h3>What we<br>shipped</h3>
-        <p>Contract foundation · Stellar Testnet<br>15/15 tests · reproducible artifact · live on v3</p>
+        <p>Contract foundation · Stellar Testnet<br>15 contract · 118 backend · 79 frontend · 9 proofs</p>
       </div>
       <div class="hero-list">
         <div class="hero-item"><span class="n">01</span><span class="dot"></span><span>TTL fix + v3 Testnet</span></div>
@@ -387,7 +396,10 @@ python contracts/soroban/scripts/verify_week1.py</div>
   <p class="note">
     Commit hashes link to GitHub, where each change, its author, and its date can be checked.
     Statistics come from <code>git log --shortstat</code> over non-merge commits in the date range.
-    The contract tests and artifact verification are green on the PR head.
+    The contract tests and artifact verification are green on the PR head. Current main follow-up:
+    <a href="https://github.com/cseanx/INIT.AI/commit/559dad1"><code>559dad1</code></a> adds explicit
+    <code>TX_EXPIRED</code> handling and tests; <a href="https://github.com/cseanx/INIT.AI/commit/ea3c50f"><code>ea3c50f</code></a>
+    updates weekly evidence, the QA checklist, and the LGU guide.
   </p>
 </div>
 

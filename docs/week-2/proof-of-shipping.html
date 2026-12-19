@@ -187,6 +187,10 @@
   .commit-table td:first-child { width: 14%; }
   .commit-table td:nth-child(2) { width: 11%; }
   .commit-table td:last-child { width: 75%; }
+  .compact-page table { font-size: 8.9pt; line-height: 1.3; }
+  .compact-page th, .compact-page td { padding: 3pt 5pt; }
+  .compact-page h2 { margin: 10pt 0 6pt; }
+  .compact-page .callout { padding: 8pt 10pt; }
 </style>
 </head>
 <body>
@@ -210,14 +214,14 @@
 
   <h2>Summary</h2>
   <p class="summary">
-    Week 2 turned canonicalization and the Soroban RPC bridge into reviewer-verifiable
-    artifacts. The <code>initai-canonical-v1</code> spec now has shared report vectors, 10 report
-    tests, 13 GeoJSON tests, and a browser parity test that produces the same digest in
-    Python and JavaScript. NFC normalization is implemented on both sides. The unsigned
-    XDR preparation endpoint returns the authoritative hash, revision link, contract, and
-    ordered args; the simulation proxy maps structured errors, validates XDR, and now
-    succeeds against production after a User-Agent fix. CI covers both the backend and
-    frontend.
+    Week 2 made canonicalization and the Soroban RPC bridge verifiable. The
+    <code>initai-canonical-v1</code> spec has shared vectors, 10 report tests, 13 GeoJSON tests,
+    and 3 browser parity tests. The <code>xdr-prepare</code> endpoint returns the
+    authoritative hash, revision link, contract, and ordered args; simulation maps
+    structured errors and succeeds against production. Current checks: 118 backend tests and
+    79 frontend tests across 13 files (build passing). Active v3 holds 9 on-chain
+    attestations: 3 smoke + 6 production wallet proofs across reports #17–#22 and six
+    wallets; explicit <code>TX_EXPIRED</code> handling is covered.
   </p>
 
   <h2>What shipped</h2>
@@ -247,7 +251,7 @@
       </tr>
       <tr>
         <td class="feature"><span class="num">05.</span> Production smoke + CI</td>
-        <td>The production API now returns <code>ok: true</code>, <code>code: OK</code> for the captured unsigned XDR. Backend CI runs 75 tests; frontend CI runs the parity test and production build.</td>
+        <td>The production API returns <code>ok: true</code>, <code>code: OK</code> for the captured unsigned XDR. Current checks: 118 backend tests and 79 frontend tests across 13 files, including browser parity and the production build.</td>
         <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/1d8e2be"><code>1d8e2be</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9afc057"><code>9afc057</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/5">#5</a></td>
       </tr>
     </tbody>
@@ -260,7 +264,7 @@
 </div>
 
 <!-- PAGE 2 -->
-<div class="page">
+<div class="page compact-page">
   <div class="page-title"><h2>Also shipped this week</h2><div class="pageno">2 / 6</div></div>
   <table>
     <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
@@ -271,7 +275,7 @@
       <tr><td class="feature">SQLite schema guard</td><td>Postgres-only additive schema patches are skipped on SQLite test databases; the full suite runs in CI.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/69d6e5b"><code>69d6e5b</code></a></td></tr>
       <tr><td class="feature">Backend + frontend CI</td><td>Backend tests, frontend build, and browser parity tests all run on the PR branch.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/2d0f04a"><code>2d0f04a</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9afc057"><code>9afc057</code></a></td></tr>
       <tr><td class="feature">Simulation smoke script</td><td><code>npm run smoke:week2</code> builds the unsigned XDR, simulates it, and prints both the direct RPC and backend structured result.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/1d8e2be"><code>1d8e2be</code></a></td></tr>
-      <tr><td class="feature">Canonical + RPC references</td><td>The spec and structured error matrix are published under <code>docs/</code>.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/023a4db"><code>023a4db</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/6662a57"><code>6662a57</code></a></td></tr>
+      <tr><td class="feature">Canonical + RPC references</td><td>The spec, structured error matrix, QA checklist, and LGU guide are published under <code>docs/</code>; explicit <code>TX_EXPIRED</code> handling is documented and tested.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/023a4db"><code>023a4db</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/6662a57"><code>6662a57</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/ea3c50f"><code>ea3c50f</code></a></td></tr>
     </tbody>
   </table>
 
@@ -281,10 +285,11 @@
       <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · Stellar Testnet v3</td></tr>
       <tr><td>Report vector</td><td><code class="hash">3c4f65ba6f5f906a461877379c75bac37e4a56497bdb43eb664e390381d2d59c</code></td></tr>
       <tr><td>GeoJSON vector</td><td><code class="hash">1ce5b2986352ab674c71d851e5d2b6595da56fd1ee65a7fded7ec28eeee81888</code></td></tr>
-      <tr><td>Backend tests</td><td>75 passed · 10 report vectors + 13 GeoJSON vectors + API coverage</td></tr>
-      <tr><td>Browser parity</td><td>3 passed · <code>npm test</code> against the shared report fixture</td></tr>
-      <tr><td>XDR preparation</td><td><code>GET /api/reports/13/xdr-prepare</code> → contract v3, hash <code class="hash">5bab48f6…7545</code>, <code>prevHash: null</code></td></tr>
-      <tr><td>Simulation</td><td>Production <code>POST /api/stellar/simulate</code> → <code>ok: true</code>, <code>code: OK</code>, latest ledger 6,158,028</td></tr>
+      <tr><td>Backend + frontend tests</td><td><b>118</b> backend passed (10 report + 13 GeoJSON vectors + API coverage) · <b>79</b> frontend tests passed (13 files, including 3 browser parity tests)</td></tr>
+      <tr><td>XDR preparation</td><td><code>GET /api/reports/22/xdr-prepare?network=testnet</code> → contract v3, hash <code class="hash">1779da39…ba142b</code>, <code>prevHash: null</code></td></tr>
+      <tr><td>Simulation + GeoJSON hash</td><td><code>npm run smoke:week2</code> (report 13) → <code>ok: true</code>, <code>code: OK</code> · <code>POST /api/stellar/geojson-hash</code> → <code class="hash">ad37fe62…a7a8</code></td></tr>
+      <tr><td>Structured client errors</td><td>Explicit <code>TX_EXPIRED</code> mapping (<code>txTooLate</code> / expired time bounds) with tests; no pending “may still confirm” record</td></tr>
+      <tr><td>Active v3 usage</td><td><code>total_attestations</code> → <b>9</b> · 3 smoke-test + 6 production wallet attestations (reports #17–#22, 6 wallets; Horizon-verified, canonical snapshots)</td></tr>
       <tr><td>CI / review</td><td>PR #5 merged · 26 commits · 24 files · all checks passed</td></tr>
       <tr><td>X ship post</td><td><a href="https://x.com/initaiproject/status/2131372328013664415">X post</a> · 11 Dec 2026, 8:55 PM PHT · Week 2 · three required tags</td></tr>
     </tbody>
@@ -316,7 +321,7 @@ npm run smoke:week2</div>
       <div>
         <div class="hero-kicker">Proof of shipping</div>
         <h3>What we<br>shipped</h3>
-        <p>Canonicalization · Soroban RPC<br>75 tests · browser parity · production OK</p>
+        <p>Canonicalization · Soroban RPC<br>118 backend · 79 frontend tests · production OK</p>
       </div>
       <div class="hero-list">
         <div class="hero-item"><span class="n">01</span><span class="dot"></span><span>Canonical spec + vectors</span></div>
@@ -333,7 +338,7 @@ npm run smoke:week2</div>
   <div class="figure">
     <img src="assets/canonical-tests.png" alt="Canonicalization tests">
   </div>
-  <div class="cap"><b>Figure 2 – Canonicalization suite:</b> 75 backend tests and 3 browser parity tests pass; the shared fixture produces <code>3c4f…d59c</code> in Python and JavaScript.</div>
+  <div class="cap"><b>Figure 2 – Canonicalization suite:</b> 118 backend tests and 79 frontend tests pass (13 files, including 3 browser parity tests); the shared fixture produces <code>3c4f…d59c</code> in Python and JavaScript.</div>
 </div>
 
 <!-- PAGE 4 -->
@@ -368,6 +373,10 @@ npm run smoke:week2</div>
     previous-hash rules are server-authoritative; the simulation proxy returns a stable
     code instead of raw RPC noise; and the production endpoint succeeds after the
     User-Agent fix.</p>
+    <p>Current production holds <b>9</b> active-v3 attestations (3 smoke-test records + 6
+    production wallet attestations across six wallets, reports #17–#22), and the client
+    failure matrix includes explicit <code>TX_EXPIRED</code> handling. See
+    <code>docs/qa-checklist.md</code> and <code>docs/rpc-errors.md</code>.</p>
   </div>
 </div>
 
@@ -410,7 +419,11 @@ npm run smoke:week2</div>
     Commit hashes link to GitHub, where each change, its author, and its date can be checked.
     The 26 commits are the PR #5 reviewed range. The Week 2 submission window is
     Dec 8 – Dec 12, 2026; the merge and packaging commits are separate.
-    Backend and frontend CI are green on the merged branch.
+    Backend and frontend CI are green on the merged branch. Current main follow-up:
+    <a href="https://github.com/cseanx/INIT.AI/commit/559dad1"><code>559dad1</code></a>
+    adds explicit <code>TX_EXPIRED</code> handling and tests;
+    <a href="https://github.com/cseanx/INIT.AI/commit/ea3c50f"><code>ea3c50f</code></a>
+    updates weekly evidence, the QA checklist, and the LGU guide.
   </p>
 </div>
 

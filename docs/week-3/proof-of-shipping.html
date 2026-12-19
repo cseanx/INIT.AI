@@ -276,6 +276,15 @@
   .repo-table td:nth-child(2) { width: 45%; }
   .repo-table td:last-child { width: 35%; }
 </style>
+<style>
+  .tight-table { font-size: 8.25pt; line-height: 1.24; }
+  .tight-table td { padding: 2.1pt 4pt; }
+  .mini-callout { padding: 3.8pt 8pt; }
+  .mini-callout strong { font-weight: 700; }
+  .callout:last-child { margin-bottom: 0; }
+  .commit-table th { padding: 3pt 6pt; }
+  .commit-table td { padding: 2.3pt 6pt; }
+</style>
 </head>
 <body>
 
@@ -299,20 +308,20 @@
 
   <h2>Summary</h2>
   <p class="summary">
-    Week 3 turned INIT.AI’s Stellar attestation layer into a user-controlled
-    verification workflow inside the dashboard. One shared StellarWalletsKit
-    signing path drives the Reports modal and report-detail panel from
-    server-authoritative <code>xdr-prepare</code> parameters, with stable
-    failure codes, truthful timeout and re-check states, revision history,
-    proof integrity checks, and field-level change diffs. A public, no-login
-    <a href="https://www.initai.site/verify">/verify</a> page checks a report
-    digest or Stellar transaction hash against the Soroban contract and exports
-    JSON proof receipts. Pending attempts survive refresh or timeout;
-    Transactions gained search, filters, details and live refresh;
-    accessibility/mobile and a developer Testnet adoption snapshot round out
-    the week. Frontend: 76 tests across 13 files. Backend: 118 tracked tests.
-    PR #7 merged 15 December 2026 as merge commit <code>d8da063</code>; all
-    checks are green on final head <code>f17c786</code> and post-merge main.
+    Week 3 turned INIT.AI’s attestation layer into a user-controlled verification
+    workflow. One shared StellarWalletsKit path drives the Reports modal and
+    detail panel from authoritative <code>xdr-prepare</code> params, with stable
+    failure codes, truthful timeout/re-check states, revision history, proof
+    integrity checks, and field diffs. A public, no-login
+    <a href="https://www.initai.site/verify">/verify</a> page checks a digest or
+    transaction hash against the contract and exports JSON proof receipts.
+    Pending attempts survive refresh/timeout; Transactions gained search, filters,
+    details and live refresh; accessibility/mobile and developer adoption snapshot
+    round out the week. Frontend: 79 tests across 13 files. Backend: 118 tracked
+    tests. Production holds 6 confirmed active-v3 wallet attestations across 6
+    wallets (reports #17–#22; 9 on-chain total with 3 smoke records); explicit
+    <code>TX_EXPIRED</code> handling is covered. PR #7 merged as <code>d8da063</code>;
+    checks are green on <code>f17c786</code> and main.
   </p>
 
   <h2>What shipped</h2>
@@ -327,7 +336,7 @@
       </tr>
       <tr>
         <td class="feature"><span class="num">02.</span> Truthful failure &amp; timeout states</td>
-        <td>Stable error codes with recovery guidance. A timeout keeps the transaction hash, shows <b>Confirmation pending</b>, links to Stellar Expert, and offers <b>Re-check confirmation</b> via <code>verify(hash)</code> without a new signature.</td>
+        <td>Stable error codes with guidance, including explicit <code>TX_EXPIRED</code> for elapsed time bounds. A timeout keeps the tx hash, shows <b>Confirmation pending</b>, links to Stellar Expert, and offers <b>Re-check confirmation</b> via <code>verify(hash)</code> without a new signature.</td>
         <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/47aae62"><code>47aae62</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/8d73640"><code>8d73640</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/7">#7</a></td>
       </tr>
       <tr>
@@ -367,6 +376,8 @@
       <tr><td class="feature">Field-level snapshot coverage</td><td>Backend tests prove the attested canonical payload is stored off-chain and survives later report edits; frontend diff tests cover changed, added, removed, and unchanged fields plus malformed/missing snapshots.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/14de280"><code>14de280</code></a></td></tr>
       <tr><td class="feature">Developer adoption coverage</td><td>Backend tests cover developer-only visibility, Testnet-only counting, unique signing wallets, scope/filter independence, and target-met flags; frontend helper tests cover progress/labels.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d846bdd"><code>d846bdd</code></a></td></tr>
       <tr><td class="feature">Wallet-agnostic copy + evidence index</td><td>Copy and error normalization cover the StellarWalletsKit wallet set (Freighter, Albedo, xBull, Rabet, LOBSTR, Hana). Week 3 README and desktop/mobile captures are under <code>docs/week-3/</code>.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/47aae62"><code>47aae62</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/4e2f588"><code>4e2f588</code></a></td></tr>
+      <tr><td class="feature">Expired time-bounds classification</td><td>Client submit detects thrown time-bound RPC errors and <code>txTooLate</code>, mapping to <code>TX_EXPIRED</code> with fresh-transaction guidance and no pending may-confirm record.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/559dad1"><code>559dad1</code></a></td></tr>
+      <tr><td class="feature">QA checklist + LGU quickstart</td><td>Added current live results, the full failure/recovery matrix, and plain-language LGU guidance; updated canonical, RPC error, contract, and weekly evidence docs.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/ea3c50f"><code>ea3c50f</code></a></td></tr>
     </tbody>
   </table>
   <p class="note">Commit hashes and PR numbers link to GitHub, where each change, its author, and its date can be checked. Verification results, live check transcript and reviewer commands follow on page 3; the full 18-commit list is on page 7; screenshots and live checks are on pages 4–5. Evidence index: <code>docs/week-3/README.md</code>.</p>
@@ -407,26 +418,26 @@
 <!-- PAGE 3 -->
 <div class="page">
   <div class="page-title"><h2>Verification &amp; reviewer commands</h2><div class="pageno">3 / 7</div></div>
-  <table class="verify-table compact-table">
+  <table class="verify-table compact-table tight-table">
     <tbody>
       <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · Stellar Testnet v3</td></tr>
-      <tr><td>PR #7</td><td><a href="https://github.com/cseanx/INIT.AI/pull/7">Week 3 pull request</a> · merged 15 Dec 2026 · <code>d8da063</code> · 18 commits · 49 files · head <code>f17c786</code></td></tr>
-      <tr><td>Frontend tests</td><td><code>npm test</code> → <b>76 passed</b> (13 files)</td></tr>
-      <tr><td>Frontend build</td><td><code>npm run build</code> → passed (TypeScript + Vite)</td></tr>
-      <tr><td>Backend regression</td><td><code>cd backend &amp;&amp; py -m pytest tests -q</code> → <b>118 passed</b> (tracked branch suite)</td></tr>
-      <tr><td>CI checks</td><td>All green on <code>f17c786</code> (PR) and <code>d8da063</code> (main): RPC tests, Vite build, Vercel preview checks</td></tr>
+      <tr><td>PR #7</td><td><a href="https://github.com/cseanx/INIT.AI/pull/7">Week 3 pull request</a> · merged 15 Dec 2026 · <code>d8da063</code> · 18 commits · 49 files · head <code>f17c786</code> · CI green on PR and main</td></tr>
+      <tr><td>Tests + build</td><td><code>npm test</code> → <b>79 passed</b> (13 files) · <code>npm run build</code> → passed · backend <code>py -m pytest tests -q</code> → <b>118 passed</b> (tracked suite)</td></tr>
+      <tr><td>Active v3 production</td><td><b>6 confirmed</b> wallet attestations across <b>6 distinct wallets</b> (reports #17–#22, ledgers 6262504–6288665; source web, Horizon-verified, canonical snapshots). Exceeds ≥3 / ≥2 adoption target.</td></tr>
+      <tr><td>On-chain total</td><td><code>total_attestations</code> → <b>9</b> (3 v3 smoke-test records + 6 production wallet attestations)</td></tr>
+      <tr><td>Expired time bounds</td><td>Explicit <code>TX_EXPIRED</code> in <code>errors.ts</code> + <code>attestation.ts</code> (<code>txTooLate</code> / expired time bounds); tests verify no “may still confirm” record</td></tr>
       <tr><td>Live digest check</td><td>Report #7 digest <code class="hash">923ab672b27d2dbd805a233f25c2e3cc46e4ee9e3ad6ff46b23c294d133507a4</code> → <b>Proof verified on Stellar Testnet</b>, ledger 4309716; stored record matches on-chain fields; current content still matches</td></tr>
       <tr><td>Chain-only path</td><td>Digest <code class="hash">bbbb…bbbb</code> (v3 smoke attestation absent from the API mirror) → verified from contract values with explicit no-mirror notice</td></tr>
       <tr><td>Tx-hash lookup</td><td><code>431266e6…b89</code> → <code>source: horizon</code>, resolved digest <code class="hash">923ab672…507a4</code>, contract <code>CBQSI2…BUBXF</code>, wallet <code>GBBU32EB…FAHY</code>, ledger 4309716; <code>/verify?tx=…</code> resolved and displayed the proof</td></tr>
       <tr><td>Mobile check</td><td>390×844 viewport on <code>/verify</code> loaded and verified the report #7 proof (capture on page 5)</td></tr>
-      <tr><td>X ship post</td><td><a href="https://x.com/initaiproject/status/2133098390527385614">Published 16 Dec 2026, 3:14 PM PHT</a> · @initaiproject · seven shipped bullets + the three required tags and initai.site link. Proof of Shipping PDF/HTML: <code>docs/week-3/</code></td></tr>
+      <tr><td>X ship post</td><td><a href="https://x.com/initaiproject/status/2133098390527385614">Published 16 Dec 2026, 3:14 PM PHT</a> · @initaiproject · seven shipped bullets + three required tags and initai.site link. Docs: <code>docs/week-3/</code>, <code>docs/qa-checklist.md</code>, <code>docs/lgu-quickstart.md</code></td></tr>
     </tbody>
   </table>
 
   <div class="callout">
     <b>Reviewer commands</b>
     <div class="cmd">npm test
-# Test Files 13 passed (13) · Tests 76 passed (76)
+# Test Files 13 passed (13) · Tests 79 passed (79)
 
 npm run build
 # tsc -b &amp;&amp; vite build passes
@@ -446,7 +457,7 @@ py -m pytest tests -q
       <tr><td>Recovery + revision</td><td><code>src/services/stellar/{pending,pendingRecovery,proof}.ts</code>, <code>RevisionTimeline.tsx</code>, <code>PendingAttestationNotice.tsx</code></td><td><code>tests/{pending,pendingRecovery,proof,reportDiff}.test.ts</code></td></tr>
       <tr><td>Public verifier + receipts</td><td><code>src/pages/PublicVerify.tsx</code>, <code>src/services/stellar/receipt.ts</code>, <code>backend/app/api/stellar.py</code>, <code>backend/app/services/stellar_verify.py</code></td><td><code>tests/receipt.test.ts</code>, <code>backend/tests/test_stellar_tx_lookup.py</code>, <code>test_stellar_lookup.py</code></td></tr>
       <tr><td>Transactions + adoption</td><td><code>src/pages/Transactions.tsx</code>, <code>DeveloperAdoptionCard.tsx</code>, <code>src/utils/adoption.ts</code>, <code>backend/app/api/wallets.py</code></td><td><code>tests/adoption.test.ts</code>, <code>backend/tests/test_wallet_tracking.py</code></td></tr>
-      <tr><td>Snapshot + evidence</td><td><code>backend/app/api/reports.py</code>; <code>docs/week-3/{README.md,proof-of-shipping.html}</code>; <code>docs/week-3/assets/</code></td><td><code>tests/reportDiff.test.ts</code>, <code>backend/tests/test_attestation_api.py</code></td></tr>
+      <tr><td>Snapshot + evidence</td><td><code>backend/app/api/reports.py</code>; <code>docs/week-3/{README.md,proof-of-shipping.html}</code>; <code>docs/qa-checklist.md</code>; <code>docs/lgu-quickstart.md</code></td><td><code>tests/reportDiff.test.ts</code>, <code>backend/tests/test_attestation_api.py</code></td></tr>
     </tbody>
   </table>
 </div>
@@ -465,7 +476,7 @@ py -m pytest tests -q
       <div>
         <div class="hero-kicker">Proof of shipping</div>
         <h3>What we<br>shipped</h3>
-        <p>Wallet verification · proof integrity<br>76 frontend tests · 118 backend tests<br>public /verify · live on Testnet</p>
+        <p>Wallet verification · proof integrity<br>79 frontend tests · 118 backend tests<br>public /verify · 6 wallet proofs</p>
       </div>
       <div class="hero-list">
         <div class="hero-item"><span class="n">01</span><span class="dot"></span><span>Unified wallet signing flow</span></div>
@@ -522,8 +533,12 @@ py -m pytest tests -q
 }</div>
       </div>
       <div class="mini-callout">
-        <b>Test snapshot · Dec 15, 2026</b>
-        Frontend <b>76 passed</b> (13 files) · production build passed · backend <b>118 passed</b> (tracked suite). PR #7 checks: all green.
+        <b>Production v3 usage · 6 confirmed attestations</b>
+        Reports #17–#22 across <strong>6 distinct wallets</strong>, ledgers 6262504–6288665; Horizon-verified canonical snapshots. On-chain total <strong>9</strong> (3 smoke + 6 production). Matrix: <code>docs/qa-checklist.md</code>.
+      </div>
+      <div class="mini-callout">
+        <b>Current test snapshot</b>
+        Frontend <strong>79 passed</strong> (13 files) · build passed · backend <strong>118 passed</strong> · contract <strong>15 tests</strong> unchanged · <code>TX_EXPIRED</code> covered. PR #7 checks green.
       </div>
     </div>
   </div>
@@ -551,9 +566,10 @@ https://www.initai.site/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452
     <colgroup><col style="width:24%"><col style="width:20%"><col style="width:56%"></colgroup>
     <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
     <tbody>
-      <tr><td class="feature">Frontend tests</td><td><b>76 passed</b> · 13 files</td><td>Vitest: wallet attestation flow state machine, pending recovery, proof receipts, field-level diff, adoption snapshot, wallet-link countdown, plus existing suites.</td></tr>
+      <tr><td class="feature">Frontend tests</td><td><b>79 passed</b> · 13 files</td><td>Vitest: attestation flow, pending recovery, proof receipts, field diff, adoption snapshot, wallet-link countdown, <code>TX_EXPIRED</code>, plus existing suites.</td></tr>
       <tr><td class="feature">Frontend build</td><td><b>Passed</b></td><td><code>tsc -b &amp;&amp; vite build</code> succeeds on the PR head.</td></tr>
       <tr><td class="feature">Backend regression</td><td><b>118 passed</b></td><td>Tracked branch suite, including attestation snapshot, transaction-hash lookup/resolver, and developer adoption coverage.</td></tr>
+      <tr><td class="feature">Active v3 production</td><td><b>6 confirmed</b> · 6 wallets</td><td>Reports #17–#22, all source web / Horizon-verified with canonical snapshots; on-chain total 9 (3 smoke + 6 production).</td></tr>
       <tr><td class="feature">GitHub Actions</td><td><b>Green</b></td><td>PR head <code>f17c786</code>: RPC tests, production build, preview checks all green; post-merge <code>d8da063</code> checks also green.</td></tr>
       <tr><td class="feature">Vercel preview / prod</td><td><b>Success</b></td><td>Preview checks green; merged main live on www.initai.site + api.initai.site — post-merge <code>/verify</code> and tx-hash lookup verified.</td></tr>
       <tr><td class="feature">Live public verifier</td><td><b>Verified</b></td><td>Digest and tx-hash modes both resolve report #7 and display contract-verified status on Stellar Testnet.</td></tr>
@@ -599,17 +615,19 @@ https://www.initai.site/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452
       <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/d846bdd"><code>d846bdd</code></a></td><td>2026-12-15</td><td>feat(transactions): add developer Testnet adoption snapshot</td></tr>
       <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/4e2f588"><code>4e2f588</code></a></td><td>2026-12-15</td><td>docs(week-3): record field-level diff, a11y pass, and adoption snapshot</td></tr>
       <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/f17c786"><code>f17c786</code></a></td><td>2026-12-15</td><td>docs(week-3): add Proof of Shipping PDF and HTML source</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/559dad1"><code>559dad1</code></a></td><td>2026-12-19</td><td>fix(stellar): handle expired transaction time bounds</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/ea3c50f"><code>ea3c50f</code></a></td><td>2026-12-19</td><td>docs: update weekly evidence and remove demo-script references</td></tr>
     </tbody>
   </table>
   <p class="note">
     Commit hashes link to GitHub, where each change, its author, and its date can be checked.
     These are the 18 commits on PR #7 (final head <code>f17c786</code>); PR #7 was merged
     into <code>main</code> as merge commit <code>d8da063</code> on 2026-12-15. Post-merge
-    evidence updates on <code>main</code> include <code>2303421</code> (linked X ship post)
-    and the final merge-status proof refresh. Backend and frontend CI are green on the PR
-    head and post-merge main. Supporting evidence: <code>docs/week-3/README.md</code>,
-    desktop and mobile captures under <code>docs/week-3/assets/</code>, and the public
-    verifier links on page 5.
+    evidence updates on <code>main</code> include <code>2303421</code>, <code>60105c0</code>,
+    <code>559dad1</code> (<code>TX_EXPIRED</code> handling), and <code>ea3c50f</code>
+    (weekly evidence, QA/LGU docs). CI is green on the PR head and post-merge main.
+    Supporting evidence: <code>docs/week-3/README.md</code>, <code>docs/qa-checklist.md</code>,
+    <code>docs/week-3/assets/</code>, and the public verifier links on page 5.
   </p>
 </div>
 
