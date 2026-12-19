@@ -4,7 +4,7 @@
 
 **Monitor urban heat. Verify what matters on Stellar.**
 
-[![Status](https://img.shields.io/badge/Status-Testnet_Alpha-18181b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) [![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?style=flat-square&logo=stellar&logoColor=white)](https://developers.stellar.org/docs/learn/fundamentals/contract-development) [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev) [![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev) [![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![Rust](https://img.shields.io/badge/Rust-Soroban-dea584?style=flat-square&logo=rust&logoColor=black)](https://soroban.stellar.org) [![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
+[![Status](https://img.shields.io/badge/Status-Testnet_Alpha-18181b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) [![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?style=flat-square&logo=stellar&logoColor=white)](https://developers.stellar.org/docs/learn/fundamentals/contract-development) [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev) [![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev) [![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![Rust](https://img.shields.io/badge/Rust-Soroban-dea584?style=flat-square&logo=rust&logoColor=black)](https://soroban.stellar.org) [![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
 [Live dApp](https://www.initai.site) · [User Guide](https://docs.initai.site) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
 
@@ -35,7 +35,7 @@ npm run docs:dev   # local guide at http://localhost:4321
 npm run docs:build # static build -> docs-site/dist
 ```
 
-> Backend is deployed at `https://api.initai.site` â€” `npm run dev` can also run against it, but local backend development defaults to an isolated SQLite database. Never point a local `backend/.env` at the production Neon database; use a Neon dev branch instead. For local API/database work see [`backend/README.md`](backend/README.md).
+> Backend is deployed at `https://api.initai.site` — `npm run dev` can also run against it, but local backend development defaults to an isolated SQLite database. Never point a local `backend/.env` at the production Neon database; use a Neon dev branch instead. For local API/database work see [`backend/README.md`](backend/README.md).
 
 ## Notes
 
@@ -161,9 +161,11 @@ Report writes are authorized server-side: each saved report has an owner, and on
 
 ### Data Flow
 
-![DataFlow](/public/assets/images/DataFlow.png)
+![INIT.AI Stellar data flow: off-chain report, canonical digest, wallet-signed Soroban transaction, on-chain verification, and public proof](/public/assets/images/DataFlow.png)
 
-This allows INIT.AI to maintain its existing data-processing architecture while using Stellar to provide an additional layer of **data integrity and verifiability**.
+The diagram shows the full trust path. Report content, snapshot metadata, and revisions stay in PostgreSQL. The backend canonicalizes the stored report (`initai-canonical-v1`), computes its SHA-256 digest and revision link, and returns authoritative unsigned-XDR parameters from `GET /api/reports/{id}/xdr-prepare`. The client builds and simulates the Soroban transaction, the user reviews the exact digest and metadata, and the wallet signs locally. After submission, the backend verifies the confirmed transaction on Horizon before mirroring it off-chain, while anyone can independently verify the proof through the contract and public `/verify`.
+
+Diagram source: [`DataFlow.svg`](/public/assets/images/DataFlow.svg).
 
 ### Why Stellar?
 
@@ -194,7 +196,7 @@ The Soroban contract stores only:
 | Report reference | Opaque numeric id (e.g. `"7"`) |
 | Submitter | Stellar account address |
 | Attestation time | Ledger sequence + unix timestamp |
-| Previous hash | `Option<BytesN<32>>` â€” `None` for first version, `Some(prev)` for revisions (on-chain revision chain) |
+| Previous hash | `Option<BytesN<32>>` — `None` for first version, `Some(prev)` for revisions (on-chain revision chain) |
 
 Report titles, municipality/barangay names, coordinates, GeoJSON, imagery,
 reporting periods, and LGU identifiers are **never** placed on-chain.
@@ -211,10 +213,10 @@ digest and therefore a new, independent attestation.
 
 Revisions are **on-chain linked and immutable**: editing a report produces a
 new canonical digest and a **new attestation transaction** that includes
-`prev_hash` â€” the SHA-256 of the previous version.
+`prev_hash` — the SHA-256 of the previous version.
 
-* First version: `attest(submitter, hash, report_id, None)` â€” no previous hash.
-* Next versions: `attest(submitter, new_hash, report_id, Some(prev_hash))` â€”
+* First version: `attest(submitter, hash, report_id, None)` — no previous hash.
+* Next versions: `attest(submitter, new_hash, report_id, Some(prev_hash))` —
   the contract validates that `prev_hash` exists and belongs to the same
   `report_id`, enforcing a linear, tamper-evident chain. Any mismatch
   (`prev` unknown or different `report_id`) panics.
@@ -223,7 +225,7 @@ Original on-chain records are never modified, replaced, or deleted. Off-chain,
 the database mirrors the chain in `report_attestations.prev_hash` and groups
 history by `report_id`, so the full revision timeline is queryable both
 on-chain (`verify(hash).prev_hash`) and off-chain while each proof stands
-alone. Walking the chain: `verify(latest_hash)` â†’ `prev_hash` â†’ `verify(prev_hash)` â†’ ...
+alone. Walking the chain: `verify(latest_hash)` → `prev_hash` → `verify(prev_hash)` → ...
 
 ### Wallet Linking & Transaction Tracking
 
@@ -347,10 +349,10 @@ One table for reviewers - everything needed to verify this project:
 | Weekly evidence | [Week 1](docs/week-1/README.md) · [Week 2](docs/week-2/README.md) · [Week 3](docs/week-3/README.md) — indexes, Proof of Shipping PDFs, and screenshots |
 | Canonicalization spec | [`docs/canonical-v1.md`](docs/canonical-v1.md) (`initai-canonical-v1`) + [spec section](#canonicalization-specification-initai-canonical-v1) - rules + `backend/app/services/report_hash.py` (reports) + `backend/app/services/geojson_hash.py` (GeoJSON annex) |
 | Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (10 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (13 GeoJSON vectors) |
-| XDR-prepare | `GET /api/reports/{id}/xdr-prepare` â†’ `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |
-| Simulation | `POST /api/stellar/simulate {xdr}` â†’ `{ok, code, message}` â€” structured codes in [`docs/rpc-errors.md`](docs/rpc-errors.md) |
+| XDR-prepare | `GET /api/reports/{id}/xdr-prepare` → `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |
+| Simulation | `POST /api/stellar/simulate {xdr}` → `{ok, code, message}` — structured codes in [`docs/rpc-errors.md`](docs/rpc-errors.md) |
 | Validation | [`docs/qa-checklist.md`](docs/qa-checklist.md) (E2E matrix + live results) · [`docs/lgu-quickstart.md`](docs/lgu-quickstart.md) (LGU guide) |
-| GeoJSON hash | `POST /api/stellar/geojson-hash` â†’ `{canonicalJson, hash}` (deterministic pipeline) |
+| GeoJSON hash | `POST /api/stellar/geojson-hash` → `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
 | Latest local verification | Contract `15` tests (last recorded 15/15; source unchanged), backend `118 passed`, frontend `79 passed` (13 files), production build passed; active v3 production receipts below. |
@@ -401,8 +403,8 @@ first attested version (`prev_hash: null`).
 
 | # | Report ref | Type | Date (UTC) | Source wallet | Digest prefix | `prev_hash` | Transaction |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `smoke-test` | first version (None) | 2026-08-31  | `GBBU32EB...FAHY` (ops) | `aaaa...` (synthetic `0xaaÃ—32`) | `None` | [`66a6900a...318f6`](https://stellar.expert/explorer/testnet/tx/66a6900a24fa4851a5730352af35e1bf5ca8e963ee2fb6d712e7202fd75318f6) |
-| 2 | `smoke-test` | revision (Some prev) | 2026-08-31  | `GBBU32EB...FAHY` (ops) | `bbbb...` (synthetic `0xbbÃ—32`) | `aaaa...` | [`48f4128e...6985`](https://stellar.expert/explorer/testnet/tx/48f4128e7973a15104de3560aade97d6994a0ff0e15b3459dd1915cb1d1c6985) |
+| 1 | `smoke-test` | first version (None) | 2026-08-31  | `GBBU32EB...FAHY` (ops) | `aaaa...` (synthetic `0xaa×32`) | `None` | [`66a6900a...318f6`](https://stellar.expert/explorer/testnet/tx/66a6900a24fa4851a5730352af35e1bf5ca8e963ee2fb6d712e7202fd75318f6) |
+| 2 | `smoke-test` | revision (Some prev) | 2026-08-31  | `GBBU32EB...FAHY` (ops) | `bbbb...` (synthetic `0xbb×32`) | `aaaa...` | [`48f4128e...6985`](https://stellar.expert/explorer/testnet/tx/48f4128e7973a15104de3560aade97d6994a0ff0e15b3459dd1915cb1d1c6985) |
 | 3 | `7` | real report, first version | 2026-09-14 08:42:12 | `GBBU32EB...FAHY` (ops) | `923ab672...` | `None` | [`14850f04...9f046d1d`](https://stellar.expert/explorer/testnet/tx/14850f043c5b50dd4a121db6ac878ad169622c5205df8b372b18ea9e9f046d1d) |
 | 4 | `2` | real report, first version | 2026-09-14 08:42:27 | `GBBU32EB...FAHY` (ops) | `972a6b68...` | `None` | [`534c1030...ce72aa2`](https://stellar.expert/explorer/testnet/tx/534c10304caf47229256f5f99909cb4b1aaa7daedc70421fa20fa523fce72aa2) |
 | 5 | `12` | real report, first version (2nd wallet) | 2026-09-14 08:42:37 | `GAORWFLY...ZWHUZ5J` (qa-second) | `802d191e...` | `None` | [`21ff47a5...025a0e17`](https://stellar.expert/explorer/testnet/tx/21ff47a577bde1ef9d503fe7836ebf6148ec34bdf628c7bac22df57b025a0e17) |
@@ -496,34 +498,45 @@ and the "Re-check confirmation" recovery path. See
 
 ## Product Screenshots
 
+Current captures from the live workspace and public verifier, showing the real Quezon City pilot snapshot and the Week 3 verification flow.
+
 ### Dashboard
 
-![INIT.AI Dashboard](/public/assets/images/Dashboard.png)
+![INIT.AI Dashboard showing city overview, real snapshot metrics, hotspot summary, and canopy-versus-heat chart](/public/assets/images/Dashboard.png)
 
 ### Heat Map
 
-![INIT.AI Heat Map](/public/assets/images/Heatmap.png)
+![INIT.AI Heat Map with NASA GIBS land-surface-temperature overlay, hotspot mode, and barangay inspector](/public/assets/images/Heatmap.png)
 
 ### Hotspots
 
-![INIT.AI Hotspots](/public/assets/images/Hotspots.png)
+![INIT.AI Hotspots ranked list with filters and selected barangay detail rail](/public/assets/images/Hotspots.png)
 
 ### Canopy Analysis
 
-![INIT.AI Canopy Analysis](/public/assets/images/CanopyAnalysis.png)
+![INIT.AI Canopy Analysis with tree cover, impervious surface, land-cover composition, and low-canopy context](/public/assets/images/CanopyAnalysis.png)
 
-###
-![INIT.AI Mitigation](/public/assets/images/Mitigation.png)
+### Mitigation
+
+![INIT.AI Mitigation recommendations ranked from measured heat and canopy data](/public/assets/images/Mitigation.png)
+
+### Transactions & Wallet History
+
+![INIT.AI Transactions page with linked wallet summary, search and filters, and wallet-submitted attestation history](/public/assets/images/Transactions.png)
 
 ### Stellar Verification
 
-![INIT.AI Stellar Verification](/public/assets/images/StellarReport.png)
+![INIT.AI public proof verification showing a verified Stellar Testnet attestation for report #22, ledger 6288665, transaction hash, wallet, contract, and current-content match](/public/assets/images/StellarReport.png)
 
 ---
 
 # 7. Project Architecture
 
-![ProjectArchitecture](/public/assets/images/ProjectArchitecture.png)
+![INIT.AI project architecture: satellite data pipeline, React workspace, FastAPI services, PostgreSQL/PostGIS, and Stellar Testnet verification layer](/public/assets/images/ProjectArchitecture.png)
+
+The architecture keeps environmental data and report content off-chain. Satellite inputs feed the Quezon City quality-control snapshot job; the React workspace talks to the FastAPI API; PostgreSQL/PostGIS stores reports, snapshots, attestation attempts, wallets, and proof metadata; and Stellar Testnet provides the write-once Soroban registry plus Horizon/RPC verification. The public docs site is built separately under `docs-site/`.
+
+Diagram source: [`ProjectArchitecture.svg`](/public/assets/images/ProjectArchitecture.svg).
 
 ---
 
@@ -562,12 +575,15 @@ the proof covers **report content only**.
 
 ### Test vectors
 
-`backend/tests/test_report_hash.py` contains six vectors covering:
+`backend/tests/test_report_hash.py` contains ten report tests covering:
 determinism (same input -> same digest), content-change -> different digest,
 database-id independence, integral-float normalization (`36.0` == `36`),
-a known-digest vector, and unicode stability.
+a known-digest vector, Unicode/NFC normalization (including nested fields),
+naive timestamps, and empty/null fields. `backend/tests/test_geojson_hash.py`
+adds thirteen GeoJSON vectors, and the shared manifest is cross-checked by the
+browser parity test.
 
-Run them: `python -m pytest tests/test_report_hash.py -q` (from `backend/`).
+Run them: `python -m pytest tests/test_report_hash.py tests/test_geojson_hash.py -q` (from `backend/`).
 
 ## Test and Validate
 
@@ -583,47 +599,68 @@ stellar contract build --manifest-path contracts/soroban/Cargo.toml
 
 ## Performance and Benchmarking
 
-Benchmarks were measured on **2026-08-31** on a local dev machine (Windows 11, Node `24.15.0` / npm `11.12.1`, Python `3.14.3`, Rust `1.98.0`, cargo `1.98.0`) and against the deployed Vercel backend. Test and build rows were refreshed on **2026-11-28**. No mocked timings — all numbers are from real runs.
+Measured locally on this Windows 11 development machine (Node `v26.14.0`, npm `12.2.3`, Vite `7.3.6`, Python `3.15.2`, Rust/Cargo `1.100.1`) and against the deployed Vercel API. No mocked timings - all numbers are from real runs on this checkout.
 
-**A. Local build & unit tests (deterministic, offline)**
+**A. Local build and unit tests (deterministic, offline)**
 
 | Target | Command | Result (this machine) |
 | --- | --- | --- |
-| Frontend build | `npm run build` (tsc + vite) | passed, 1,070 modules, `4.86s` (2026-11-28) |
-| Backend tests | `python -m pytest tests -q` (58 tests, SQLite in-memory) | `58 passed` in `~14.9s` (2026-11-28) |
-| Contract tests | `cargo test --manifest-path contracts/soroban/Cargo.toml` | `10 passed`; compile `~6–8s` + exec `0.03s` (2026-11-28) |
-| Canonical hash | `attestation_hash` on representative report (597-byte JSON) | `~94k` hashes/s, `10.6 Âµs`/hash; `canonical_json` alone `~120k` ops/s, `8.3 Âµs`/op |
+| Frontend build | `npm run build` (`tsc -b` + Vite) | passed; Vite report `19.91s` (`38.11s` wall including `tsc -b`) |
+| Backend tests | `cd backend && py -m pytest tests -q` (118 tests, SQLite) | **118 passed** in `17.15s` (`21.19s` wall) |
+| Contract tests | `cargo test --release --manifest-path contracts/soroban/Cargo.toml` | **15 passed**; test execution `0.12s` (`2.63s` wall warm-cache) |
+| Canonical JSON | `canonical_json` on representative report fixture | `~20,200 ops/s`, `49.4 µs`/op (median of 5 runs) |
+| Canonical SHA-256 | `attestation_hash` on the same fixture | `~18,400 hashes/s`, `54.2 µs`/hash (median of 5 runs) |
 
-Hash example: `9bdd0a8739d3d543561045e07559695856dfe5f0dcab371c212d6ffabfc167ea` (597-byte canonical JSON). See `backend/app/services/report_hash.py:41-82` for the `initai-canonical-v1` implementation.
+Fixture digest: `3c4f65ba6f5f906a461877379c75bac37e4a56497bdb43eb664e390381d2d59c` (592-byte canonical JSON from `backend/tests/test_report_hash.py::make_report`). See `backend/app/services/report_hash.py` for the `initai-canonical-v1` implementation.
 
-**B. Deployed API â€” `GET /api/health` (Vercel, sequential, 50 requests)**
+**B. Deployed API - `GET /api/health` (Vercel, 50 sequential requests + burst)**
 
-Workload: 50 sequential `GET https://api.initai.site/api/health` via `urllib` (concurrency `1`, 10s timeout), from AP-Southeast-1 residential network to Vercel. Vercel is serverless â€” expect cold-start outliers; this is not provisioned-infra benchmarking.
+Method: Python `urllib` with a fresh TLS connection per request, 10s timeout, from this development network to `https://api.initai.site/api/health`. Vercel is serverless, so results include network path and cold-start effects; this is not provisioned-infrastructure benchmarking.
 
-| Observed metric | Result |
-| --- | --- |
-| Attempted requests | 50 |
-| Successful | 50 (100%) |
-| Errors / dropped | 0 / 0 |
-| p50 latency | `133.2 ms` |
-| p95 latency | `207.6 ms` |
-| p99 latency | `2325.1 ms` (single cold start) |
-| min / mean / max | `121.6 ms` / `180.9 ms` / `2325.1 ms` |
+| Observed metric | Sequential (50 requests) | Burst (100 requests, concurrency 10) |
+| --- | --- | --- |
+| Successful | 50 / 50 (100%) | 100 / 100 (100%) |
+| Errors / dropped | 0 / 0 | 0 / 0 |
+| min latency | `668.9 ms` | `658.9 ms` |
+| mean latency | `725.7 ms` | `724.5 ms` |
+| max latency | `945.9 ms` | `897.8 ms` |
+| p50 latency | `717.7 ms` | `719.9 ms` |
+| p95 latency | `803.3 ms` | `794.6 ms` |
+| p99 latency | `879.5 ms` | `869.6 ms` |
+| Throughput | - | `13.4 req/s` over `7.45s` |
 
-> Concurrent burst (100 requests, concurrency `10`) was also measured: `p50 136.7 ms`, `p95 2034.5 ms`, `mean 302.6 ms`, `32 req/s` over `3.12s` â€” p95 inflates under burst due to multiple cold starts. Sequential numbers above reflect steady-state latency.
-
-No `benchmarks/reports/*.json` is committed â€” the table above is the verifiable record for this commit. Re-run with `python -m pytest tests -q`, `npx vite build`, or the `urllib` snippet above to reproduce.
+No `benchmarks/reports/*.json` is committed - the tables above are the verifiable record for this commit. Re-run with `npm run build`, `cd backend && py -m pytest tests -q`, `cargo test --release --manifest-path contracts/soroban/Cargo.toml`, or the same `urllib` loop.
 
 ## Repository Map
 
-```
+```text
 .
-â”œâ”€â”€ src/                 # React + Vite frontend (pages, components, services/stellar)
-â”œâ”€â”€ backend/             # FastAPI + PostgreSQL (app/, alembic/, tests/)
-â”‚   â”œâ”€â”€ app/services/report_hash.py  # canonicalization (initai-canonical-v1)
-â”‚   â””â”€â”€ app/api/reports.py           # attestation-message + attestation endpoints
-â”œâ”€â”€ contracts/soroban/   # Rust Soroban contract (SpatialAttestationRegistry)
-â””â”€â”€ README.md            # this file (Evidence Index is source of truth)
+|-- src/                          # React 19 + TypeScript + Vite + Tailwind 4 frontend
+|   |-- pages/                    # Dashboard, Heat Map, Hotspots, Canopy, Mitigation, Reports, Transactions, Settings, PublicVerify
+|   |-- components/               # Shared UI, report panels, verification modal/timeline, wallet cards
+|   |-- hooks/                    # Auth, wallet, attestation preparation + state-machine bindings
+|   |-- services/stellar/         # Canonical hashing, wallet kit, flow, errors, pending recovery, receipts
+|   `-- services/                 # API client and shared frontend services
+|-- backend/                      # FastAPI + SQLAlchemy + Pydantic API
+|   |-- app/
+|   |   |-- api/                  # Auth, reports, stellar, wallets, transactions, account routes
+|   |   |-- services/             # report_hash, geojson_hash, stellar_verify/simulate, wallet indexing
+|   |   |-- jobs/                 # hotspots_qc, wallet_tx_sync, ownership transfer
+|   |   `-- models/ + schemas/    # SQLAlchemy models + request/response schemas
+|   |-- alembic/versions/         # Database migrations
+|   `-- tests/                    # 118 tracked backend tests
+|-- contracts/soroban/            # Rust + soroban-sdk SpatialAttestationRegistry
+|   |-- src/                      # lib.rs + test.rs (15 tests)
+|   |-- artifacts/                # Deployed WASM + SHA-256 checksum
+|   `-- deployments/              # Testnet deployment manifest
+|-- docs/                         # Weekly evidence, canonical spec, RPC errors, QA checklist, LGU guide
+|-- docs-site/                    # Astro Starlight user guide (docs.initai.site)
+|-- shared/                       # Shared canonical-v1 test vectors
+|-- scripts/                      # Week 2 production smoke script
+|-- tests/                        # Vitest frontend suites (79 tests, 13 files)
+|-- public/assets/images/         # README screenshots + architecture diagram sources (SVG + PNG)
+|-- README.md                     # This file; evidence index
+`-- package.json / vite.config.ts # Frontend scripts and build configuration
 ```
 
 ---
@@ -643,35 +680,43 @@ INIT.AI is developed by a three-person team.
 **Angelo Rain Regencia**
 Project Manager
 
-> [GitHub](https://github.com/angelorainregencia-code) [LinkedIn](www.linkedin.com/in/angelo-rain-regencia-142ab0241/)
+> [GitHub](https://github.com/angelorainregencia-code) [LinkedIn](https://www.linkedin.com/in/angelo-rain-regencia-142ab0241/)
 
 **Sean Astin Navarro**
 Full-stack Developer
 
-> [GitHub](https://github.com/cseanx) [LinkedIn](www.linkedin.com/in/cseanxdev)
+> [GitHub](https://github.com/cseanx) [LinkedIn](https://www.linkedin.com/in/cseanxdev)
 
 **Marc Joshua Valenzuela**
 Quality Assurance
 
-> [LinkedIn](www.linkedin.com/in/marc-joshua-valenzuela-449923427/)
+> [LinkedIn](https://www.linkedin.com/in/marc-joshua-valenzuela-449923427/)
 
 ---
 
 # 9. Project Status
 
-INIT.AI is currently under active development as a prototype.
+INIT.AI is live as a Stellar Testnet prototype. The production deployment at [www.initai.site](https://www.initai.site), the API at [api.initai.site](https://api.initai.site/docs), and the user guide at [docs.initai.site](https://docs.initai.site) run the current workspace, real Quezon City pilot snapshot, and wallet-submitted attestation workflow.
 
-Current development focuses on:
+**Live now**
 
-* Core urban heat visualization
-* City and barangay analysis
-* Environmental analytics
-* Data processing
-* AI-assisted analysis
-* Stellar/Soroban integration
-* Data verification workflows
+- Real Quezon City 8-day pilot snapshot from NASA MODIS Aqua `MYD11A2` and ESA WorldCover 2021, with 142 barangays, `QC_Day` clear-sky filtering, p90 land-surface temperature, and a SHA-256 snapshot hash.
+- React workspace covering Dashboard, Heat Map (NASA GIBS LST overlay + hotspot mode), Hotspots, Canopy Analysis, Mitigation, Reports, Transactions, Settings, and a Climate Intelligence preview.
+- Report workflow with server-authoritative canonicalization (`initai-canonical-v1`), revision-safe wallet attestation on Stellar Testnet v3, field-level change detection, attempt tracking, pending recovery, and JSON proof receipts.
+- Public verification at `/verify` by report digest or transaction hash, with direct Soroban `verify(hash)` readback and no login required.
+- Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 118 tracked backend tests, and 79 frontend tests across 13 files.
+- Production usage: 9 on-chain attestations on v3 (3 smoke-test records + 6 wallet-submitted attestations across 6 distinct wallets).
 
-Some features shown in the interface may represent prototype or mock data while the corresponding data pipelines are being developed.
+**In progress / not yet available**
+
+- Real snapshots for cities other than Quezon City; other cities show an explicit unavailable state.
+- Historical five-year canopy change, population exposure, hourly temperature, and a verified cooling model.
+- Climate Intelligence assistant backend; the current screen is explicitly labeled as a frontend preview.
+- Mainnet deployment and production audit; the code is Mainnet-capable behind an explicit two-key opt-in, but no Mainnet contract is deployed.
+- Recorded wallet-flow walkthrough video and remaining manual evidence links.
+
+Features that are not connected yet show an explicit unavailable or preview state rather than estimating a value.
 
 ---
 

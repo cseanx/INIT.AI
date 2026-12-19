@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1200" viewBox="0 0 1440 1200">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#090d13"/>
+      <stop offset="0.55" stop-color="#0d141d"/>
+      <stop offset="1" stop-color="#1b1014"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.9" cy="0.08" r="0.55">
+      <stop offset="0" stop-color="#7a2028" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#7a2028" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#7a2028" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141d28"/>
+      <stop offset="1" stop-color="#0f161f"/>
+    </linearGradient>
+    <linearGradient id="cardInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141b25"/>
+      <stop offset="1" stop-color="#10161e"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6f8298"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="1200" fill="url(#bg)"/>
+  <rect width="1440" height="1200" fill="url(#glow)"/>
+
+  <!-- Header -->
+  <rect x="64" y="40" width="132" height="30" rx="15" fill="#181f2a" stroke="#2a3647"/>
+  <circle cx="84" cy="55" r="5" fill="#ff5b5f"/>
+  <text x="98" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4" fill="#ff8a8d">INIT.AI</text>
+  <text x="64" y="103" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700" fill="#f1f6fb">Project Architecture</text>
+  <text x="64" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#9cafc4">Satellite snapshot → application workspace + API → Stellar verification layer</text>
+  <rect x="1128" y="48" width="248" height="42" rx="21" fill="#111a15" stroke="#2a4737"/>
+  <circle cx="1151" cy="69" r="5" fill="#4fe0a0"/>
+  <text x="1166" y="74" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600" fill="#cfe9dc">Live prototype · Testnet</text>
+
+  <!-- Data pipeline -->
+  <text x="64" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.7" fill="#63c7ff">DATA PIPELINE · REAL QUEZON CITY PILOT SNAPSHOT</text>
+  <line x1="64" y1="188" x2="1376" y2="188" stroke="#1e2c3c"/>
+
+  <rect x="64" y="206" width="410" height="126" rx="16" fill="url(#card)" stroke="#2a394a"/>
+  <text x="86" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">SATELLITE HEAT SOURCE</text>
+  <text x="86" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f6fb">NASA MODIS Aqua LST</text>
+  <text x="86" y="288" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">MYD11A2 · 8-day daytime · 1 km · QC_Day clear-sky</text>
+  <text x="86" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">p90 land-surface temperature per barangay</text>
+  <line x1="476" y1="269" x2="486" y2="269" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="498" y="206" width="410" height="126" rx="16" fill="url(#card)" stroke="#2a394a"/>
+  <text x="520" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">LAND-COVER CONTEXT</text>
+  <text x="520" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f6fb">ESA WorldCover 2021</text>
+  <text x="520" y="288" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Tree cover + built-up fractions per barangay</text>
+  <text x="520" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Area-weighted across 142 Quezon City barangays</text>
+  <line x1="910" y1="269" x2="920" y2="269" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <rect x="932" y="206" width="444" height="126" rx="16" fill="url(#card)" stroke="#2a394a"/>
+  <text x="954" y="232" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">QUALITY CONTROL + SNAPSHOT</text>
+  <text x="954" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f6fb">QC job → persisted snapshot</text>
+  <text x="954" y="288" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">backend/app/jobs/hotspots_qc.py computes zonal stats</text>
+  <text x="954" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">and SHA-256 hash; API serves latest, bundled JSON fallback</text>
+
+  <!-- Application stack label -->
+  <text x="64" y="370" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.7" fill="#63c7ff">APPLICATION STACK</text>
+  <line x1="64" y1="382" x2="1376" y2="382" stroke="#1e2c3c"/>
+
+  <!-- Frontend -->
+  <rect x="64" y="400" width="840" height="146" rx="18" fill="url(#card)" stroke="#2a394a"/>
+  <rect x="86" y="420" width="34" height="4" rx="2" fill="#5fb7ff"/>
+  <text x="132" y="425" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">FRONTEND · REACT 19 + TYPESCRIPT + VITE + TAILWIND 4</text>
+  <text x="86" y="456" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">INIT.AI workspace + public verifier</text>
+  <text x="86" y="484" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Dashboard · Heat Map · Hotspots · Canopy Analysis · Mitigation · Reports</text>
+  <text x="86" y="506" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Transactions · Settings · Climate Intelligence (preview) · StellarWalletsKit</text>
+  <text x="86" y="528" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Public /verify?hash=… or ?tx=… · proof receipts · no account needed for verification</text>
+
+  <line x1="484" y1="550" x2="484" y2="568" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- Backend -->
+  <rect x="64" y="574" width="840" height="222" rx="18" fill="url(#card)" stroke="#2a394a"/>
+  <rect x="86" y="594" width="34" height="4" rx="2" fill="#5fb7ff"/>
+  <text x="132" y="599" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">BACKEND · FASTAPI + PYDANTIC + SQLALCHEMY</text>
+  <text x="86" y="632" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">Application API + Stellar attestation services</text>
+  <circle cx="94" cy="663" r="3" fill="#5fb7ff"/>
+  <text x="108" y="668" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Argon2 auth + roles + email verification</text>
+  <circle cx="94" cy="691" r="3" fill="#5fb7ff"/>
+  <text x="108" y="696" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Reports, snapshots, canonical hashing</text>
+  <circle cx="94" cy="719" r="3" fill="#5fb7ff"/>
+  <text x="108" y="724" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">xdr-prepare + RPC simulation proxy</text>
+  <circle cx="94" cy="747" r="3" fill="#5fb7ff"/>
+  <text x="108" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Public lookup + tx-hash resolver</text>
+  <circle cx="470" cy="663" r="3" fill="#ff8b8f"/>
+  <text x="484" y="668" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Attestation attempts + pending recovery</text>
+  <circle cx="470" cy="691" r="3" fill="#ff8b8f"/>
+  <text x="484" y="696" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Horizon verification + canonical mirror</text>
+  <circle cx="470" cy="719" r="3" fill="#ff8b8f"/>
+  <text x="484" y="724" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Wallet linking, tracking + scheduled sync</text>
+  <circle cx="470" cy="747" r="3" fill="#ff8b8f"/>
+  <text x="484" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Jobs: hotspot QC, ownership transfer</text>
+
+  <line x1="484" y1="796" x2="484" y2="814" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- Data -->
+  <rect x="64" y="820" width="840" height="142" rx="18" fill="url(#card)" stroke="#2a394a"/>
+  <rect x="86" y="840" width="34" height="4" rx="2" fill="#5fb7ff"/>
+  <text x="132" y="845" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">DATA · POSTGRESQL / POSTGIS (NEON) · SQLITE FOR LOCAL DEV</text>
+  <text x="86" y="877" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">Application database</text>
+  <text x="86" y="905" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">reports · snapshots · hotspot snapshot · report_attestations · canonical payload snapshots</text>
+  <text x="86" y="927" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">attestation attempts · user_wallets · project_transactions · users</text>
+  <text x="86" y="949" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#a8b9cb">Raw report content, titles, places and coordinates stay off-chain.</text>
+
+  <!-- Stellar trust layer -->
+  <line x1="904" y1="692" x2="920" y2="692" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+  <rect x="928" y="400" width="448" height="562" rx="18" fill="#171015" stroke="#4b2c33"/>
+  <rect x="950" y="420" width="34" height="4" rx="2" fill="#ff6b6f"/>
+  <text x="996" y="425" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#b58d95">STELLAR · TRUST + VERIFICATION LAYER</text>
+  <text x="950" y="462" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#f1f6fb">Stellar Testnet (default)</text>
+  <text x="950" y="486" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#b9a8ad">User wallet → Soroban contract → Horizon / RPC</text>
+
+  <!-- Wallet inner card -->
+  <rect x="948" y="504" width="408" height="100" rx="13" fill="url(#cardInner)" stroke="#3c2d35"/>
+  <text x="966" y="527" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#c49aa1">USER WALLET</text>
+  <text x="966" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">Signs locally · keys never leave</text>
+  <text x="966" y="575" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#b7c6d6">Freighter · Albedo · xBull · Rabet · LOBSTR · Hana</text>
+  <text x="966" y="594" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8fa2b6">Unsigned XDR prepared by the backend; wallet only signs.</text>
+  <line x1="1152" y1="606" x2="1152" y2="620" stroke="#6f8298" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Contract inner card -->
+  <rect x="948" y="624" width="408" height="118" rx="13" fill="url(#cardInner)" stroke="#3c2d35"/>
+  <text x="966" y="647" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#c49aa1">SOROBAN CONTRACT</text>
+  <text x="966" y="674" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">SpatialAttestationRegistry</text>
+  <text x="966" y="697" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#b7c6d6">CCAV…NRX3 · Stellar Testnet v3 · SHA-256 write-once</text>
+  <text x="966" y="717" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#b7c6d6">prev_hash revision links · persistent TTL extended on write</text>
+  <line x1="1152" y1="744" x2="1152" y2="758" stroke="#6f8298" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Horizon inner card -->
+  <rect x="948" y="762" width="408" height="104" rx="13" fill="url(#cardInner)" stroke="#3c2d35"/>
+  <text x="966" y="785" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#c49aa1">HORIZON + SOROBAN RPC</text>
+  <text x="966" y="811" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">Submit · confirm · independent verify</text>
+  <text x="966" y="833" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#b7c6d6">Submit signed XDR, poll tx, call verify(hash).</text>
+  <text x="966" y="853" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#b7c6d6">Backend re-checks tx + attest args on Horizon.</text>
+
+  <rect x="948" y="882" width="408" height="58" rx="12" fill="#201519" stroke="#4b2c33"/>
+  <text x="966" y="906" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.1" fill="#ff9a9e">MAINNET-CAPABLE · EXPLICIT TWO-KEY OPT-IN</text>
+  <text x="966" y="926" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#a99399">No Mainnet contract is deployed; Testnet remains default.</text>
+
+  <!-- Delivery strip -->
+  <text x="64" y="1004" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.7" fill="#63c7ff">DELIVERY &amp; OPERATIONS</text>
+  <line x1="64" y1="1016" x2="1376" y2="1016" stroke="#1e2c3c"/>
+
+  <rect x="64" y="1034" width="310" height="100" rx="15" fill="url(#card)" stroke="#2a394a"/>
+  <text x="86" y="1058" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#6e8298">WEB APP</text>
+  <text x="86" y="1084" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">Vercel</text>
+  <text x="86" y="1107" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#a8b9cb">www.initai.site · React SPA</text>
+
+  <rect x="398" y="1034" width="310" height="100" rx="15" fill="url(#card)" stroke="#2a394a"/>
+  <text x="420" y="1058" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#6e8298">API · REGION SIN1</text>
+  <text x="420" y="1084" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">Vercel service</text>
+  <text x="420" y="1107" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#a8b9cb">api.initai.site · FastAPI</text>
+
+  <rect x="732" y="1034" width="310" height="100" rx="15" fill="url(#card)" stroke="#2a394a"/>
+  <text x="754" y="1058" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#6e8298">DATABASE</text>
+  <text x="754" y="1084" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">Neon Postgres/PostGIS</text>
+  <text x="754" y="1107" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#a8b9cb">SQLite for local dev + tests</text>
+
+  <rect x="1066" y="1034" width="310" height="100" rx="15" fill="url(#card)" stroke="#2a394a"/>
+  <text x="1088" y="1058" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="1.1" fill="#6e8298">DOCS + CI</text>
+  <text x="1088" y="1084" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#f1f6fb">Astro + GitHub Actions</text>
+  <text x="1088" y="1107" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#a8b9cb">docs.initai.site · 3 CI suites</text>
+
+  <text x="720" y="1174" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#7f90a4">Committed WASM + SHA-256 + Testnet manifest under contracts/soroban/  ·  no Mainnet deployment</text>
+</svg>

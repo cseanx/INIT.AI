@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1180" viewBox="0 0 1440 1180">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#090d13"/>
+      <stop offset="0.55" stop-color="#0d141d"/>
+      <stop offset="1" stop-color="#1b1014"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.9" cy="0.08" r="0.55">
+      <stop offset="0" stop-color="#7a2028" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#7a2028" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#7a2028" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141d28"/>
+      <stop offset="1" stop-color="#0f161f"/>
+    </linearGradient>
+    <linearGradient id="cardGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12211e"/>
+      <stop offset="1" stop-color="#0e1718"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6f8298"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="11" markerHeight="11" refX="8.5" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5fb7ff"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="1180" fill="url(#bg)"/>
+  <rect width="1440" height="1180" fill="url(#glow)"/>
+
+  <!-- Header -->
+  <rect x="64" y="40" width="132" height="30" rx="15" fill="#181f2a" stroke="#2a3647"/>
+  <circle cx="84" cy="55" r="5" fill="#ff5b5f"/>
+  <text x="98" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.4" fill="#ff8a8d">INIT.AI</text>
+  <text x="64" y="103" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700" fill="#f1f6fb">How INIT.AI uses Stellar</text>
+  <text x="64" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#9cafc4">Canonical report digest → local wallet signature → verifiable on-chain proof</text>
+
+  <rect x="1094" y="48" width="282" height="42" rx="21" fill="#111a15" stroke="#2a4737"/>
+  <circle cx="1117" cy="69" r="5" fill="#4fe0a0"/>
+  <text x="1132" y="74" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="600" fill="#cfe9dc">Stellar Testnet · Soroban v3</text>
+
+  <!-- Section 1 -->
+  <text x="64" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.7" fill="#63c7ff">OFF-CHAIN · INIT.AI BACKEND + DATABASE</text>
+  <line x1="64" y1="188" x2="1376" y2="188" stroke="#1e2c3c"/>
+
+  <!-- Cards 01-04 -->
+  <g>
+    <rect x="64" y="206" width="310" height="200" rx="18" fill="url(#card)" stroke="#2a394a"/>
+    <rect x="86" y="226" width="34" height="4" rx="2" fill="#5fb7ff"/>
+    <text x="132" y="231" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">01 · DATA STAYS OFF-CHAIN</text>
+    <text x="86" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">Report in PostgreSQL</text>
+    <text x="86" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Report content, snapshot</text>
+    <text x="86" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">metadata, period and revision</text>
+    <text x="86" y="344" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">history stay in the app database.</text>
+    <text x="86" y="367" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Raw heat data never goes on-chain.</text>
+  </g>
+  <line x1="380" y1="306" x2="392" y2="306" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="398" y="206" width="310" height="200" rx="18" fill="url(#card)" stroke="#2a394a"/>
+    <rect x="420" y="226" width="34" height="4" rx="2" fill="#5fb7ff"/>
+    <text x="466" y="231" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">02 · CANONICALIZE</text>
+    <text x="420" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">initai-canonical-v1</text>
+    <text x="420" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Sort keys recursively, NFC-normalize</text>
+    <text x="420" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">text, emit compact JSON and treat</text>
+    <text x="420" y="344" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">integral floats as integers so any</text>
+    <text x="420" y="367" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">language yields the same bytes.</text>
+  </g>
+  <line x1="714" y1="306" x2="726" y2="306" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="732" y="206" width="310" height="200" rx="18" fill="url(#card)" stroke="#2a394a"/>
+    <rect x="754" y="226" width="34" height="4" rx="2" fill="#5fb7ff"/>
+    <text x="800" y="231" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">03 · DIGEST + REVISION LINK</text>
+    <text x="754" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">SHA-256 digest</text>
+    <text x="754" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">SHA-256 over the canonical JSON.</text>
+    <text x="754" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">A revision also loads prev_hash</text>
+    <text x="754" y="344" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">from the same report's confirmed</text>
+    <text x="754" y="367" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">history to link the new version.</text>
+  </g>
+  <line x1="1048" y1="306" x2="1060" y2="306" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="1066" y="206" width="310" height="200" rx="18" fill="url(#card)" stroke="#2a394a"/>
+    <rect x="1088" y="226" width="34" height="4" rx="2" fill="#5fb7ff"/>
+    <text x="1134" y="231" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#6e8298">04 · PREPARE UNSIGNED XDR</text>
+    <text x="1088" y="264" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">GET …/xdr-prepare</text>
+    <text x="1088" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Returns authoritative hash,</text>
+    <text x="1088" y="321" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">prevHash, contract, fee, timeout</text>
+    <text x="1088" y="344" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">and ordered args. The client builds</text>
+    <text x="1088" y="367" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">the envelope. Backend holds no key.</text>
+  </g>
+
+  <!-- vertical connector -->
+  <line x1="720" y1="410" x2="720" y2="450" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- Client + wallet band -->
+  <rect x="64" y="458" width="1312" height="142" rx="18" fill="url(#cardGreen)" stroke="#285143"/>
+  <rect x="86" y="478" width="34" height="4" rx="2" fill="#4fe0a0"/>
+  <text x="132" y="483" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#78d9b1">CLIENT + WALLET · USER-CONTROLLED</text>
+  <text x="86" y="519" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#f1f6fb">Build → simulate → review → sign locally</text>
+  <text x="86" y="548" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#b4c6d7">The client builds the Soroban transaction from xdr-prepare args, simulates it through RPC, and shows the</text>
+  <text x="86" y="572" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#b4c6d7">digest, report reference, contract, fee, network, wallet and prev_hash before asking for a signature.</text>
+  <rect x="922" y="478" width="432" height="102" rx="12" fill="#1a1114" stroke="#4b2d33"/>
+  <text x="944" y="503" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#ff8b8f">SIGNING STAYS IN THE WALLET</text>
+  <text x="944" y="531" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#f1f6fb">StellarWalletsKit</text>
+  <text x="944" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#b7c6d6">Freighter · Albedo · xBull · Rabet · LOBSTR · Hana</text>
+  <text x="944" y="571" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8fa2b6">Private keys never reach the backend.</text>
+
+  <!-- vertical connector -->
+  <line x1="720" y1="604" x2="720" y2="640" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <!-- Section 2 -->
+  <text x="64" y="632" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.7" fill="#ff8b8f">ON-CHAIN · STELLAR TESTNET + BACKEND VERIFICATION</text>
+  <line x1="64" y1="644" x2="1376" y2="644" stroke="#38262a"/>
+
+  <!-- Cards 05-08 -->
+  <g>
+    <rect x="64" y="662" width="310" height="198" rx="18" fill="url(#card)" stroke="#3a2d37"/>
+    <rect x="86" y="682" width="34" height="4" rx="2" fill="#ff6b6f"/>
+    <text x="132" y="687" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#8b7a86">05 · SUBMIT + CONFIRM</text>
+    <text x="86" y="719" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">Soroban RPC</text>
+    <text x="86" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Signed XDR is submitted, then the</text>
+    <text x="86" y="775" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">client polls the transaction and calls</text>
+    <text x="86" y="798" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">verify(hash) for an on-chain readback</text>
+    <text x="86" y="821" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">before showing a verified state.</text>
+  </g>
+  <line x1="380" y1="761" x2="392" y2="761" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="398" y="662" width="310" height="198" rx="18" fill="url(#card)" stroke="#3a2d37"/>
+    <rect x="420" y="682" width="34" height="4" rx="2" fill="#ff6b6f"/>
+    <text x="466" y="687" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#8b7a86">06 · SOROBAN CONTRACT</text>
+    <text x="420" y="719" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f6fb">SpatialAttestationRegistry</text>
+    <text x="420" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Write-once global digest registry.</text>
+    <text x="420" y="775" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Revisions require prev_hash for the</text>
+    <text x="420" y="798" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">same report id; duplicates fail.</text>
+    <text x="420" y="821" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">CCAV…NRX3 · Stellar Testnet v3.</text>
+  </g>
+  <line x1="714" y1="761" x2="726" y2="761" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="732" y="662" width="310" height="198" rx="18" fill="url(#card)" stroke="#3a2d37"/>
+    <rect x="754" y="682" width="34" height="4" rx="2" fill="#ff6b6f"/>
+    <text x="800" y="687" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#8b7a86">07 · VERIFY + MIRROR</text>
+    <text x="754" y="719" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">Horizon verification</text>
+    <text x="754" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Backend checks tx success, attest</text>
+    <text x="754" y="775" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">args, wallet, digest, report ref and</text>
+    <text x="754" y="798" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">prev_hash on Horizon before saving</text>
+    <text x="754" y="821" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">the mirror row + canonical snapshot.</text>
+  </g>
+  <line x1="1048" y1="761" x2="1060" y2="761" stroke="#6f8298" stroke-width="2.4" marker-end="url(#arrow)"/>
+
+  <g>
+    <rect x="1066" y="662" width="310" height="198" rx="18" fill="url(#card)" stroke="#3a2d37"/>
+    <rect x="1088" y="682" width="34" height="4" rx="2" fill="#ff6b6f"/>
+    <text x="1134" y="687" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#8b7a86">08 · PUBLIC PROOF</text>
+    <text x="1088" y="719" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#f1f6fb">/verify + receipt</text>
+    <text x="1088" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">Anyone opens /verify?hash=… or</text>
+    <text x="1088" y="775" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">?tx=… for contract readback, ledger</text>
+    <text x="1088" y="798" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">time, wallet, content match, revision</text>
+    <text x="1088" y="821" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#a8b9cb">timeline and a JSON proof receipt.</text>
+  </g>
+
+  <!-- On-chain footprint strip -->
+  <rect x="64" y="882" width="1312" height="46" rx="12" fill="#101720" stroke="#253345"/>
+  <text x="86" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#ffb454">ON-CHAIN STORED ONLY</text>
+  <text x="318" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" fill="#b9c8d8">32-byte digest  ·  opaque report reference  ·  submitter address  ·  ledger + time  ·  optional prev_hash</text>
+
+  <!-- Trust boundary -->
+  <rect x="64" y="956" width="640" height="170" rx="18" fill="#0f1a17" stroke="#244a3b"/>
+  <text x="88" y="988" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.3" fill="#5fe0aa">WHAT THE ATTESTATION PROVES</text>
+  <text x="88" y="1020" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#c4d3e2">•  A wallet submitted this exact report digest to the contract.</text>
+  <text x="88" y="1048" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#c4d3e2">•  The digest existed at a specific Stellar Testnet ledger time.</text>
+  <text x="88" y="1076" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#c4d3e2">•  Current content still matches; later edits produce a new digest.</text>
+  <text x="88" y="1104" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#c4d3e2">•  Revision links (prev_hash) form an immutable revision chain.</text>
+
+  <rect x="736" y="956" width="640" height="170" rx="18" fill="#1a1314" stroke="#4b2d33"/>
+  <text x="760" y="988" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.3" fill="#ff8b8f">WHAT IT DOES NOT PROVE</text>
+  <text x="760" y="1020" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#d0c2c5">•  Scientific accuracy or completeness of the heat/canopy data.</text>
+  <text x="760" y="1048" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#d0c2c5">•  Real-world identity or LGU authorization of the signer.</text>
+  <text x="760" y="1076" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#d0c2c5">•  Government certification, endorsement or a production audit.</text>
+  <text x="760" y="1104" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" fill="#d0c2c5">•  That off-chain report content is accurate or fit for a decision.</text>
+
+  <text x="720" y="1156" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" fill="#7f90a4">Testnet by default  ·  Mainnet-capable behind an explicit two-key opt-in  ·  no Mainnet contract deployed</text>
+</svg>
