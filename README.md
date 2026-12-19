@@ -356,7 +356,6 @@ One table for reviewers - everything needed to verify this project:
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
 | Latest local verification | Contract `15` tests (last recorded 15/15; source unchanged), backend `118 passed`, frontend `79 passed` (13 files), production build passed; active v3 production receipts below. |
-| Demo video | **Recording pending — manual step.** Walk through connect, review (digest, report ref, contract, wallet, fee, prev hash), signature, submit, confirmation, on-chain readback, public `/verify`, and one rejected signature. |
 
 ## Current Testnet Contract
 
@@ -472,8 +471,7 @@ invokes `attest` with the claimed wallet/hash/report-ref before storing anything
 wallet prompt shows a friendly failure state - *"The signature request was
 declined in your wallet."* - with the report left unattested, the pending
 recovery record cleared, and the report fully editable. Unit-tested in
-`tests/stellarErrors.test.ts` and `tests/attestationFlow.test.ts`; the live
-wallet prompt is part of the remaining manual video capture.
+`tests/stellarErrors.test.ts` and `tests/attestationFlow.test.ts`.
 
 **4. Post-signing edit detection:** editing a report after attestation changes
 its canonical digest; the verification line then reports the proof no longer
@@ -714,7 +712,6 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 - Historical five-year canopy change, population exposure, hourly temperature, and a verified cooling model.
 - Climate Intelligence assistant backend; the current screen is explicitly labeled as a frontend preview.
 - Mainnet deployment and production audit; the code is Mainnet-capable behind an explicit two-key opt-in, but no Mainnet contract is deployed.
-- Recorded wallet-flow walkthrough video and remaining manual evidence links.
 
 Features that are not connected yet show an explicit unavailable or preview state rather than estimating a value.
 

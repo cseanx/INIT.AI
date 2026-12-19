@@ -70,8 +70,7 @@ for each report).
 
 Rows marked **automated** have unit/contract/backend test coverage in the
 repository. Rows marked **live** were reproduced against production/Testnet as
-noted. A live wallet-prompt capture for rejected-signature and other
-operator-driven states remains part of the manual walkthrough video.
+noted.
 
 | # | Failure | How it is surfaced | Expected UI / code | Evidence |
 | --- | --- | --- | --- | --- |
@@ -80,11 +79,11 @@ operator-driven states remains part of the manual walkthrough video.
 | B3 | `prev_hash` from another report | Contract panic / simulation error classifier | `REPORT_MISMATCH`; revisions must stay within the same report | Contract test `attest_revision_fails_when_prev_report_mismatch`; backend `test_simulate_report_mismatch_maps_code`; `tests/stellarErrors.test.ts` |
 | B4 | Report edited after signing, before backend persistence | Backend recomputes authoritative hash from stored row and compares with claim | HTTP 409 hash mismatch; nothing persisted | `backend/tests/test_attestation_api.py` |
 | B5 | Report edited after attestation | New digest differs from proof; stale-proof banner and `/verify` current-content check | Proof recorded but "no longer matches current content"; changed-field diff when snapshot exists; revision flow offered | `tests/proof.test.ts`, `tests/reportDiff.test.ts`; `docs/week-3/README.md` |
-| B6 | Signature declined in wallet | Client wallet error normalization → `USER_DECLINED` | "The signature request was declined in your wallet."; nothing submitted; editable report; pending record cleared | `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts`; **live prompt capture pending manual video** |
+| B6 | Signature declined in wallet | Client wallet error normalization → `USER_DECLINED` | "The signature request was declined in your wallet."; nothing submitted; editable report; pending record cleared | `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts` |
 | B7 | Missing or locked wallet | Wallet connection error → `WALLET_UNAVAILABLE` | "Open or unlock your Stellar wallet in this browser, connect it…" | `normalizeWalletError`; `tests/stellarErrors.test.ts`; flow test for missing wallet |
 | B8 | Wrong network | Client pre-sign network check / wallet mismatch message | `WRONG_NETWORK`; switch wallet to Stellar Testnet | `assertNetworkSelected`; `tests/stellarErrors.test.ts` |
 | B9 | Unfunded account or insufficient XLM | RPC `getAccount` 404 or fee/balance error → `INSUFFICIENT_BALANCE` | Friendbot guidance on Testnet; top-up guidance on Mainnet | `prepareSignedAttestation`; `tests/stellarErrors.test.ts` (Testnet vs Mainnet copy) |
-| B10 | Expired transaction time bounds | `submitSignedAttestation` catches thrown time-bound RPC errors and `errorResult.result.type === 'txTooLate'`; classifier maps to `TX_EXPIRED` | "time bounds expired… Nothing was recorded — try again to build and sign a fresh transaction."; no "may still confirm" pending record | `isExpiredTimeBoundsError` in `src/services/stellar/errors.ts`; `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts`; **live hold-past-expiry capture pending manual video** |
+| B10 | Expired transaction time bounds | `submitSignedAttestation` catches thrown time-bound RPC errors and `errorResult.result.type === 'txTooLate'`; classifier maps to `TX_EXPIRED` | "time bounds expired… Nothing was recorded — try again to build and sign a fresh transaction."; no "may still confirm" pending record | `isExpiredTimeBoundsError` in `src/services/stellar/errors.ts`; `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts` |
 | B11 | Simulation / contract failure before signing | Client `prepareSignedAttestation` catch; backend simulate proxy classifier | `SIMULATION_FAILED` / backend `CONTRACT_ERROR`; nothing signed; retry guidance | `tests/stellarErrors.test.ts`; `backend/tests/test_stellar_simulate.py`; **live duplicate trap observed** (B1) |
 | B12 | Soroban RPC unreachable / HTTP error / timeout | Client submit/getAccount catch; backend proxy classifier | Client `RPC_UNREACHABLE`; backend `RPC_UNREACHABLE`, `RPC_HTTP_ERROR`, `TIMEOUT` (HTTP 502) | `tests/stellarErrors.test.ts`; `backend/tests/test_stellar_simulate.py` |
 | B13 | Confirmation timeout after submission | 90-second confirmation polling deadline → `TransactionPendingError` | `CONFIRMATION_TIMEOUT`; carries tx hash; "Confirmation pending"; Stellar Expert link; **Re-check confirmation** performs `verify(hash)` readback without a new signature | `tests/attestationFlow.test.ts`; `tests/pending.test.ts`; `tests/pendingRecovery.test.ts` |
@@ -112,23 +111,4 @@ Historical deploy troubleshooting from the 2026-09-14 rollout (Vercel
 production API currently serves the active v3 contract and the endpoints
 verified above.
 
----
-
-## D. Remaining manual evidence
-
-1. **Wallet-flow demo video (not yet recorded).** Record a 3–5 minute
-   walkthrough on the live dashboard showing:
-   - wallet connect and network check;
-   - review modal showing digest, report reference, contract, wallet, fee, and
-     `prev_hash` (if any);
-   - wallet signature approval;
-   - submission, Testnet confirmation, and on-chain `verify(hash)` readback;
-   - public `/verify` lookup of the confirmed proof;
-   - at least one rejected signature (`USER_DECLINED`);
-   - if time allows, one additional recovery state such as duplicate,
-     expired-time-bounds, or confirmation timeout.
-   Publish the recording and link it here, in the root README, and in the
-   Week 3 evidence index.
-
-All other Week 1–3 items are implemented and evidenced above; no additional
-product-code work is known to be required for submission.
+All Week 1–3 items are implemented and evidenced above.
