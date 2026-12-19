@@ -18,6 +18,7 @@ import {
     requireStellarEnabled,
     type StellarNetwork,
 } from './client';
+import { isExpiredTimeBoundsError } from './errors';
 import { assertNetworkSelected, normalizeWalletError, signTransaction } from './wallet';
 
 const CONFIRM_TIMEOUT_MS = 90_000;
@@ -220,12 +221,18 @@ export async function submitSignedAttestation(
     let sent;
     try {
         sent = await server.sendTransaction(signed);
-    } catch {
+    } catch (err) {
+        if (isExpiredTimeBoundsError(err)) {
+            throw expiredTimeBoundsMessage(config.label);
+        }
         throw new Error(
             `Could not submit the transaction to Stellar ${config.label} (RPC error). Check your connection and try again.`,
         );
     }
     if (sent.status === 'ERROR') {
+        if (sent.errorResult?.result?.type === 'txTooLate') {
+            throw expiredTimeBoundsMessage(config.label);
+        }
         throw new Error('The network rejected the transaction before it entered a ledger.');
     }
 
@@ -347,6 +354,12 @@ export async function fetchChainAttestation(
 }
 
 /* ---------- helpers ---------- */
+
+function expiredTimeBoundsMessage(networkLabel: string): Error {
+    return new Error(
+        `The signed transaction's time bounds expired before Stellar ${networkLabel} accepted it (txTooLate). Nothing was recorded — try again to build and sign a fresh transaction.`,
+    );
+}
 
 function hexToBytes32(hex: string): Uint8Array {
     const clean = hex.startsWith('0x') ? hex.slice(2) : hex;

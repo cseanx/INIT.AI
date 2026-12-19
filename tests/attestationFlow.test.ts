@@ -318,6 +318,40 @@ describe('runAttestationFlow (mocked dependencies)', () => {
         expect(deps.persist).not.toHaveBeenCalled();
     });
 
+    it('maps expired time bounds before submission and clears the pending record', async () => {
+        const deps = createDeps({
+            submit: vi.fn(async () => {
+                throw new Error(
+                    "The signed transaction's time bounds expired before Stellar Testnet accepted it (txTooLate).",
+                );
+            }),
+        });
+        const { actions, dispatch } = createDispatch();
+        const result = await runAttestationFlow(REQUEST, dispatch, deps);
+
+        expect(result).toBeNull();
+        const fail = actions[actions.length - 1];
+        expect(fail.type).toBe('fail');
+        if (fail.type === 'fail') {
+            expect(fail.failure.kind).toBe('expired');
+            expect(fail.failure.code).toBe('TX_EXPIRED');
+            expect(fail.failure.submittedMayConfirm).toBe(false);
+            expect(fail.failure.txHash).toBeNull();
+        }
+        expect(deps.failAttempt).toHaveBeenCalledWith(
+            REPORT_ID,
+            55,
+            expect.objectContaining({ code: 'TX_EXPIRED' }),
+        );
+        expect(deps.clearPending).toHaveBeenCalledWith('testnet', REPORT_ID);
+        expect(deps.updatePending).not.toHaveBeenCalledWith(
+            'testnet',
+            REPORT_ID,
+            expect.objectContaining({ txHash: TX }),
+        );
+        expect(deps.persist).not.toHaveBeenCalled();
+    });
+
     it('keeps the pending record and tx hash on confirmation timeout', async () => {
         const deps = createDeps({
             submit: vi.fn(async (_xdr, _onPhase, onTxHash) => {

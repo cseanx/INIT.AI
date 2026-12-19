@@ -12,6 +12,7 @@ export type AttestationErrorKind =
     | 'wrong-network'
     | 'insufficient-balance'
     | 'timeout'
+    | 'expired'
     | 'network'
     | 'duplicate'
     | 'unknown-previous'
@@ -27,6 +28,7 @@ export type AttestationErrorCode =
     | 'WRONG_NETWORK'
     | 'INSUFFICIENT_BALANCE'
     | 'CONFIRMATION_TIMEOUT'
+    | 'TX_EXPIRED'
     | 'RPC_UNREACHABLE'
     | 'DUPLICATE_HASH'
     | 'UNKNOWN_PREV'
@@ -69,6 +71,28 @@ function messageOf(input: unknown): string {
         }
     }
     return String(input);
+}
+
+/**
+ * True when an RPC/SDK error says the signed transaction's time bounds had
+ * already elapsed (for example `txTooLate` / `tx_too_late` / expired timebounds).
+ * Those transactions were never accepted into a ledger, so they must never be
+ * shown with the "may still confirm" confirmation-timeout guidance.
+ */
+export function isExpiredTimeBoundsError(input: unknown): boolean {
+    const msg = messageOf(input).toLowerCase();
+    return (
+        msg.includes('tx_too_late') ||
+        msg.includes('txtoolate') ||
+        msg.includes('tx too late') ||
+        msg.includes('too late') ||
+        msg.includes('tx_bad_time') ||
+        msg.includes('time bounds') ||
+        msg.includes('timebounds') ||
+        msg.includes('time bound') ||
+        (msg.includes('expired') &&
+            (msg.includes('transaction') || msg.includes('time') || msg.includes('tx')))
+    );
 }
 
 /**
@@ -133,6 +157,16 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
             'report-mismatch',
             'REPORT_MISMATCH',
             'The previous hash belongs to a different report. Revisions must link only to an earlier proof for this same report.',
+        );
+    }
+
+    // Signed transaction's time bounds elapsed before acceptance. Nothing
+    // entered a ledger, so this is distinct from a confirmation timeout.
+    if (isExpiredTimeBoundsError(msg)) {
+        return make(
+            'expired',
+            'TX_EXPIRED',
+            `The signed transaction's time bounds expired before Stellar ${networkLabel} accepted it. Nothing was recorded — try again to build and sign a fresh transaction.`,
         );
     }
 

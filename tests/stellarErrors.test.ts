@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { classifyAttestationError } from '../src/services/stellar/errors';
+import {
+    classifyAttestationError,
+    isExpiredTimeBoundsError,
+} from '../src/services/stellar/errors';
 
 const ctx = { networkLabel: 'Testnet', isMainnet: false };
 const mainnet = { networkLabel: 'Mainnet', isMainnet: true };
@@ -59,6 +62,26 @@ describe('classifyAttestationError', () => {
         expect(failure.submittedMayConfirm).toBe(true);
         expect(failure.txHash).toBe('abc123');
         expect(failure.guidance).toMatch(/still confirm/i);
+    });
+
+    it('maps expired time bounds to TX_EXPIRED without pending recovery', () => {
+        const failure = classifyAttestationError(
+            "The signed transaction's time bounds expired before Stellar Testnet accepted it (txTooLate).",
+            ctx,
+        );
+        expect(failure.kind).toBe('expired');
+        expect(failure.code).toBe('TX_EXPIRED');
+        expect(failure.submittedMayConfirm).toBe(false);
+        expect(failure.txHash).toBeNull();
+        expect(failure.guidance).toMatch(/fresh transaction/i);
+    });
+
+    it('detects txTooLate, timebounds and expired messages without catching timeouts', () => {
+        expect(isExpiredTimeBoundsError('sendTransaction failed: txTooLate')).toBe(true);
+        expect(isExpiredTimeBoundsError('transaction timebounds have expired')).toBe(true);
+        expect(isExpiredTimeBoundsError('The transaction expired before submission')).toBe(true);
+        expect(isExpiredTimeBoundsError('Timed out waiting for Stellar Testnet confirmation')).toBe(false);
+        expect(isExpiredTimeBoundsError('Could not reach Stellar Testnet (RPC error)')).toBe(false);
     });
 
     it('maps contract revision errors to stable codes', () => {
