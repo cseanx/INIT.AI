@@ -10,7 +10,7 @@ confirms that the submitted transaction:
     4. carries exactly the claimed report hash and report reference.
 
 This makes it impossible to fabricate a transaction hash or claim someone
-else's proof. Private keys never pass through here â€” read-only checks.
+else's proof. Private keys never pass through here — read-only checks.
 """
 
 import base64
@@ -82,7 +82,7 @@ def scv_symbol_b64(text: str) -> str:
 
 
 def strkey_to_ed25519(account_id: str) -> bytes:
-    """Decode a Stellar strkey (Gâ€¦ account or Câ€¦ contract) to its 32-byte key.
+    """Decode a Stellar strkey (G… account or C… contract) to its 32-byte key.
     CRC is ignored; version byte accepted: 48 = ed25519 account, 16 = contract."""
     raw = base64.b32decode(account_id + "=" * ((8 - len(account_id) % 8) % 8))
     if raw[0] not in (6 << 3, 2 << 3):

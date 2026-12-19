@@ -558,7 +558,7 @@ def record_attestation(
     """Persist an on-chain attestation after a confirmed Soroban invocation.
 
     The submitted hash is checked against the server-authoritative content
-    hash â€” a mismatch (report edited after signing) is rejected with 409.
+    hash — a mismatch (report edited after signing) is rejected with 409.
     Re-submitting the same hash is an idempotent update; a new hash (report
     was edited and re-attested) starts a new proof row.
     """
@@ -570,7 +570,7 @@ def record_attestation(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                "Report hash mismatch â€” the stored report content differs from "
+                "Report hash mismatch — the stored report content differs from "
                 f"what was signed. Expected {expected}. Re-open the report to "
                 "attest its current form."
             ),

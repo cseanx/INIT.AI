@@ -43,7 +43,7 @@
             var prefs = null;
             try {
                 prefs = JSON.parse(localStorage.getItem('initai_preferences') || 'null');
-            } catch (e) { /* corrupted storage â€” fall back to defaults */ }
+            } catch (e) { /* corrupted storage — fall back to defaults */ }
 
             var theme = prefs && prefs.theme === 'light' ? 'light'
                 : prefs && prefs.theme === 'dark' ? 'dark'
