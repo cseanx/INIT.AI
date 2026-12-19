@@ -1,6 +1,6 @@
-# Simulation Results and RPC Error-State Handling (Week 2)
+# Simulation Results and RPC Error-State Handling (Weeks 2–3)
 
-**Status:** Week 2 deliverable — complete. Last verified **2026-12-08**.
+**Status:** complete.
 
 **Network:** Stellar Testnet
 
@@ -21,6 +21,8 @@ Implementations:
 - Client: `src/services/stellar/attestation.ts`
   (`prepareSignedAttestation`, `submitSignedAttestation`,
   `waitForConfirmation`)
+- Client failure classifier: `src/services/stellar/errors.ts`
+  (`classifyAttestationError`, `isExpiredTimeBoundsError`)
 - Client wallet errors: `src/services/stellar/wallet.ts`
   (`normalizeWalletError`)
 - Backend simulation proxy: `backend/app/services/stellar_simulate.py`
@@ -84,13 +86,21 @@ The `code` value is stable for UI mapping and tests.
 `UNKNOWN` remains a reserved fallback name. Transport timeouts are emitted as
 `TIMEOUT`; unclassified contract failures fall back to `CONTRACT_ERROR`.
 
-Client-side wallet errors use the same user-facing vocabulary:
+Client-side attestation failure codes use the same user-facing vocabulary:
 
-- signature declined;
-- wallet not installed, locked, or unavailable;
-- wrong network;
-- insufficient Testnet XLM;
-- confirmation timeout.
+- `USER_DECLINED` — signature declined;
+- `WALLET_UNAVAILABLE` — wallet not installed, locked, or unavailable;
+- `WRONG_NETWORK` — wrong Stellar network;
+- `INSUFFICIENT_BALANCE` — insufficient Testnet XLM / unfunded account;
+- `CONFIRMATION_TIMEOUT` — submitted transaction not observed confirmed in time;
+- `TX_EXPIRED` — signed transaction's time bounds elapsed before acceptance;
+- `DUPLICATE_HASH`, `UNKNOWN_PREV`, `REPORT_MISMATCH` — contract linkage errors;
+- `SIMULATION_FAILED`, `TX_REJECTED`, `RPC_UNREACHABLE`, `INVALID_INPUT`,
+  `UNKNOWN` — remaining mapped states.
+
+`TX_EXPIRED` is intentionally separate from `CONFIRMATION_TIMEOUT`: an expired
+transaction was never accepted into a ledger, while a timeout carries the
+transaction hash and must preserve the "may still confirm" recovery path.
 
 ---
 
@@ -98,22 +108,24 @@ Client-side wallet errors use the same user-facing vocabulary:
 
 | Failure | Where it is caught | Result | Evidence |
 |---|---|---|---|
-| Duplicate digest | Simulation or contract | `DUPLICATE_HASH`; contract panics `attestation already exists for this report hash` | Contract test `duplicate_hash_is_rejected`; simulation test `test_simulate_duplicate_maps_code` |
-| Unknown `prev_hash` | Simulation or contract | `UNKNOWN_PREV`; contract panics `prev_hash references unknown attestation` | Contract test `attest_revision_fails_when_prev_unknown`; simulation test |
-| `prev_hash` from another report | Simulation or contract | `REPORT_MISMATCH`; contract panics `prev_hash must reference same report_id` | Contract test `attest_revision_fails_when_prev_report_mismatch`; simulation test |
+| Duplicate digest | UI pre-check, simulation error text, contract | `DUPLICATE_HASH` when the proof is already recorded or duplicate text is returned; contract rejects replay; UI blocks existing proofs before signing | Contract test `duplicate_hash_is_rejected`; `test_simulate_duplicate_maps_code`; `VerifyReportModal.tsx` `isAlreadyVerified`; **live v3 simulation of report #22** returns a wasm VM trap (`CONTRACT_ERROR` fallback) for an already-attested digest, nothing signed |
+| Unknown `prev_hash` | Simulation or contract | `UNKNOWN_PREV`; contract panics `prev_hash references unknown attestation` | Contract test `attest_revision_fails_when_prev_unknown`; `test_simulate_unknown_prev_maps_code` |
+| `prev_hash` from another report | Simulation or contract | `REPORT_MISMATCH`; contract panics `prev_hash must reference same report_id` | Contract test `attest_revision_fails_when_prev_report_mismatch`; `test_simulate_report_mismatch_maps_code` |
 | Fabricated transaction hash | Backend Horizon verification | HTTP 422 before storage | `backend/tests/test_attestation_api.py`, `test_stellar_verify.py` |
 | Report edited after signing | Backend hash comparison | HTTP 409 hash mismatch | `backend/tests/test_attestation_api.py` |
-| User declines signature | Client wallet | Friendly declined state; nothing submitted | `wallet.ts` `normalizeWalletError`; `VerifyReportModal.tsx` |
-| Missing or locked wallet | Client wallet | Connect-wallet guidance | `wallet.ts`; modal `no-wallet` state |
-| Wrong network | Client pre-sign check | Network-mismatch message | `wallet.ts` `assertNetworkSelected` |
-| Unfunded account | RPC `getAccount` 404 | Friendbot guidance | `attestation.ts` |
-| Insufficient XLM | Client wallet / RPC fee path | Insufficient-balance guidance | `wallet.ts` |
-| RPC unreachable | Client submit or backend proxy | `RPC_UNREACHABLE`, HTTP 502 | `stellar_simulate.py`; `test_simulate_rpc_unreachable_502` |
+| Report edited after attestation | Digest recomputation + stored snapshot diff | Stale-proof banner, changed fields, `/verify` current-content mismatch; revisions link by `prev_hash` | `tests/proof.test.ts`, `tests/reportDiff.test.ts` |
+| User declines signature | Client wallet normalization → classifier | `USER_DECLINED`; friendly declined state; nothing submitted; pending record cleared | `wallet.ts` `normalizeWalletError`; `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts` |
+| Missing or locked wallet | Client wallet → classifier | `WALLET_UNAVAILABLE`; connect-wallet guidance | `wallet.ts`; `tests/stellarErrors.test.ts`; flow test |
+| Wrong network | Client pre-sign check | `WRONG_NETWORK`; network-mismatch message | `wallet.ts` `assertNetworkSelected`; `tests/stellarErrors.test.ts` |
+| Unfunded account | RPC `getAccount` 404 | Friendbot guidance (Testnet) | `attestation.ts` |
+| Insufficient XLM | Client wallet / RPC fee path | `INSUFFICIENT_BALANCE` guidance (Testnet vs Mainnet) | `wallet.ts`; `tests/stellarErrors.test.ts` |
+| Expired time bounds | Client submit (`sendTransaction` catch + `errorResult.result.type === 'txTooLate'`) → classifier | `TX_EXPIRED`; nothing recorded; retry with a fresh transaction; no pending timeout state | `isExpiredTimeBoundsError` / `submittedMayConfirm: false` in `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts` |
+| RPC unreachable | Client submit or backend proxy | `RPC_UNREACHABLE`, HTTP 502 | `stellar_simulate.py`; `test_simulate_rpc_unreachable_502`; `tests/stellarErrors.test.ts` |
+| RPC HTTP error | Backend proxy | `RPC_HTTP_ERROR`, HTTP 502 | `test_simulate_rpc_http_error_502` |
 | RPC timeout | Backend proxy | `TIMEOUT`, HTTP 502 | `stellar_simulate.py`; `test_simulate_timeout_502` |
-| Invalid or oversized XDR | Backend validation | `INVALID_XDR`, HTTP 422 | `test_simulate_invalid_base64_422`; `test_simulate_oversized_xdr_422` |
-| Confirmation timeout | Client poll deadline | Timeout guidance; transaction may still land | `attestation.ts` `waitForConfirmation` |
-| Expired time bounds | RPC submit | Explicit failure; retry with a fresh transaction | `attestation.ts` |
-| Transaction failed on-chain | Confirmation poll | Failed state, no success claim | `attestation.ts` |
+| Invalid or oversized XDR | Backend validation | `INVALID_XDR`, HTTP 422 | `test_simulate_invalid_base64_422`; `test_simulate_oversized_xdr_422`; `test_simulate_invalid_xdr_422` |
+| Confirmation timeout | Client poll deadline | `CONFIRMATION_TIMEOUT`; carries tx hash; "may still confirm"; recovery pending record | `attestation.ts` `waitForConfirmation`; `tests/attestationFlow.test.ts`; `tests/pending.test.ts`; `tests/pendingRecovery.test.ts` |
+| Transaction failed on-chain | Confirmation poll / submit | `TX_REJECTED`; no success claim | `attestation.ts`; `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts` |
 | Horizon lag after confirmation | Backend retry | Transient verification retry | `stellar_verify.py` |
 
 ---
@@ -139,68 +151,77 @@ Client-side wallet errors use the same user-facing vocabulary:
 - `test_simulate_oversized_xdr_422`
 - `test_geojson_hash_endpoint`
 
+Frontend coverage in `tests/stellarErrors.test.ts` and
+`tests/attestationFlow.test.ts` includes explicit `TX_EXPIRED` classification
+and verifies that it does not keep a pending "may still confirm" record.
+
 Run from `backend/`:
 
 ```bash
 python -m pytest tests/test_stellar_simulate.py -q   # 14 passed
 ```
 
-The complete backend suite is **75 passed** on 2026-12-08.
+The complete tracked backend suite is **118 passed**. The
+frontend suite is **79 passed** across 13 files.
 
 ### Live Testnet
 
-The active v3 contract records **3 smoke-test attestations** as of 2026-12-04.
-The prior contract recorded 8 attestations as of 2026-11-28; the README
-documents those historical receipts, and the contract read is authoritative.
-
-Live checks:
-
-```bash
-stellar contract invoke \
-  --id CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3 \
-  --source <local-identity> --network testnet -- total_attestations
-# → 3 (2026-12-04)
-```
+The active v3 contract records **9 attestations**: **3 smoke-test
+attestations** plus **6 production wallet attestations** (reports `#17`–`#22`)
+across six distinct wallets. A simulated read of `total_attestations` returned
+`9`. The prior contract's
+historical receipts remain documented in the README; the contract read is
+authoritative.
 
 ```bash
-curl https://api.initai.site/api/reports/13/xdr-prepare
-# → {"reportId":"13","hash":"...","prevHash":null,"contractId":"CCAV...","args":[...]}
-```
+# Read total_attestations through Soroban RPC simulateTransaction (no keys)
+# → 9
 
-```bash
+curl "https://api.initai.site/api/reports/22/xdr-prepare?network=testnet"
+# → 200 {"reportId":"22","hash":"1779da39…ba142b","prevHash":null,
+#        "contractId":"CCAV…NRX3","network":"testnet","function":"attest",…}
+
 curl -X POST https://api.initai.site/api/stellar/geojson-hash \
   -H "Content-Type: application/json" \
   -d '{"geojson":{"type":"FeatureCollection","features":[]}}'
-# → {"canonicalJson":"{\"features\":[],\"type\":\"FeatureCollection\"}","hash":"..."}
+# → 200 {"canonicalJson":"{\"features\":[],\"type\":\"FeatureCollection\"}",
+#        "hash":"ad37fe6278e0c7caf3b77c1c5068a56e18a6c87b78ed5a840ee22a0f961ea7a8"}
+
+npm run smoke:week2            # report 13
+# → direct Soroban RPC simulation succeeded; backend simulate returned
+#   {"ok":true,"code":"OK","message":"Simulation succeeded — the transaction is ready to sign."}
 ```
 
-```bash
-curl -X POST https://api.initai.site/api/stellar/simulate \
-  -H "Content-Type: application/json" \
-  -d '{"xdr":"<base64-envelope>"}'
-# → {"ok":true,"code":"OK",...} or {"ok":false,"code":"DUPLICATE_HASH",...}
-```
+The production smoke snapshot is preserved in
+`docs/week-2/simulation-result.json`.
 
 ---
 
 ## 6. Reviewer checklist
 
-1. Run the simulation tests and confirm fourteen passes.
-2. Run the full backend suite and confirm 75 passes.
-3. Confirm the current contract ID on Stellar Expert.
-4. Confirm `total_attestations` returns 3 on the v3 contract.
-5. Open the dApp and inspect the current "Verify on Stellar" review step.
-6. Compare the failure copy in the UI with the codes above.
+1. Run `python -m pytest tests/test_stellar_simulate.py -q` and confirm 14 passes.
+2. Run the full backend suite and confirm 118 passes.
+3. Run `npm test` and confirm 79 passes across 13 files.
+4. Confirm the current contract ID on Stellar Expert and that
+   `total_attestations` returns `9`.
+5. Open the dApp and inspect the "Verify on Stellar" review/failure states;
+   open `/verify` for independent public verification.
+6. Compare the failure copy in the UI with the codes above and the matrices in
+   [`docs/qa-checklist.md`](qa-checklist.md).
 
 ---
 
 ## 7. Related files
 
 - `docs/canonical-v1.md` — hashing specification and deterministic vectors
+- `docs/qa-checklist.md` — E2E live results and failure-path evidence
+- `docs/lgu-quickstart.md` — plain-language guide for LGU users
 - `backend/app/services/stellar_simulate.py` — simulation proxy
 - `backend/app/services/stellar_verify.py` — Horizon verification
 - `backend/app/api/stellar.py` — public simulation and GeoJSON routes
 - `backend/app/api/reports.py` — XDR preparation and attestation persistence
 - `backend/tests/test_stellar_simulate.py` — simulation tests
 - `src/services/stellar/attestation.ts` — client transaction driver
+- `src/services/stellar/errors.ts` — structured failure classifier
 - `src/services/stellar/wallet.ts` — wallet error normalization
+- `tests/stellarErrors.test.ts`, `tests/attestationFlow.test.ts` — client failure tests

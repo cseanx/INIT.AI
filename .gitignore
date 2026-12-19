@@ -57,6 +57,8 @@ backend/.env
 docs/*
 !docs/canonical-v1.md
 !docs/rpc-errors.md
+!docs/qa-checklist.md
+!docs/lgu-quickstart.md
 !docs/week-2/
 !docs/week-3/
 

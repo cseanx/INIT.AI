@@ -120,7 +120,7 @@ a **two-key switch** so a typo cannot silently move real money.
 | Variable | Value |
 |---|---|
 | `STELLAR_NETWORK` | `testnet` (default when a request omits `network`) |
-| `STELLAR_TESTNET_CONTRACT_ID` | `CDYHVMV...GQ4` (or leave default) |
+| `STELLAR_TESTNET_CONTRACT_ID` | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` (or leave default) |
 | `STELLAR_MAINNET_CONTRACT_ID` | the Mainnet contract id from step 3 |
 | `STELLAR_MAINNET_ACK` | `true` (required whenever the Mainnet id is set) |
 | `STELLAR_MAINNET_HORIZON_BASE` | optional; defaults to `https://horizon.stellar.org` |

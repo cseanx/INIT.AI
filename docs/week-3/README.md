@@ -18,7 +18,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 |---|---|
 | GitHub PR / weekly branch with commits | PR #7 — merged 15 December 2026 as merge commit `d8da063` (final head `f17c786`); feature commits listed below |
 | Screenshots | `docs/week-3/assets/public-verify.jpg` (desktop `/verify` against the live Testnet contract), `public-verify-mobile.jpg` (390×844 mobile view), `pr-checks.png` (PR #7 header) — embedded in the Proof of Shipping PDF |
-| Documentation / demo evidence | [Week 3 Proof of Shipping PDF](INIT-AI-Week-3-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) · this README · `docs/rpc-errors.md`, `docs/canonical-v1.md` |
+| Documentation / demo evidence | [Week 3 Proof of Shipping PDF](INIT-AI-Week-3-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) · this README · `docs/rpc-errors.md`, `docs/canonical-v1.md`, `docs/qa-checklist.md`, `docs/lgu-quickstart.md` |
 | X weekly ship post | Published 16 December 2026, 3:14 PM PHT — [post](https://x.com/initaiproject/status/2133098390527385614) |
 | Unified wallet flow | `src/hooks/useAttestationPreparation.ts`, `src/hooks/useStellarAttestation.ts`, `src/components/reports/VerifyReportModal.tsx`, `src/components/reports/StellarVerifyPanel.tsx` |
 | Structured failure states | `src/services/stellar/errors.ts`, `tests/stellarErrors.test.ts` |
@@ -69,6 +69,7 @@ failures to stable codes plus recovery guidance:
 | `UNKNOWN_PREV` | Revision points to a version not yet attested |
 | `REPORT_MISMATCH` | Revision points to a different report's proof |
 | `CONFIRMATION_TIMEOUT` | Transaction submitted but confirmation not observed in time |
+| `TX_EXPIRED` | Signed transaction's time bounds elapsed before network acceptance; nothing recorded — retry fresh |
 | `RPC_UNREACHABLE` | Could not reach Soroban RPC |
 | `SIMULATION_FAILED` | Unsigned invocation failed simulation before signing |
 | `TX_REJECTED` | Network/ledger rejected the transaction |
@@ -243,9 +244,12 @@ network accepts it. It never contains keys or report content.
 
 | Check | Result |
 |---|---|
-| Frontend tests | `npm test` → **76 passed** (13 files) |
+| Frontend tests | `npm test` → **79 passed** (13 files) |
 | Frontend build | `npm run build` → passed (TypeScript + Vite) |
 | Backend regression | `cd backend && py -m pytest tests -q` → **118 passed** (tracked branch suite) |
+| Production wallet attestations (live) | **6 confirmed** active-v3 attestations across **6 distinct wallets** (reports `#17`–`#22`, ledgers `6262504`–`6288665`; all `source: web`, Horizon-verified, canonical snapshot stored). Exceeds the adoption target (`>= 3` attestations across `>= 2` wallets). Receipts are in the [root README](../../README.md#transaction-receipts). |
+| On-chain total (active v3) | `total_attestations` → **9** (`3` v3 smoke-test attestations + `6` production wallet attestations) |
+| Expired time bounds | Explicit `TX_EXPIRED` mapping in `src/services/stellar/errors.ts` + `attestation.ts` (`txTooLate` / expired time-bounds RPC errors); `tests/stellarErrors.test.ts` and `tests/attestationFlow.test.ts` verify no pending "may still confirm" record |
 | Live public verifier (production [www.initai.site/verify](https://www.initai.site/verify?hash=923ab672b27d2dbd805a233f25c2e3cc46e4ee9e3ad6ff46b23c294d133507a4&network=testnet) + Stellar Testnet) | Attested report #7 digest `923ab672…507a4` → **Proof verified on Stellar Testnet**, ledger `4309716`, stored record matches on-chain fields, current content matches |
 | Chain-only path | Digest `bbbb…bbbb` (v3 contract smoke attestation, not in the API mirror) → verified with contract-only fields and an explicit "no mirror record" notice |
 | Tx-hash lookup (production + local resolver test) | Production `api.initai.site/api/stellar/attestation/tx/431266e6…89?network=testnet` → **200**, `source: mirror`. Local Horizon resolver test → `source: horizon`, resolved digest `923ab672…507a4`, contract `CBQSI2…BUBXF`, wallet `GBBU32EB…FAHY`, ledger `4309716`; `/verify?tx=431266…` resolved and displayed the contract-verified proof |
@@ -261,7 +265,7 @@ From the repository root:
 ```bash
 npm test
 # Test Files  13 passed (13)
-# Tests       76 passed (76)
+# Tests       79 passed (79)
 
 npm run build
 # tsc -b && vite build passes
@@ -304,9 +308,18 @@ http://localhost:5173/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452bd
 - `tests/stellarErrors.test.ts`, `tests/proof.test.ts`, `tests/reportDiff.test.ts`, `tests/pending.test.ts`, `tests/pendingRecovery.test.ts`, `tests/receipt.test.ts`, `tests/attestationFlow.test.ts`, `tests/adoption.test.ts` — new unit tests
 - `backend/tests/test_stellar_tx_lookup.py` — tx lookup/resolver tests; `backend/tests/test_attestation_api.py` + `backend/tests/test_wallet_tracking.py` — snapshot + adoption coverage
 - `docs/week-3/proof-of-shipping.html` / `docs/week-3/INIT-AI-Week-3-Proof-of-Shipping.pdf` — Week 3 Proof of Shipping (7 pages) and its HTML source
+- `docs/qa-checklist.md` — E2E QA matrix with live production attestations, failure paths, and remaining manual video step
+- `docs/lgu-quickstart.md` — plain-language LGU guide for reviewing reports, attesting, and verifying proofs
+- `docs/rpc-errors.md` — structured simulation, RPC, and client failure reference (including `TX_EXPIRED`)
 
 ## Notes
 
+- Production holds **6 confirmed active-v3 attestations** from reports `#17`–`#22`
+  across six distinct wallets, exceeding the developer adoption target; total
+  on-chain attestations on v3 is **9** (including the 3 smoke tests). Frontend
+  tests are **79 passed** with explicit `TX_EXPIRED` coverage; backend remains
+  **118 passed** and the production build passes. The remaining manual evidence
+  is the wallet-flow walkthrough video (see `docs/qa-checklist.md` §D).
 - PR #7 was merged into `main` on 15 December 2026 as merge commit `d8da063`
   (final PR head `f17c786`; 18 commits, 49 files, +7,311 / −885). CI checks
   are green on the final PR head and post-merge `main`; production `/verify`

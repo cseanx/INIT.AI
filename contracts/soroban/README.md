@@ -255,7 +255,8 @@ attest `aa…aa` → tx
 second record `bb…bb` → tx `e2a0aa090774ddc34d7a01e6cad86ad35f3d1703f1e2c86f79707fcf04f1f74a`;
 revision `cc…cc` → tx `a1ce5afbd019829fcc611569bcc50d4c767b66721a4f315fdf8401ce932a0edc`
 (`prev_hash: bb…bb`). `verify` returns the linked records and
-`total_attestations` → 3.
+`total_attestations` → 3 for the v3 smoke test. With six production
+attestations added (reports `#17`-`#22`), `total_attestations` returns **9**.
 
 ---
 
@@ -448,8 +449,8 @@ See `.env.example` (frontend) and `backend/.env.example` for annotated copies.
 
 ## Integration checklist (for Phases 3–4)
 
-- [x] **Deployed to Testnet** — contract id
-      `CBQSI2TXAXWNRBPFT457JVH5IUVWKR72XMNQFTSPHDUWRRV76SBDUBXF`
+- [x] **Deployed to Testnet** — active v3 contract
+      `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3`
 - [x] `.env` / `.env.example`: `VITE_STELLAR_ENABLED`, `VITE_STELLAR_CONTRACT_ID`
       (no secrets in env — wallet keys stay in `~/.config/stellar/`)
 - [x] On-chain smoke test passed (attest → verify → total_attestations = 1)

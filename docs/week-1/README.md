@@ -20,7 +20,24 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 1 review.
 | Screenshots | `docs/week-1/assets/` and embedded in the Proof of Shipping PDF |
 | Documentation / demo evidence | `docs/week-1/INIT-AI-Week-1-Proof-of-Shipping.pdf`, repository README, contract README |
 | X weekly ship post | Published 5 December 2026 - [post](https://x.com/initaiproject/status/2129149671520313796); Proof of Shipping PDF, page 5 |
-| Other proof of progress | Stellar Expert contract page, deploy transaction, WASM hash, 15/15 contract test run |
+| Other proof of progress | Stellar Expert contract page, deploy transaction, WASM hash, 15-test contract suite, and active-v3 production attestations (see [root README](../../README.md#evidence-index)) |
+
+## On-chain and verification evidence
+
+- The active v3 contract is
+  `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3`.
+- A Soroban RPC read of `total_attestations` returned **9**: `3` v3
+  smoke-test attestations plus `6` production wallet-submitted attestations
+  (reports `#17`–`#22`) across six distinct wallets.
+- Repository checks: contract suite `15` tests (source unchanged; last
+  recorded local run 15/15 and contract CI green on the v3 deployment), backend
+  `118 passed`, frontend `79 passed` across 13 files, production build passed.
+- Reviewer documents: [`docs/qa-checklist.md`](../qa-checklist.md),
+  [`docs/lgu-quickstart.md`](../lgu-quickstart.md),
+  [`docs/rpc-errors.md`](../rpc-errors.md), and [`docs/canonical-v1.md`](../canonical-v1.md).
+- Explicit `TX_EXPIRED` client failure handling is documented in
+  [`docs/rpc-errors.md`](../rpc-errors.md) and coverage is recorded in
+  [`docs/qa-checklist.md`](../qa-checklist.md).
 
 ## Week 1 commits on `main`
 
@@ -57,6 +74,16 @@ cargo test --manifest-path contracts/soroban/Cargo.toml
 
 Get-FileHash contracts/soroban/target/wasm32v1-none/release/initai_spatial_attestation.wasm -Algorithm SHA256
 # 83F8CE7B35C32867D6FB697A3F891A105B6924DC3E23814EA4A5B5C584766BF5
+
+cd backend
+py -m pytest tests -q
+# 118 passed
+
+cd ..
+npm test
+# 79 passed (13 files)
+npm run build
+# passed
 ```
 
 Live contract:

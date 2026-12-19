@@ -2,7 +2,7 @@
 
 **Version:** `initai-canonical-v1` — any breaking change bumps the version and keeps v1 vectors passing.
 
-**Status:** Week 2 deliverable — complete. Last verified **2026-12-08**.
+**Status:** Week 2 deliverable — complete and unchanged through Week 3. Backend 10 report + 13 GeoJSON vector tests and frontend parity tests pass.
 
 **Authoritative implementations**
 
@@ -185,17 +185,20 @@ current report.
 
 ## 4. Worked example
 
-A historical report 7 attestation on the prior Testnet contract has:
+An active v3 production attestation for report 22 has:
 
 ```text
-report_id: 7
-digest:    923ab672b27d2dbd805a233f25c2e3cc46e4ee9e3ad6ff46b23c294d133507a4
-contract:  CDYHVMVLSKZ4IMVO7DICAJYNVUZMMV6DD252IL2WPWKSX4NC2YII5GQ4
+report_id: 22
+digest:    1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b
+contract:  CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3
+tx:        4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532
+ledger:    6288665
 ```
 
-The active v3 contract is
-`CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3`;
-its smoke-test attestations confirm the same pipeline.
+The v3 contract also carries three smoke-test attestations (including the
+revision chain `bb…bb` → `cc…cc` with `prev_hash`). Earlier report 7 and other
+receipts on superseded contracts remain verifiable against the contract recorded
+with each proof (see the root README transaction receipts).
 
 The exact canonical JSON and digest for any stored report can be reproduced
 with `canonical_json(report)` and `attestation_hash(report)` from the backend
