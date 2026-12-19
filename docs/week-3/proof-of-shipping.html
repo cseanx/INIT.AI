@@ -72,7 +72,7 @@
     font-weight: 700;
   }
   p { margin: 0 0 8pt; }
-  .summary { max-width: 100%; font-size: 9.9pt; line-height: 1.4; }
+  .summary { max-width: 100%; font-size: 9.7pt; line-height: 1.36; }
   table {
     width: 100%;
     border-collapse: collapse;
@@ -127,6 +127,9 @@
   }
   .verify-table td:first-child { width: 24%; font-weight: 700; }
   .verify-table td:last-child { width: 76%; }
+  .checks-table { font-size: 8.8pt; line-height: 1.27; }
+  .checks-table th { padding: 4pt 5pt; font-size: 8.9pt; }
+  .checks-table td { padding: 3.6pt 5pt; }
   .checks-table td:first-child { width: 24%; font-weight: 700; }
   .checks-table td:nth-child(2) { width: 20%; }
   .checks-table td:last-child { width: 56%; }
@@ -288,10 +291,10 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><b>17</b><span>commits on PR #7</span><span class="small">head 4e2f588</span></div>
-    <div class="stat"><b>1</b><span>pull request open</span><span class="small">#7 · mergeable clean</span></div>
-    <div class="stat"><b>46</b><span>file changes</span><span class="small">frontend + backend + docs</span></div>
-    <div class="stat"><b>+6,699 /<br>−885</b><span>lines added /<br>removed</span></div>
+    <div class="stat"><b>18</b><span>commits on PR #7</span><span class="small">final head f17c786</span></div>
+    <div class="stat"><b>1</b><span>pull request merged</span><span class="small">#7 · merge d8da063</span></div>
+    <div class="stat"><b>49</b><span>file changes</span><span class="small">frontend + backend + docs</span></div>
+    <div class="stat"><b>+7,311 /<br>−885</b><span>lines added /<br>removed</span></div>
   </div>
 
   <h2>Summary</h2>
@@ -308,7 +311,8 @@
     Transactions gained search, filters, details and live refresh;
     accessibility/mobile and a developer Testnet adoption snapshot round out
     the week. Frontend: 76 tests across 13 files. Backend: 118 tracked tests.
-    All PR #7 checks are green.
+    PR #7 merged 15 December 2026 as merge commit <code>d8da063</code>; all
+    checks are green on final head <code>f17c786</code> and post-merge main.
   </p>
 
   <h2>What shipped</h2>
@@ -365,7 +369,7 @@
       <tr><td class="feature">Wallet-agnostic copy + evidence index</td><td>Copy and error normalization cover the StellarWalletsKit wallet set (Freighter, Albedo, xBull, Rabet, LOBSTR, Hana). Week 3 README and desktop/mobile captures are under <code>docs/week-3/</code>.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/47aae62"><code>47aae62</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/4e2f588"><code>4e2f588</code></a></td></tr>
     </tbody>
   </table>
-  <p class="note">Commit hashes and PR numbers link to GitHub, where each change, its author, and its date can be checked. Verification results, live check transcript and reviewer commands follow on page 3; the full 17-commit list is on page 7; screenshots and live checks are on pages 4-5. Evidence index: <code>docs/week-3/README.md</code>.</p>
+  <p class="note">Commit hashes and PR numbers link to GitHub, where each change, its author, and its date can be checked. Verification results, live check transcript and reviewer commands follow on page 3; the full 18-commit list is on page 7; screenshots and live checks are on pages 4–5. Evidence index: <code>docs/week-3/README.md</code>.</p>
 
   <h2>How the pieces fit together</h2>
   <div class="flow-chain">
@@ -406,11 +410,11 @@
   <table class="verify-table compact-table">
     <tbody>
       <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · Stellar Testnet v3</td></tr>
-      <tr><td>PR #7</td><td><a href="https://github.com/cseanx/INIT.AI/pull/7">Week 3 pull request</a> · open · mergeable clean · 17 commits · 46 files · head <code>4e2f588</code></td></tr>
+      <tr><td>PR #7</td><td><a href="https://github.com/cseanx/INIT.AI/pull/7">Week 3 pull request</a> · merged 15 Dec 2026 · <code>d8da063</code> · 18 commits · 49 files · head <code>f17c786</code></td></tr>
       <tr><td>Frontend tests</td><td><code>npm test</code> → <b>76 passed</b> (13 files)</td></tr>
       <tr><td>Frontend build</td><td><code>npm run build</code> → passed (TypeScript + Vite)</td></tr>
       <tr><td>Backend regression</td><td><code>cd backend &amp;&amp; py -m pytest tests -q</code> → <b>118 passed</b> (tracked branch suite)</td></tr>
-      <tr><td>CI checks</td><td>All green on <code>4e2f588</code>: Canonicalization and RPC tests ×2, Vite production build ×2, Vercel Preview Comments</td></tr>
+      <tr><td>CI checks</td><td>All green on <code>f17c786</code> (PR) and <code>d8da063</code> (main): RPC tests, Vite build, Vercel preview checks</td></tr>
       <tr><td>Live digest check</td><td>Report #7 digest <code class="hash">923ab672b27d2dbd805a233f25c2e3cc46e4ee9e3ad6ff46b23c294d133507a4</code> → <b>Proof verified on Stellar Testnet</b>, ledger 4309716; stored record matches on-chain fields; current content still matches</td></tr>
       <tr><td>Chain-only path</td><td>Digest <code class="hash">bbbb…bbbb</code> (v3 smoke attestation absent from the API mirror) → verified from contract values with explicit no-mirror notice</td></tr>
       <tr><td>Tx-hash lookup</td><td><code>431266e6…b89</code> → <code>source: horizon</code>, resolved digest <code class="hash">923ab672…507a4</code>, contract <code>CBQSI2…BUBXF</code>, wallet <code>GBBU32EB…FAHY</code>, ledger 4309716; <code>/verify?tx=…</code> resolved and displayed the proof</td></tr>
@@ -430,7 +434,7 @@ npm run build
 cd backend
 py -m pytest tests -q
 # 118 passed (tracked tests)</div>
-    <div class="note">Run from the repository root on branch <code>week-3/wallet-verification-ui</code> (PR #7). The public verifier accepts both digest and transaction-hash links; see page 5.</div>
+    <div class="note">Run from the repository root on <code>main</code> (post-merge; PR #7 head <code>f17c786</code> also works). The public verifier accepts both digest and transaction-hash links; see page 5.</div>
   </div>
 
   <h2>Where to look in the repo</h2>
@@ -538,9 +542,9 @@ https://www.initai.site/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452
   <div class="rule"></div>
 
   <div class="figure plain">
-    <img src="assets/pr-checks.png" alt="GitHub pull request #7 header showing open status, 17 commits, 46 files changed">
+    <img src="assets/pr-checks.png" alt="GitHub pull request #7 header at capture time before merge, showing open status, 17 commits, 46 files changed">
   </div>
-  <div class="cap"><b>Figure 4 – PR #7 at capture time:</b> 17 commits, 46 files changed, +6,699 / −885. The pull request is open and reports mergeable clean with all checks green.</div>
+  <div class="cap"><b>Figure 4 – PR #7 pre-merge capture:</b> 17 commits, 46 files, mergeable clean. Merged as <code>d8da063</code> (final head <code>f17c786</code>: 18 commits, 49 files, +7,311 / −885).</div>
 
   <h2>Verification results</h2>
   <table class="checks-table">
@@ -550,8 +554,8 @@ https://www.initai.site/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452
       <tr><td class="feature">Frontend tests</td><td><b>76 passed</b> · 13 files</td><td>Vitest: wallet attestation flow state machine, pending recovery, proof receipts, field-level diff, adoption snapshot, wallet-link countdown, plus existing suites.</td></tr>
       <tr><td class="feature">Frontend build</td><td><b>Passed</b></td><td><code>tsc -b &amp;&amp; vite build</code> succeeds on the PR head.</td></tr>
       <tr><td class="feature">Backend regression</td><td><b>118 passed</b></td><td>Tracked branch suite, including attestation snapshot, transaction-hash lookup/resolver, and developer adoption coverage.</td></tr>
-      <tr><td class="feature">GitHub Actions</td><td><b>Green</b></td><td>Canonicalization and RPC tests ×2 and Vite production build ×2 complete with <code>success</code> on head <code>4e2f588</code>.</td></tr>
-      <tr><td class="feature">Vercel preview</td><td><b>Success</b></td><td>Vercel Preview Comments check green; backend preview deployment completed.</td></tr>
+      <tr><td class="feature">GitHub Actions</td><td><b>Green</b></td><td>PR head <code>f17c786</code>: RPC tests, production build, preview checks all green; post-merge <code>d8da063</code> checks also green.</td></tr>
+      <tr><td class="feature">Vercel preview / prod</td><td><b>Success</b></td><td>Preview checks green; merged main live on www.initai.site + api.initai.site — post-merge <code>/verify</code> and tx-hash lookup verified.</td></tr>
       <tr><td class="feature">Live public verifier</td><td><b>Verified</b></td><td>Digest and tx-hash modes both resolve report #7 and display contract-verified status on Stellar Testnet.</td></tr>
     </tbody>
   </table>
@@ -594,14 +598,18 @@ https://www.initai.site/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452
       <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/7b6cf98"><code>7b6cf98</code></a></td><td>2026-12-15</td><td>feat(ui): improve accessibility and mobile behavior of verification surfaces</td></tr>
       <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/d846bdd"><code>d846bdd</code></a></td><td>2026-12-15</td><td>feat(transactions): add developer Testnet adoption snapshot</td></tr>
       <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/4e2f588"><code>4e2f588</code></a></td><td>2026-12-15</td><td>docs(week-3): record field-level diff, a11y pass, and adoption snapshot</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/f17c786"><code>f17c786</code></a></td><td>2026-12-15</td><td>docs(week-3): add Proof of Shipping PDF and HTML source</td></tr>
     </tbody>
   </table>
   <p class="note">
     Commit hashes link to GitHub, where each change, its author, and its date can be checked.
-    These are the 17 commits on PR #7 (head <code>4e2f588</code>); the Proof of Shipping
-    packaging commit that adds this PDF is separate. Backend and frontend CI are green on
-    the PR head. Supporting evidence: <code>docs/week-3/README.md</code>, desktop and mobile
-    captures under <code>docs/week-3/assets/</code>, and the public verifier links on page 5.
+    These are the 18 commits on PR #7 (final head <code>f17c786</code>); PR #7 was merged
+    into <code>main</code> as merge commit <code>d8da063</code> on 2026-12-15. Post-merge
+    evidence updates on <code>main</code> include <code>2303421</code> (linked X ship post)
+    and the final merge-status proof refresh. Backend and frontend CI are green on the PR
+    head and post-merge main. Supporting evidence: <code>docs/week-3/README.md</code>,
+    desktop and mobile captures under <code>docs/week-3/assets/</code>, and the public
+    verifier links on page 5.
   </p>
 </div>
 

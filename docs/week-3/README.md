@@ -5,7 +5,8 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 | Item | Value |
 |---|---|
 | Weekly branch | `week-3/wallet-verification-ui` |
-| Pull request | [#7 — feat(week-3): wallet verification flow, revision integrity, and public proof verification](https://github.com/cseanx/INIT.AI/pull/7) |
+| Pull request | [#7 — feat(week-3): wallet verification flow, revision integrity, and public proof verification](https://github.com/cseanx/INIT.AI/pull/7) — merged 15 December 2026 |
+| PR final state | Merge commit `d8da063` · final head `f17c786` · 18 commits · 49 files · +7,311 / −885 |
 | Contract | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
 | Network | Stellar Testnet (default) · Mainnet-capable behind explicit opt-in |
 | Evidence cut-off | 15 December 2026 |
@@ -15,7 +16,7 @@ Submission evidence index for the INIT.AI Stellar Instawards Week 3 review.
 
 | Item | Where it is recorded |
 |---|---|
-| GitHub PR / weekly branch with commits | PR #7; feature commits listed below |
+| GitHub PR / weekly branch with commits | PR #7 — merged 15 December 2026 as merge commit `d8da063` (final head `f17c786`); feature commits listed below |
 | Screenshots | `docs/week-3/assets/public-verify.jpg` (desktop `/verify` against the live Testnet contract), `public-verify-mobile.jpg` (390×844 mobile view), `pr-checks.png` (PR #7 header) — embedded in the Proof of Shipping PDF |
 | Documentation / demo evidence | [Week 3 Proof of Shipping PDF](INIT-AI-Week-3-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) · this README · `docs/rpc-errors.md`, `docs/canonical-v1.md` |
 | X weekly ship post | Published 16 December 2026, 3:14 PM PHT — [post](https://x.com/initaiproject/status/2133098390527385614) |
@@ -227,12 +228,16 @@ network accepts it. It never contains keys or report content.
 | `8d11e4e` `feat(verify): add proof receipts and transaction-hash lookup` | JSON proof receipts, public tx-hash lookup endpoint + Horizon resolver, `/verify?tx=` flow, receipt/lookup tests |
 | `37b96c7` `test(stellar): extract attestation flow state machine and cover paths` | Pure flow reducer + dependency-injected runners, hook refactor, mocked flow tests |
 | `8d73640` `test(stellar): cover pending attestation recovery paths` | Recovery-service tests for saved, still-pending, missing tx hash, RPC failure, and persist failure cases |
-| `b46c61a` + docs updates `docs(week-3)` | Evidence index, capture refresh, recovery/transaction/receipt/flow-test notes, updated counts |
+| `b46c61a` `docs(week-3): record recovery, transaction, receipt, and flow-test features` | Evidence index, capture refresh, recovery/transaction/receipt/flow-test notes, updated counts |
 | `39520e1` `Merge remote-tracking branch 'origin/main'` | Syncs current `main` (including direct-to-main wallet-link polish) into the PR branch |
 | `14de280` `feat(reports): show field-level changes since the last attestation` | Off-chain canonical snapshot in attestation meta, snapshot diff helper + labels, stale-banner changed-field list, backend + frontend diff tests |
 | `7b6cf98` `feat(ui): improve accessibility and mobile behavior of verification surfaces` | Live phase status, alert/status roles, focus-visible outlines, touch targets, keyboard-scroll table region, mobile `/verify` capture |
 | `d846bdd` `feat(transactions): add developer Testnet adoption snapshot` | Developer-only adoption API field + card with target progress bars, backend tests, frontend helper tests |
-| Docs snapshot commit | Adds the new features, commits, test counts, and mobile capture to this index |
+| `4e2f588` `docs(week-3): record field-level diff, a11y pass, and adoption snapshot` | Feature docs snapshot: field-level diff, a11y/mobile, adoption snapshot, counts, mobile capture |
+| `f17c786` `docs(week-3): add Proof of Shipping PDF and HTML source` | 7-page PDF proof, HTML source, PR header capture, README evidence links; final PR #7 head |
+| `d8da063` `Merge pull request #7` | PR #7 merged into `main` on 15 December 2026 (18 commits, 49 files, +7,311 / −885) |
+| `2303421` `docs(week-3): link published X ship post in evidence and PDF` | Post-merge evidence refresh with live X post link and timestamp |
+| Final evidence refresh | Merge-status corrections across README and Proof of Shipping HTML/PDF; regenerated on `main` |
 
 ## Evidence and checks
 
@@ -241,9 +246,9 @@ network accepts it. It never contains keys or report content.
 | Frontend tests | `npm test` → **76 passed** (13 files) |
 | Frontend build | `npm run build` → passed (TypeScript + Vite) |
 | Backend regression | `cd backend && py -m pytest tests -q` → **118 passed** (tracked branch suite) |
-| Live public verifier (local dev against production API + Stellar Testnet) | Attested report #7 digest `923ab672…507a4` → **Proof verified on Stellar Testnet**, ledger `4309716`, stored record matches on-chain fields, current content matches |
+| Live public verifier (production [www.initai.site/verify](https://www.initai.site/verify?hash=923ab672b27d2dbd805a233f25c2e3cc46e4ee9e3ad6ff46b23c294d133507a4&network=testnet) + Stellar Testnet) | Attested report #7 digest `923ab672…507a4` → **Proof verified on Stellar Testnet**, ledger `4309716`, stored record matches on-chain fields, current content matches |
 | Chain-only path | Digest `bbbb…bbbb` (v3 contract smoke attestation, not in the API mirror) → verified with contract-only fields and an explicit "no mirror record" notice |
-| Tx-hash lookup (local backend + Horizon + Testnet) | `/api/stellar/attestation/tx/431266e6…89?network=testnet` → `source: horizon`, resolved digest `923ab672…507a4`, contract `CBQSI2…BUBXF`, wallet `GBBU32EB…FAHY`, ledger `4309716`; `/verify?tx=431266…` resolved and displayed the contract-verified proof |
+| Tx-hash lookup (production + local resolver test) | Production `api.initai.site/api/stellar/attestation/tx/431266e6…89?network=testnet` → **200**, `source: mirror`. Local Horizon resolver test → `source: horizon`, resolved digest `923ab672…507a4`, contract `CBQSI2…BUBXF`, wallet `GBBU32EB…FAHY`, ledger `4309716`; `/verify?tx=431266…` resolved and displayed the contract-verified proof |
 | Mobile `/verify` check | 390×844 viewport loaded and verified the report #7 proof; capture at `docs/week-3/assets/public-verify-mobile.jpg` |
 | Proof of Shipping | `docs/week-3/INIT-AI-Week-3-Proof-of-Shipping.pdf` (7 pages) + `docs/week-3/proof-of-shipping.html` source |
 | X ship post | [Published 16 December 2026, 3:14 PM PHT](https://x.com/initaiproject/status/2133098390527385614) · @initaiproject · `@riseinweb3 @StellarOrg @PHI_Stellar` + `initai.site` |
@@ -302,6 +307,10 @@ http://localhost:5173/verify?tx=431266e6e39da647c15873385568952cd1dd8881346452bd
 
 ## Notes
 
+- PR #7 was merged into `main` on 15 December 2026 as merge commit `d8da063`
+  (final PR head `f17c786`; 18 commits, 49 files, +7,311 / −885). CI checks
+  are green on the final PR head and post-merge `main`; production `/verify`
+  and the transaction-hash lookup endpoint were verified after merge.
 - The Week 3 Proof of Shipping PDF and HTML source are included under
   `docs/week-3/`. The Week 3 X ship post is published:
   [16 December 2026, 3:14 PM PHT](https://x.com/initaiproject/status/2133098390527385614).
