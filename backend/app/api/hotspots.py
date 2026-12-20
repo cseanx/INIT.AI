@@ -1,9 +1,9 @@
-"""Real hotspot snapshots.
+"""Real NCR hotspot snapshots.
 
-`/api/hotspots/latest` serves the newest complete snapshot. If the database has
-none, it serves the bundled snapshot written by
-`python -m app.jobs.hotspots_qc`. Both carry full provenance and an explicit
-freshness state; there is no mock fallback here.
+`/api/hotspots/latest?city=...` serves the newest complete snapshot for any
+of the 17 NCR LGUs. If the database has none, it serves the bundled city
+snapshot written by `python -m app.jobs.hotspots_ncr`. Both carry full
+provenance and an explicit freshness state; there is no mock fallback here.
 """
 
 from __future__ import annotations

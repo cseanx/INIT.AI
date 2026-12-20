@@ -23,7 +23,8 @@ from app.schemas.report import (
     ReportUpdate,
     XdrPrepareResponse,
 )
-from app.services.hotspot_data import PILOT_CITY, load_latest_snapshot, report_metrics
+from app.services.hotspot_data import load_latest_snapshot, report_metrics
+from app.services.ncr_cities import is_ncr_city
 from app.services.permissions import can_manage_report
 from app.services.report_hash import attestation_hash, canonical_json
 from app.services.stellar_verify import (
@@ -231,15 +232,15 @@ _REPORT_METRIC_FIELDS = (
 def _apply_snapshot_metrics(db: Session, report: Report) -> None:
     """Replace client-supplied numbers with the latest real snapshot.
 
-    Quezon City reports must have a real snapshot; other cities have no
-    hotspot product yet, so their metrics stay explicitly null.
+    NCR city reports must have a real city snapshot; non-NCR cities have no
+    hotspot product, so their metrics stay explicitly null.
     """
-    if report.city == PILOT_CITY:
+    if is_ncr_city(report.city):
         payload = load_latest_snapshot(db, report.city)
         if payload is None:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="No real hotspot snapshot is available for Quezon City.",
+                detail=f"No real hotspot snapshot is available for {report.city}.",
             )
         metrics = report_metrics(payload)
         meta = payload.get("meta") or {}

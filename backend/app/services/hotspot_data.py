@@ -16,6 +16,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import HotspotSnapshot
+from app.services.ncr_cities import (
+    BUNDLED_SNAPSHOT_DIR,
+    is_ncr_city,
+    slug_for_city,
+)
 
 PILOT_CITY = "Quezon City"
 STALE_AFTER_DAYS = 21
@@ -47,10 +52,34 @@ def add_freshness(payload: dict[str, Any], today: date | None = None) -> dict[st
     return result
 
 
+def _complete_payload(payload: dict[str, Any], storage: str) -> dict[str, Any] | None:
+    meta = dict(payload.get("meta") or {})
+    # Old v1 rows did not include every barangay or a city summary.
+    if meta.get("summary_version") and payload.get("summary"):
+        meta["storage"] = storage
+        payload = dict(payload)
+        payload["meta"] = meta
+        return payload
+    return None
+
+
+def _generated_at(payload: dict[str, Any]) -> datetime:
+    raw = (payload.get("meta") or {}).get("generated_at")
+    if not raw:
+        return datetime.min.replace(tzinfo=UTC)
+    try:
+        value = datetime.fromisoformat(str(raw))
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    except ValueError:
+        return datetime.min.replace(tzinfo=UTC)
+
+
 def load_latest_snapshot(db: Session, city: str = PILOT_CITY) -> dict[str, Any] | None:
-    """Return the newest complete snapshot, or None for a non-pilot city."""
-    if city != PILOT_CITY:
+    """Return the newest complete snapshot for any NCR city, else None."""
+    if not is_ncr_city(city):
         return None
+
+    candidate: dict[str, Any] | None = None
 
     snapshot = db.scalars(
         select(HotspotSnapshot)
@@ -58,25 +87,35 @@ def load_latest_snapshot(db: Session, city: str = PILOT_CITY) -> dict[str, Any] 
         .order_by(HotspotSnapshot.generated_at.desc())
         .limit(1)
     ).first()
-
     if snapshot is not None:
         payload = dict(snapshot.payload)
         meta = dict(payload.get("meta") or {})
-        # Old v1 rows did not include every barangay or a city summary.
         if meta.get("summary_version") and payload.get("summary"):
+            if not meta.get("generated_at") and snapshot.generated_at is not None:
+                meta["generated_at"] = snapshot.generated_at.isoformat()
             meta["storage"] = "database"
             payload["meta"] = meta
-            return payload
+            candidate = payload
 
-    if BUNDLED_SNAPSHOT.exists():
-        payload = json.loads(BUNDLED_SNAPSHOT.read_text(encoding="utf-8"))
-        meta = dict(payload.get("meta") or {})
-        if meta.get("summary_version") and payload.get("summary"):
-            meta["storage"] = "bundled"
-            payload["meta"] = meta
-            return payload
+    slug = slug_for_city(city)
+    bundled_path = BUNDLED_SNAPSHOT_DIR / f"{slug}.json" if slug else None
+    if bundled_path is None or not bundled_path.exists():
+        # Backwards-compatible fallback for older checkouts with only QC data.
+        if city == PILOT_CITY and BUNDLED_SNAPSHOT.exists():
+            bundled_path = BUNDLED_SNAPSHOT
+        else:
+            bundled_path = None
+    if bundled_path is not None and bundled_path.exists():
+        bundled = _complete_payload(
+            json.loads(bundled_path.read_text(encoding="utf-8")), "bundled"
+        )
+        if bundled is not None and (
+            candidate is None
+            or _generated_at(bundled) > _generated_at(candidate)
+        ):
+            candidate = bundled
 
-    return None
+    return candidate
 
 
 def report_metrics(payload: dict[str, Any]) -> dict[str, Any]:

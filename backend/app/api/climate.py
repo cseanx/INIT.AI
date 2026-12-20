@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -19,17 +19,33 @@ from app.services.climate_quota import (
     reserve_gemini_slot,
 )
 from app.services.hotspot_data import PILOT_CITY, add_freshness, load_latest_snapshot
+from app.services.ncr_cities import is_ncr_city
 
 router = APIRouter(prefix="/climate", tags=["climate"])
+
+HISTORY_WINDOW = 8
+HISTORY_CONTENT_LIMIT = 2000
+
+
+def _validate_city(city: str) -> str:
+    cleaned = city.strip()
+    if not is_ncr_city(cleaned):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="city must be one of the 17 NCR cities.",
+        )
+    return cleaned
 
 
 @router.get("/status", response_model=ClimateStatusOut)
 def climate_status(
+    city: str = Query(PILOT_CITY, min_length=1, max_length=120),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> ClimateStatusOut:
+    selected_city = _validate_city(city)
     used_total, used_gemini = get_usage(db, user.id)
-    payload = load_latest_snapshot(db, PILOT_CITY)
+    payload = load_latest_snapshot(db, selected_city)
     if payload is not None:
         payload = add_freshness(payload)
     meta = (payload or {}).get("meta") or {}
@@ -45,7 +61,7 @@ def climate_status(
         queries_remaining=max(settings.climate_daily_query_limit - used_total, 0),
         gemini_remaining=max(settings.climate_daily_gemini_limit - used_gemini, 0),
         snapshot_available=payload is not None,
-        city=meta.get("city"),
+        city=meta.get("city") or selected_city,
         period_start=meta.get("period_start"),
         period_end=meta.get("period_end"),
         snapshot_hash=meta.get("snapshot_hash"),
@@ -71,11 +87,19 @@ def ask_climate(
             headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from exc
 
+    selected_city = _validate_city(body.city)
+    history = [
+        {"role": turn.role, "content": turn.content[:HISTORY_CONTENT_LIMIT]}
+        for turn in body.history[-HISTORY_WINDOW:]
+    ]
+
     ai_enabled = bool(settings.gemini_api_key)
     gemini_reserved = reserve_gemini_slot(db, user.id) if ai_enabled else False
     result = answer_climate_question(
         db,
         body.question,
+        city=selected_city,
+        history=history,
         gemini_allowed=gemini_reserved,
         gemini_configured=ai_enabled,
     )

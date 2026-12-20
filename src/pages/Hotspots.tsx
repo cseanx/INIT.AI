@@ -1,7 +1,7 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
-import { useApiData } from '../hooks/useApiData';
+import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
 import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
@@ -65,10 +65,10 @@ function ListSkeleton() {
 }
 
 export default function Hotspots() {
-    const { selected: activeCity, setSelected: setActiveCity } = useCity();
-    const snapshot = useApiData(api.getHotspotSnapshot);
-    // The real 8-day run detects 82 above-median barangays; the list shows
-    // all of them, ranked, under an internal scroll.
+    const { selected: activeCity } = useCity();
+    const fetcher = useCallback(() => api.getHotspotSnapshot(activeCity), [activeCity]);
+    const snapshotResource = useApiResource(fetcher);
+    const snapshot = snapshotResource.data;
     const pool = snapshot?.items ?? null;
     const [searchParams, setSearchParams] = useSearchParams();
     // The search box owns the term; the ?q= deep link seeds it and stays in
@@ -155,37 +155,19 @@ export default function Hotspots() {
             ? cityRanking[rankIndex + 1]
             : null;
 
-    if (activeCity !== 'Quezon City') {
+    if (snapshotResource.error) {
         return (
             <Page>
                 <Card>
-                    <PanelHead
-                        title="Hotspot pilot"
-                        actions={
-                            <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
-                                Quezon City only
-                            </span>
-                        }
-                    />
+                    <PanelHead title="Detected Hotspots" />
                     <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
                         <i className="fa-solid fa-satellite-dish text-[26px] text-[#777]"></i>
                         <h2 className="max-w-[34ch] text-[18px] font-semibold leading-snug text-white">
-                            The real 8-day hotspot pilot currently covers Quezon City only.
+                            No real hotspot snapshot could be loaded for {activeCity}.
                         </h2>
                         <p className="max-w-[52ch] text-[13px] leading-[1.7] text-[#999]">
-                            Barangay boundaries, clear-sky filtering, and severity
-                            thresholds are built for Quezon City&rsquo;s 142 barangays.{' '}
-                            {activeCity} will get its own snapshot when the pilot expands;
-                            no other city is shown with borrowed data.
+                            Hotspots are unavailable, not estimated.
                         </p>
-                        <button
-                            type="button"
-                            onClick={() => setActiveCity('Quezon City')}
-                            className="mt-2 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/14 bg-white/6 px-4 text-[13px] font-semibold text-white transition hover:bg-white/10"
-                        >
-                            <i className="fa-solid fa-city text-[12px] text-accent"></i>
-                            Switch to Quezon City
-                        </button>
                     </div>
                 </Card>
             </Page>
@@ -285,7 +267,7 @@ export default function Hotspots() {
                             </span>
                         </>
                     ) : (
-                        'Loading the real Quezon City hotspot snapshot…'
+                        `Loading the real ${activeCity} hotspot snapshot…`
                     )}
                 </p>
             </Card>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useApiResource } from '../../hooks/useApiResource';
@@ -118,10 +118,11 @@ export default function InspectorPanel({
     selectedName,
     onSelect,
 }: InspectorPanelProps = {}) {
-    const { selected: city, setSelected: setCity } = useCity();
+    const { selected: city } = useCity();
     const navigate = useNavigate();
-    const resource = useApiResource(api.getHotspotSnapshot);
-    const snapshot = city === 'Quezon City' ? resource.data : null;
+    const fetcher = useCallback(() => api.getHotspotSnapshot(city), [city]);
+    const resource = useApiResource(fetcher);
+    const snapshot = resource.data;
     const [internalSelected, setInternalSelected] = useState<string | null>(null);
     const selected = selectedName ?? internalSelected;
     const choose = onSelect ?? setInternalSelected;
@@ -162,7 +163,7 @@ export default function InspectorPanel({
                         Inspector
                     </h2>
                     <span className="shrink-0 rounded-full border border-white/10 bg-white/[.04] px-[8px] py-[2px] text-[10px] font-semibold uppercase tracking-[.07em] text-[#999]">
-                        {city === 'Quezon City' ? 'Satellite hotspot' : 'QC pilot'}
+                        Satellite hotspot
                     </span>
                 </div>
             </div>
@@ -171,26 +172,7 @@ export default function InspectorPanel({
                 id="inspector-body"
                 className="inspector-scroll flex min-h-0 flex-1 select-text flex-col overflow-y-auto px-[18px] pb-[18px] pt-[16px] max-[1099px]:overflow-visible min-[700px]:max-[1099px]:grid min-[700px]:max-[1099px]:grid-cols-2 min-[700px]:max-[1099px]:gap-x-[20px]"
             >
-                {city !== 'Quezon City' ? (
-                    <div className="flex flex-col items-center gap-2 py-12 text-center">
-                        <i className="fa-solid fa-satellite-dish text-[22px] text-[#777]"></i>
-                        <p className="text-[13px] font-semibold text-[#ddd]">
-                            Inspector data covers Quezon City only
-                        </p>
-                        <p className="max-w-[32ch] text-[12px] leading-[1.6] text-[#888]">
-                            The real hotspot snapshot is built for Quezon City. No other
-                            city is shown with borrowed readings.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setCity('Quezon City')}
-                            className="mt-1 inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[10px] border border-white/12 bg-white/5 px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
-                        >
-                            <i className="fa-solid fa-city text-[11px] text-accent"></i>
-                            Switch to Quezon City
-                        </button>
-                    </div>
-                ) : resource.error ? (
+                {resource.error ? (
                     <div className="flex flex-col items-center gap-2 py-12 text-center">
                         <i className="fa-solid fa-triangle-exclamation text-[22px] text-[#ffb03a]"></i>
                         <p className="text-[13px] font-semibold text-[#ddd]">

@@ -41,7 +41,7 @@ npm run docs:build # static build -> docs-site/dist
 
 - All chart instances are destroyed on unmount (`components/common/ChartCanvas.tsx`).
 - Pages are lazy-loaded; Chart.js is split into its own chunk.
-- The Heat Map's LST overlay is real NASA GIBS MODIS daily or 8-day land-surface temperature (1 km, day/night, about a three-to-four-day daily delay), rendered on the INIT.AI 10-40°C color scale. The Quezon City 8-day hotspot pilot is real too: raw NASA MODIS Aqua `MYD11A2` daytime LST with `QC_Day` clear-sky filtering, a p90 per PSA/NAMRIA barangay, and ESA WorldCover 2021 land-cover fractions. Hotspots are 1 km satellite pixels, not barangay sensors. Dashboard aggregates, canopy current cover, mitigation recommendations, inspector readings, and report metrics now derive from that same snapshot; historical canopy change, population exposure, and hourly temperature remain explicitly unavailable.
+- The Heat Map's LST overlay is real NASA GIBS MODIS daily or 8-day land-surface temperature (1 km, day/night, about a three-to-four-day daily delay), rendered on the INIT.AI 10-40°C color scale. The NCR 8-day hotspot snapshots are real too: raw NASA MODIS Aqua `MYD11A2` daytime LST with `QC_Day` clear-sky filtering, a p90 per PSA/NAMRIA barangay across all 17 NCR LGUs, and ESA WorldCover 2021 land-cover fractions. Hotspots are 1 km satellite pixels, not barangay sensors. Dashboard aggregates, canopy current cover, mitigation recommendations, inspector readings, and report metrics derive from the selected city's snapshot; historical canopy change, population exposure, and hourly temperature remain explicitly unavailable.
 
 
 ## 1. The Problem
@@ -89,35 +89,38 @@ Visualizes spatial heat patterns across a selected city, allowing users to quick
 
 Ranks areas based on heat severity and identifies locations that may require greater attention or mitigation.
 
-The current pilot is **Quezon City only**. It uses the latest NASA MODIS Aqua
-`MYD11A2` 8-day composite on the Microsoft Planetary Computer:
+The current pilot covers **all 17 cities and municipalities of the National
+Capital Region (NCR)**. It uses the latest NASA MODIS Aqua `MYD11A2` 8-day
+composite on the Microsoft Planetary Computer:
 
 - **Metric:** p90 daytime land-surface temperature per barangay, from the raw
   Kelvin COG, not the colorized GIBS tiles.
 - **Clear sky:** pixels must pass the `QC_Day` mandatory-quality and LST-error
   checks; a barangay needs at least 30% valid pixels or it is reported as
   missing data instead of being estimated.
-- **Boundaries:** PSA/NAMRIA barangays (142) via
-  `faeldon/philippines-json-maps`, treated as indicative boundaries.
+- **Boundaries:** 1,715 PSA/NAMRIA barangays across the 17 NCR LGUs via
+  `faeldon/philippines-json-maps` (PSGC 3Q 2026), treated as indicative
+  boundaries. Manila's sub-municipalities are excluded; only barangay polygons
+  are used.
 - **Canopy context:** ESA WorldCover 2021 tree and built-up fractions. A
   historical canopy epoch is not part of the pilot, so five-year canopy change
   shows an unavailable state.
-- **Severity:** city quantiles of p90 LST, so the labels describe this snapshot
-  relative to Quezon City, not an absolute health standard.
+- **Severity:** per-city quantiles of p90 LST, so labels describe each snapshot
+  relative to its own city, not an absolute health standard.
 - **Resolution:** 1 km satellite pixels. A barangay reading is a zonal summary
   of those pixels and must not be read as a barangay-level sensor.
 - **Snapshot summary:** every barangay, including below-threshold and no-data
   areas, plus city means, severity counts, and WorldCover land-cover shares.
-- **Provenance:** each snapshot carries a SHA-256 `snapshot_hash`. Reports pin
-  the period, method version, and hash that produced their metrics.
+- **Provenance:** each city snapshot carries a SHA-256 `snapshot_hash`. Reports
+  pin the period, method version, and hash that produced their metrics.
 - **Mitigation:** recommendations are rule-based from measured heat, tree cover,
   and built-up share. No cooling estimate is claimed until a verified model is
   added.
 
-Other cities show an explicit unavailable state. The snapshot is refreshed by
-`python -m app.jobs.hotspots_qc --persist` from `backend/`; the API serves the
-newest persisted snapshot and the frontend falls back to the bundled JSON in
-`public/data/hotspots_qc_latest.json`.
+Non-NCR cities show an explicit unavailable state. Snapshots are refreshed by
+`python -m app.jobs.hotspots_ncr --persist` from `backend/`; the API serves the
+newest persisted snapshot per city and the frontend falls back to the bundled
+JSON in `public/data/hotspots_ncr/`.
 
 ### Heat Canopy Analysis
 
@@ -496,7 +499,7 @@ and the "Re-check confirmation" recovery path. See
 
 ## Product Screenshots
 
-Current captures from the live workspace and public verifier, showing the real Quezon City pilot snapshot and the Week 3 verification flow.
+Current captures from the live workspace and public verifier, showing the real NCR pilot snapshots and the Week 3 verification flow.
 
 ### Dashboard
 
@@ -643,7 +646,7 @@ No `benchmarks/reports/*.json` is committed - the tables above are the verifiabl
 |   |-- app/
 |   |   |-- api/                  # Auth, reports, stellar, wallets, transactions, account routes
 |   |   |-- services/             # report_hash, geojson_hash, stellar_verify/simulate, wallet indexing
-|   |   |-- jobs/                 # hotspots_qc, wallet_tx_sync, ownership transfer
+|   |   |-- jobs/                 # hotspots_ncr, wallet_tx_sync, ownership transfer
 |   |   `-- models/ + schemas/    # SQLAlchemy models + request/response schemas
 |   |-- alembic/versions/         # Database migrations
 |   `-- tests/                    # 118 tracked backend tests
@@ -694,22 +697,22 @@ Quality Assurance
 
 # 9. Project Status
 
-INIT.AI is live as a Stellar Testnet prototype. The production deployment at [www.initai.site](https://www.initai.site), the API at [api.initai.site](https://api.initai.site/docs), and the user guide at [docs.initai.site](https://docs.initai.site) run the current workspace, real Quezon City pilot snapshot, and wallet-submitted attestation workflow.
+INIT.AI is live as a Stellar Testnet prototype. The production deployment at [www.initai.site](https://www.initai.site), the API at [api.initai.site](https://api.initai.site/docs), and the user guide at [docs.initai.site](https://docs.initai.site) run the current workspace, real NCR pilot snapshots, and wallet-submitted attestation workflow.
 
 **Live now**
 
-- Real Quezon City 8-day pilot snapshot from NASA MODIS Aqua `MYD11A2` and ESA WorldCover 2021, with 142 barangays, `QC_Day` clear-sky filtering, p90 land-surface temperature, and a SHA-256 snapshot hash.
+- Real NCR 8-day pilot snapshots from NASA MODIS Aqua `MYD11A2` and ESA WorldCover 2021, covering all 17 cities and municipalities (1,715 barangays) with `QC_Day` clear-sky filtering, p90 land-surface temperature, per-city quantiles, and a SHA-256 snapshot hash per city.
 - React workspace covering Dashboard, Heat Map (NASA GIBS LST overlay + hotspot mode), Hotspots, Canopy Analysis, Mitigation, Climate Intelligence assistant, Reports, Transactions, and Settings.
 - Report workflow with server-authoritative canonicalization (`initai-canonical-v1`), revision-safe wallet attestation on Stellar Testnet v3, field-level change detection, attempt tracking, pending recovery, and JSON proof receipts.
 - Public verification at `/verify` by report digest or transaction hash, with direct Soroban `verify(hash)` readback and no login required.
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
-- Grounded Climate Intelligence assistant: Gemini free-tier phrasing when configured, deterministic rule fallback, citation/number validation, explicit out-of-scope refusals, and per-user daily quotas.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 164 tracked backend tests, and 84 frontend tests across 14 files.
+- Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, conversation memory for follow-ups, citation/number validation, explicit out-of-scope refusals, and per-user daily quotas.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 177 tracked backend tests, and 84 frontend tests across 14 files.
 - Production usage: 9 on-chain attestations on v3 (3 smoke-test records + 6 wallet-submitted attestations across 6 distinct wallets).
 
 **In progress / not yet available**
 
-- Real snapshots for cities other than Quezon City; other cities show an explicit unavailable state.
+- Expansion beyond the National Capital Region; non-NCR cities show an explicit unavailable state.
 - Historical five-year canopy change, population exposure, hourly temperature, and a verified cooling model.
 - Mainnet deployment and production audit; the code is Mainnet-capable behind an explicit two-key opt-in, but no Mainnet contract is deployed.
 

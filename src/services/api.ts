@@ -17,7 +17,7 @@ import type {
     TxAttestationLookup,
     XdrPrepareParams,
 } from '../types/stellar';
-import type { ClimateAnswer, ClimateStatus } from '../types/climate';
+import type { ClimateAnswer, ClimateHistoryTurn, ClimateStatus } from '../types/climate';
 import type {
     AttestationAttempt,
     LinkedWallet,
@@ -205,10 +205,32 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
 /* ---------- hotspot snapshot ---------- */
 
 const HOTSPOT_CITY = 'Quezon City';
-const BUNDLED_HOTSPOTS_URL = '/data/hotspots_qc_latest.json';
+const HOTSPOT_SLUGS: Record<string, string> = {
+    Caloocan: 'caloocan',
+    'Las Piñas': 'las-pinas',
+    Makati: 'makati',
+    Malabon: 'malabon',
+    Mandaluyong: 'mandaluyong',
+    Manila: 'manila',
+    Marikina: 'marikina',
+    Muntinlupa: 'muntinlupa',
+    Navotas: 'navotas',
+    'Parañaque': 'paranaque',
+    Pasay: 'pasay',
+    Pasig: 'pasig',
+    Pateros: 'pateros',
+    'Quezon City': 'quezon-city',
+    'San Juan': 'san-juan',
+    Taguig: 'taguig',
+    Valenzuela: 'valenzuela',
+};
 
-async function fetchHotspotSnapshot(): Promise<HotspotSnapshot> {
-    const apiUrl = `${API_BASE}/api/hotspots/latest?city=${encodeURIComponent(HOTSPOT_CITY)}`;
+function hotspotSlug(city: string): string {
+    return HOTSPOT_SLUGS[city] ?? city.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
+async function fetchHotspotSnapshot(city: string = HOTSPOT_CITY): Promise<HotspotSnapshot> {
+    const apiUrl = `${API_BASE}/api/hotspots/latest?city=${encodeURIComponent(city)}`;
 
     try {
         const response = await fetch(apiUrl, { credentials: 'include' });
@@ -225,11 +247,21 @@ async function fetchHotspotSnapshot(): Promise<HotspotSnapshot> {
         // The bundled snapshot below keeps the pilot usable without a live API.
     }
 
-    const bundled = await fetch(BUNDLED_HOTSPOTS_URL);
-    if (bundled.ok) {
-        const data: unknown = await bundled.json();
-        if (isHotspotSnapshot(data)) {
-            return { ...data, meta: { ...data.meta, storage: 'bundled' } };
+    const bundledUrls = [
+        `/data/hotspots_ncr/${hotspotSlug(city)}.json`,
+        ...(city === HOTSPOT_CITY ? ['/data/hotspots_qc_latest.json'] : []),
+    ];
+    for (const url of bundledUrls) {
+        try {
+            const bundled = await fetch(url);
+            if (bundled.ok) {
+                const data: unknown = await bundled.json();
+                if (isHotspotSnapshot(data)) {
+                    return { ...data, meta: { ...data.meta, storage: 'bundled' } };
+                }
+            }
+        } catch {
+            /* try the next local fallback */
         }
     }
 
@@ -243,8 +275,8 @@ export const api = {
         fromApi('/api/health', { status: 'ok' }, (d): d is HealthResponse =>
             typeof (d as HealthResponse | null)?.status === 'string',
         ),
-    getHotspots: async (): Promise<Barangay[]> =>
-        (await fetchHotspotSnapshot()).items,
+    getHotspots: async (city: string = HOTSPOT_CITY): Promise<Barangay[]> =>
+        (await fetchHotspotSnapshot(city)).items,
     getHotspotSnapshot: fetchHotspotSnapshot,
     getReports: async (network?: string): Promise<Report[]> => {
         const local = loadStoredReports();
@@ -355,14 +387,24 @@ export const api = {
 
     climate: {
         /** Grounded assistant answer (Gemini when configured, rules fallback otherwise). */
-        ask: (question: string): Promise<ClimateAnswer> =>
+        ask: (
+            question: string,
+            opts?: { city?: string; history?: ClimateHistoryTurn[] },
+        ): Promise<ClimateAnswer> =>
             authFetch<ClimateAnswer>('/api/climate/ask', {
                 method: 'POST',
-                body: JSON.stringify({ question }),
+                body: JSON.stringify({
+                    question,
+                    city: opts?.city ?? HOTSPOT_CITY,
+                    history: opts?.history ?? [],
+                }),
             }),
 
         /** Assistant mode, snapshot availability, and today's remaining quota. */
-        status: (): Promise<ClimateStatus> => authFetch<ClimateStatus>('/api/climate/status'),
+        status: (city: string = HOTSPOT_CITY): Promise<ClimateStatus> =>
+            authFetch<ClimateStatus>(
+                `/api/climate/status?city=${encodeURIComponent(city)}`,
+            ),
     },
 
     wallets: {

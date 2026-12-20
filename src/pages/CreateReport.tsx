@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
@@ -129,12 +129,20 @@ function SectionCard({
 export default function CreateReport() {
     const navigate = useNavigate();
     const { user } = useAuth();
-    const snapshotResource = useApiResource(api.getHotspotSnapshot);
     const initialDraft = useRef<ReportDraft | null>(null);
     if (!initialDraft.current) {
         initialDraft.current = newDraft({ preparedBy: user?.name ?? '' });
     }
     const [draft, setDraft] = useState<ReportDraft>(() => initialDraft.current as ReportDraft);
+    const snapshotFetcher = useCallback(
+        () => api.getHotspotSnapshot(draft.city),
+        [draft.city],
+    );
+    const snapshotResource = useApiResource(snapshotFetcher);
+    const snapshot =
+        snapshotResource.data?.meta.city === draft.city
+            ? snapshotResource.data
+            : null;
     const [errors, setErrors] = useState<string[]>([]);
     const [errorFields, setErrorFields] = useState<Set<string>>(new Set());
     const [generating, setGenerating] = useState(false);
@@ -168,27 +176,21 @@ export default function CreateReport() {
     }, [dirty]);
 
     const barangayNames = useMemo(
-        () =>
-            draft.city === 'Quezon City'
-                ? (snapshotResource.data?.barangays ?? []).map((b) => b.name)
-                : [],
-        [snapshotResource.data, draft.city],
+        () => (snapshot?.barangays ?? []).map((b) => b.name),
+        [snapshot],
     );
     const priorityAreas = useMemo(
         () =>
-            draft.city === 'Quezon City'
-                ? (snapshotResource.data?.barangays ?? [])
-                      .filter((b) => b.priority)
-                      .map((b) => b.name)
-                : [],
-        [snapshotResource.data, draft.city],
+            (snapshot?.barangays ?? [])
+                .filter((b) => b.priority)
+                .map((b) => b.name),
+        [snapshot],
     );
 
-    // The QC pilot has one real snapshot. Pin the report period to it so a
+    // Every NCR city has one real snapshot. Pin the report period to it so a
     // report cannot label current data as a different month.
     useEffect(() => {
-        const snapshot = snapshotResource.data;
-        if (draft.city !== 'Quezon City' || !snapshot) return;
+        if (!snapshot) return;
         if (
             draft.periodStart === snapshot.meta.period_start &&
             draft.periodEnd === snapshot.meta.period_end
@@ -201,8 +203,7 @@ export default function CreateReport() {
             periodEnd: snapshot.meta.period_end,
         }));
     }, [
-        snapshotResource.data,
-        draft.city,
+        snapshot,
         draft.periodStart,
         draft.periodEnd,
     ]);
@@ -223,7 +224,7 @@ export default function CreateReport() {
             periodValid &&
             !!draft.preparedBy.trim(),
         draft.datasets.length > 0,
-        (draft.city !== 'Quezon City' && draft.coverage === 'Entire city') ||
+        draft.coverage === 'Entire city' ||
             draft.areas.length > 0 ||
             draft.autoPriorityAreas,
         draft.sections.length > 0,
@@ -247,7 +248,7 @@ export default function CreateReport() {
         if (
             d.areas.length === 0 &&
             !d.autoPriorityAreas &&
-            !(d.city !== 'Quezon City' && d.coverage === 'Entire city')
+            d.coverage !== 'Entire city'
         ) {
             fields.add('areas');
         }
@@ -282,20 +283,17 @@ export default function CreateReport() {
         setErrors(fields.size ? [...fields].map((f) => errorMessages[f]) : []);
         if (fields.size) return;
 
-        if (draft.city !== 'Quezon City' || !snapshotResource.data) {
+        if (!snapshot) {
             setToast({
                 id: Date.now(),
-                text:
-                    draft.city !== 'Quezon City'
-                        ? 'Real report metrics are only available for the Quezon City pilot.'
-                        : 'The real Quezon City snapshot is still loading. Try again in a moment.',
+                text: `No real ${draft.city} snapshot is loaded yet. Try again in a moment.`,
                 tone: 'error',
             });
             return;
         }
 
         setGenerating(true);
-        const payload = buildReportPayload(draft, snapshotResource.data);
+        const payload = buildReportPayload(draft, snapshot);
         try {
             const created = await api.reports.create(payload);
             setGenerating(false);
@@ -323,20 +321,17 @@ export default function CreateReport() {
     }
 
     function handleGenerateRecommendations() {
-        if (draft.city !== 'Quezon City' || !snapshotResource.data) {
+        if (!snapshot) {
             setToast({
                 id: Date.now(),
-                text:
-                    draft.city !== 'Quezon City'
-                        ? 'Recommendations are derived from the Quezon City pilot snapshot only.'
-                        : 'The real Quezon City snapshot is still loading. Try again in a moment.',
+                text: `The real ${draft.city} snapshot is still loading. Try again in a moment.`,
                 tone: 'error',
             });
             return;
         }
         setDraft((d) => ({
             ...d,
-            recommendations: generateRecommendations(d, snapshotResource.data!),
+            recommendations: generateRecommendations(d, snapshot),
         }));
     }
 
@@ -358,27 +353,25 @@ export default function CreateReport() {
 
                 <p className="mb-4 flex flex-wrap items-center gap-2 rounded-[12px] border border-white/8 bg-white/[.03] px-3 py-2 text-[12px] text-[#999]">
                     <i className="fa-solid fa-satellite text-[11px] text-mint"></i>
-                    {draft.city !== 'Quezon City' ? (
-                        <>Report metrics require the Quezon City pilot snapshot.</>
-                    ) : snapshotResource.data ? (
+                    {snapshot ? (
                         <>
-                            Metrics pinned to{' '}
+                            {draft.city} metrics pinned to{' '}
                             <strong className="font-semibold text-[#ccc]">
-                                {snapshotResource.data.meta.period_start} to{' '}
-                                {snapshotResource.data.meta.period_end}
+                                {snapshot.meta.period_start} to{' '}
+                                {snapshot.meta.period_end}
                             </strong>
-                            {snapshotResource.data.meta.snapshot_hash ? (
+                            {snapshot.meta.snapshot_hash ? (
                                 <>
                                     {' '}
                                     · snapshot{' '}
                                     <code className="font-mono text-[11px] text-[#aaa]">
-                                        {snapshotResource.data.meta.snapshot_hash.slice(0, 12)}
+                                        {snapshot.meta.snapshot_hash.slice(0, 12)}
                                     </code>
                                 </>
                             ) : null}
                         </>
                     ) : snapshotResource.loading ? (
-                        <>Loading the real Quezon City snapshot…</>
+                        <>Loading the real {draft.city} snapshot…</>
                     ) : (
                         <>No real snapshot is available; report generation is unavailable.</>
                     )}
@@ -515,12 +508,8 @@ export default function CreateReport() {
                                         setDraft({
                                             ...draft,
                                             city: value,
-                                            // Hotspot-backed areas are QC-only.
-                                            areas: value === 'Quezon City' ? draft.areas : [],
-                                            autoPriorityAreas:
-                                                value === 'Quezon City'
-                                                    ? draft.autoPriorityAreas
-                                                    : false,
+                                            areas: [],
+                                            autoPriorityAreas: false,
                                         })
                                     }
                                     options={REPORT_CITIES.map((c) => ({ value: c, label: c }))}
@@ -609,13 +598,13 @@ export default function CreateReport() {
                         action={
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-[12px] text-[#999]">
-                                    {draft.city !== 'Quezon City'
-                                        ? 'Hotspot areas · QC pilot only'
-                                        : draft.autoPriorityAreas
-                                          ? `${priorityAreas.length} priority areas`
-                                          : `${draft.areas.length} of ${barangayNames.length} selected`}
+                                    {snapshot
+                                        ? draft.autoPriorityAreas
+                                            ? `${priorityAreas.length} priority areas`
+                                            : `${draft.areas.length} of ${barangayNames.length} selected`
+                                        : 'Waiting for city snapshot'}
                                 </span>
-                                {draft.city === 'Quezon City' ? (
+                                {snapshot ? (
                                     <button
                                         type="button"
                                         onClick={() => setDraft({ ...draft, autoPriorityAreas: !draft.autoPriorityAreas, areas: draft.autoPriorityAreas ? draft.areas : [] })}
@@ -629,11 +618,12 @@ export default function CreateReport() {
                             </div>
                         }
                     >
-                        {draft.city !== 'Quezon City' ? (
+                        {!snapshot ? (
                             <div className="flex items-center gap-[10px] rounded-[12px] border border-dashed border-white/10 p-[12px] text-[12px] leading-relaxed text-[#999]">
                                 <i className="fa-solid fa-satellite-dish text-[#999]"></i>
-                                Barangay-level hotspot areas are only available for the
-                                Quezon City pilot. This report can use entire-city coverage.
+                                {snapshotResource.loading
+                                    ? `Loading ${draft.city} barangays…`
+                                    : `Barangay-level areas are unavailable for ${draft.city}.`}
                             </div>
                         ) : (
                             <>

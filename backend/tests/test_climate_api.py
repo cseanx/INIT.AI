@@ -209,3 +209,66 @@ def test_total_daily_query_limit_returns_429(env, monkeypatch):
     status = client.get("/api/climate/status").json()
     assert status["queriesUsedToday"] == 1
     assert status["queriesRemaining"] == 0
+
+
+def test_climate_supports_another_ncr_city(env):
+    client, _, _ = env
+    status = client.get("/api/climate/status", params={"city": "Manila"})
+    assert status.status_code == 200, status.text
+    data = status.json()
+    assert data["city"] == "Manila"
+    assert data["snapshotAvailable"] is True
+    assert data["periodStart"]
+
+    res = client.post(
+        "/api/climate/ask",
+        json={"question": "What are the hottest barangays?", "city": "Manila"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["source"] == "rules"
+    assert "Manila" in body["answer"]
+    assert "Quezon City" not in body["answer"]
+
+
+def test_climate_rejects_city_outside_ncr(env):
+    client, _, _ = env
+    status = client.get("/api/climate/status", params={"city": "Cebu City"})
+    assert status.status_code == 422
+    res = client.post(
+        "/api/climate/ask",
+        json={"question": "What are the hottest barangays?", "city": "Cebu City"},
+    )
+    assert res.status_code == 422
+
+
+def test_climate_accepts_history_and_bounds_it(env, monkeypatch):
+    client, _, _ = env
+    captured = {}
+
+    def fake_generate(self, **kwargs):
+        captured["prompt"] = kwargs["user_prompt"]
+        return {
+            "answer": "Manila is the selected city.",
+            "citationIds": ["snapshot"],
+            "refused": False,
+            "refusalReason": "",
+        }
+
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(GeminiClient, "generate_json", fake_generate)
+    history = [
+        {"role": "user", "content": f"earlier question {i}"}
+        for i in range(12)
+    ]
+    res = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Tell me more about it",
+            "city": "Manila",
+            "history": history,
+        },
+    )
+    assert res.status_code == 200, res.text
+    assert "earlier question 11" in captured["prompt"]
+    assert "earlier question 3" not in captured["prompt"]

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { api } from '../services/api';
 import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
@@ -17,10 +18,10 @@ import type {
 } from '../types';
 
 export default function Canopy() {
-    const { selected: activeCity, setSelected: setActiveCity } = useCity();
-    const isPilotCity = activeCity === 'Quezon City';
-    const resource = useApiResource(api.getHotspotSnapshot);
-    const snapshot = isPilotCity ? resource.data : null;
+    const { selected: activeCity } = useCity();
+    const fetcher = useCallback(() => api.getHotspotSnapshot(activeCity), [activeCity]);
+    const resource = useApiResource(fetcher);
+    const snapshot = resource.data;
     const summary = snapshot?.summary ?? null;
     const barangays = snapshot?.barangays ?? [];
     const withData = barangays.filter((b) => b.p90_lst != null);
@@ -100,7 +101,7 @@ export default function Canopy() {
                 canopy change is not available until a multi-year canopy epoch is added.
             </p>
 
-            {isPilotCity && resource.error ? (
+            {resource.error ? (
                 <div className="mb-4 flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
                     <i className="fa-solid fa-triangle-exclamation text-[12px]"></i>
                     No real snapshot could be loaded. Canopy values are unavailable, not
@@ -108,26 +109,23 @@ export default function Canopy() {
                 </div>
             ) : null}
 
-            {!isPilotCity ? (
+            {!snapshot && resource.loading ? (
                 <Card>
-                    <PanelHead title="Canopy pilot" />
+                    <div className="py-12 text-center text-[13px] text-[#888]">
+                        Loading the real {activeCity} canopy snapshot…
+                    </div>
+                </Card>
+            ) : !snapshot ? (
+                <Card>
+                    <PanelHead title="Canopy data" />
                     <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
                         <i className="fa-solid fa-satellite-dish text-[20px] text-[#777]"></i>
                         <p className="text-[13px] font-semibold text-[#ddd]">
-                            Canopy values cover Quezon City only
+                            Canopy values are unavailable for {activeCity}
                         </p>
                         <p className="max-w-[46ch] text-[12px] leading-[1.6] text-[#888]">
-                            The real land-cover layer in this pilot is built for Quezon
-                            City. {activeCity} has no borrowed canopy values.
+                            No real land-cover snapshot could be loaded for this city.
                         </p>
-                        <button
-                            type="button"
-                            onClick={() => setActiveCity('Quezon City')}
-                            className="mt-1 inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[10px] border border-white/12 bg-white/5 px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
-                        >
-                            <i className="fa-solid fa-city text-[11px] text-accent"></i>
-                            Switch to Quezon City
-                        </button>
                     </div>
                 </Card>
             ) : (
@@ -159,8 +157,8 @@ export default function Canopy() {
                             <LandCoverDonut data={summary.land_cover} />
                             <InsightStrip icon="fa-tree">
                                 Built-up cover is {summary.built_mean_pct.toFixed(1)}% and
-                                tree cover is {summary.canopy_mean_pct.toFixed(1)}% across
-                                Quezon City. Replanting is concentrated in the lowest-cover
+                                tree cover is {summary.canopy_mean_pct.toFixed(1)}% across{' '}
+                                {activeCity}. Replanting is concentrated in the lowest-cover
                                 barangays below.
                             </InsightStrip>
                         </Card>

@@ -54,12 +54,23 @@ def test_serves_bundled_qc_snapshot_when_database_is_empty(client):
     assert payload["items"][0]["p90_lst"] > 0
 
 
-def test_never_serves_qc_snapshot_for_another_city(client):
+def test_serves_bundled_snapshot_for_every_ncr_city(client):
     http, _ = client
     response = http.get("/api/hotspots/latest", params={"city": "Manila"})
 
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["meta"]["city"] == "Manila"
+    assert payload["meta"]["storage"] == "bundled"
+    assert len(payload["barangays"]) == 897
+
+
+def test_rejects_city_outside_ncr(client):
+    http, _ = client
+    response = http.get("/api/hotspots/latest", params={"city": "Cebu City"})
+
     assert response.status_code == 404
-    assert "Manila" in response.json()["detail"]
+    assert "Cebu City" in response.json()["detail"]
 
 
 def test_prefers_newest_database_snapshot(client):

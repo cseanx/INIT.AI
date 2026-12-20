@@ -115,8 +115,21 @@ def test_create_report_pins_period_to_snapshot(client):
     assert report["periodEnd"] == snapshot["meta"]["period_end"]
 
 
-def test_non_pilot_city_gets_no_borrowed_metrics(client):
+def test_ncr_city_gets_its_own_snapshot_metrics(client):
     response = client.post("/api/reports", json=_body("Manila"))
+    snapshot = client.get(
+        "/api/hotspots/latest", params={"city": "Manila"}
+    ).json()
+
+    assert response.status_code == 201, response.text
+    report = response.json()
+    assert report["avgSurfaceTemp"] == snapshot["summary"]["mean_lst_c"]
+    assert report["peakTemp"] == snapshot["items"][0]["p90_lst"]
+    assert report["snapshotHash"] == snapshot["meta"]["snapshot_hash"]
+
+
+def test_city_outside_ncr_gets_no_borrowed_metrics(client):
+    response = client.post("/api/reports", json=_body("Cebu City"))
 
     assert response.status_code == 201, response.text
     report = response.json()

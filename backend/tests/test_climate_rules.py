@@ -21,7 +21,7 @@ from app.services.climate_intelligence import (
 
 
 @pytest.fixture()
-def grounding():
+def db():
     engine = create_engine(
         "sqlite://",
         poolclass=StaticPool,
@@ -62,13 +62,18 @@ def grounding():
         )
     )
     db.commit()
-    data = load_grounding(db)
-    assert data is not None
     try:
-        yield data
+        yield db
     finally:
         db.close()
         Base.metadata.drop_all(engine)
+
+
+@pytest.fixture()
+def grounding(db):
+    data = load_grounding(db)
+    assert data is not None
+    return data
 
 
 def test_hottest_answer_is_grounded_and_cited(grounding):
@@ -177,3 +182,49 @@ def test_unknown_question_returns_scope_help_not_guess(grounding):
     assert result.refused is True
     assert result.refusal_reason
     assert "couldn't map that question" in result.answer
+
+
+def test_city_scope_allows_current_city_and_blocks_other_cities():
+    assert detect_refusal("Show me the heat in Manila", "Manila") is None
+    assert detect_refusal("Hottest barangays in Metro Manila", "Pasig") is None
+    assert detect_refusal("Show me the heat in Manila", "Quezon City")
+    assert detect_refusal("Compare Manila and Pasig", "Manila")
+    assert detect_refusal("Show me Cebu City heat", "Manila")
+
+
+def test_followup_resolves_ordinal_and_pronoun_from_history(grounding):
+    first = answer_with_rules(grounding, "What are the hottest barangays?")
+    names = [c.label for c in first.citations if c.kind == "barangay"]
+    assert len(names) >= 2
+    history = [
+        {"role": "user", "content": "What are the hottest barangays?"},
+        {"role": "assistant", "content": first.answer},
+    ]
+
+    second = answer_with_rules(grounding, "What about the second one?", history)
+    assert second.refused is False
+    assert names[1] in second.answer
+
+    more = answer_with_rules(grounding, "Tell me more about it", history)
+    assert more.refused is False
+    assert names[0] in more.answer
+
+    compare = answer_with_rules(grounding, "Compare them", history)
+    assert compare.refused is False
+    assert names[0] in compare.answer and names[1] in compare.answer
+
+
+def test_followup_without_history_does_not_guess(grounding):
+    result = answer_with_rules(grounding, "What about the second one?")
+    assert result.refused is True
+
+
+def test_rules_answer_uses_selected_ncr_city(db):
+    manila = load_grounding(db, "Manila")
+    assert manila is not None
+    assert manila.meta["city"] == "Manila"
+    result = answer_with_rules(manila, "What are the hottest barangays?")
+    assert result.refused is False
+    assert "Manila" in result.answer
+    assert "Quezon City" not in result.answer
+    assert len(manila.barangays) == 897

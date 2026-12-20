@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { useCity } from '../contexts/CityContext';
 import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
 import FormattedAnswer from '../components/climate/FormattedAnswer';
 import { ApiError, api } from '../services/api';
-import type { ClimateAnswer, ClimateCitation, ClimateStatus } from '../types/climate';
+import type {
+    ClimateAnswer,
+    ClimateCitation,
+    ClimateHistoryTurn,
+    ClimateStatus,
+} from '../types/climate';
 
 interface PromptSuggestion {
     text: string;
@@ -19,16 +25,42 @@ interface Exchange {
     loading: boolean;
 }
 
-const PROMPT_POOL: PromptSuggestion[] = [
-    { text: 'What are the hottest barangays in the latest snapshot?', icon: 'fa-fire' },
-    { text: 'Which hotspots have the lowest tree cover?', icon: 'fa-tree' },
-    { text: 'What mitigation actions are recommended?', icon: 'fa-seedling' },
-    { text: 'Tell me about Payatas', icon: 'fa-location-dot' },
-    { text: 'Summarize the latest stored report', icon: 'fa-file-lines' },
-    { text: 'Draft a cool-roof plan for the hottest barangay', icon: 'fa-city' },
-    { text: 'Compare Payatas and Batasan Hills', icon: 'fa-scale-balanced' },
-    { text: 'What can you answer?', icon: 'fa-circle-question' },
-];
+function promptPool(city: string): PromptSuggestion[] {
+    return [
+        {
+            text: `What are the hottest barangays in ${city}?`,
+            icon: 'fa-fire',
+        },
+        {
+            text: `Which ${city} hotspots have the lowest tree cover?`,
+            icon: 'fa-tree',
+        },
+        {
+            text: `What mitigation actions are recommended for ${city}?`,
+            icon: 'fa-seedling',
+        },
+        {
+            text: `Tell me about the hottest barangay in ${city}`,
+            icon: 'fa-location-dot',
+        },
+        {
+            text: `Summarize the latest stored report for ${city}`,
+            icon: 'fa-file-lines',
+        },
+        {
+            text: `Draft a cool-roof plan for the hottest barangay in ${city}`,
+            icon: 'fa-city',
+        },
+        {
+            text: `What can you answer about ${city}?`,
+            icon: 'fa-circle-question',
+        },
+        {
+            text: `Compare the top two hotspots in ${city}`,
+            icon: 'fa-scale-balanced',
+        },
+    ];
+}
 
 const VISIBLE_PROMPTS = 4;
 const MAX_PROMPT_LENGTH = 1000;
@@ -157,6 +189,7 @@ function AnswerCard({ answer }: { answer: ClimateAnswer }) {
 
 export default function ClimateIntelligence() {
     const { user } = useAuth();
+    const { selected: activeCity } = useCity();
     const firstName = firstNameOf(user?.name);
     const [promptOffset, setPromptOffset] = useState(0);
     const [draft, setDraft] = useState('');
@@ -168,8 +201,12 @@ export default function ClimateIntelligence() {
 
     useEffect(() => {
         let active = true;
+        // A conversation is scoped to one city; switching cities starts a new one.
+        setTurns([]);
+        setDraft('');
+        setStatus(null);
         api.climate
-            .status()
+            .status(activeCity)
             .then((data) => {
                 if (active) setStatus(data);
             })
@@ -179,7 +216,7 @@ export default function ClimateIntelligence() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [activeCity]);
 
     useEffect(() => {
         if (turns.length > 0) {
@@ -187,19 +224,37 @@ export default function ClimateIntelligence() {
         }
     }, [turns]);
 
+    const prompts = useMemo(() => promptPool(activeCity), [activeCity]);
     const visiblePrompts = useMemo(
         () =>
             Array.from(
                 { length: VISIBLE_PROMPTS },
-                (_, index) => PROMPT_POOL[(promptOffset + index) % PROMPT_POOL.length],
+                (_, index) => prompts[(promptOffset + index) % prompts.length],
             ),
-        [promptOffset],
+        [promptOffset, prompts],
     );
 
     async function runQuestion(question: string, exchangeId?: string) {
         const trimmed = question.trim().slice(0, MAX_PROMPT_LENGTH);
         if (!trimmed || submitting) return;
         const id = exchangeId ?? crypto.randomUUID();
+        // Send the last few completed exchanges so follow-ups like
+        // "what about the second one?" have conversational context.
+        const historyTurns = turns
+            .filter((turn) => turn.id !== id && !turn.loading)
+            .slice(-4);
+        const history: ClimateHistoryTurn[] = historyTurns.flatMap((turn) => {
+            const items: ClimateHistoryTurn[] = [
+                { role: 'user', content: turn.question.slice(0, 2000) },
+            ];
+            if (turn.answer) {
+                items.push({
+                    role: 'assistant',
+                    content: turn.answer.answer.slice(0, 2000),
+                });
+            }
+            return items;
+        });
         setSubmitting(true);
         setDraft('');
         setTurns((prev) =>
@@ -212,14 +267,17 @@ export default function ClimateIntelligence() {
                 : [...prev, { id, question: trimmed, answer: null, error: null, loading: true }],
         );
         try {
-            const answer = await api.climate.ask(trimmed);
+            const answer = await api.climate.ask(trimmed, {
+                city: activeCity,
+                history,
+            });
             setTurns((prev) =>
                 prev.map((turn) =>
                     turn.id === id ? { ...turn, answer, loading: false, error: null } : turn,
                 ),
             );
             setStatus((prev) =>
-                prev
+                prev && prev.city === activeCity
                     ? {
                           ...prev,
                           queriesRemaining: answer.queriesRemaining ?? prev.queriesRemaining,
@@ -312,8 +370,8 @@ export default function ClimateIntelligence() {
 
                     <p className="mt-4 max-w-[68ch] text-[13px] leading-[1.65] text-[#999]">
                         Ask about measured heat, canopy, mitigation recommendations, or stored
-                        reports. Every answer is grounded in the current Quezon City snapshot and
-                        shows its sources.
+                        reports. Every answer is grounded in the current {activeCity} snapshot and
+                        shows its sources. Follow-up questions use the recent conversation.
                     </p>
 
                     {turns.length === 0 ? (
@@ -340,7 +398,7 @@ export default function ClimateIntelligence() {
                                 type="button"
                                 onClick={() =>
                                     setPromptOffset(
-                                        (offset) => (offset + VISIBLE_PROMPTS) % PROMPT_POOL.length,
+                                        (offset) => (offset + VISIBLE_PROMPTS) % prompts.length,
                                     )
                                 }
                                 className="mt-4 inline-flex w-fit cursor-pointer items-center gap-2 border-none bg-transparent p-0 text-[12.5px] font-semibold text-[#999] transition duration-200 hover:text-white"
@@ -369,7 +427,7 @@ export default function ClimateIntelligence() {
                                                     className="fa-solid fa-spinner fa-spin text-accent"
                                                     aria-hidden="true"
                                                 ></i>
-                                                Reading the Quezon City snapshot…
+                                                Reading the {activeCity} snapshot…
                                             </div>
                                         ) : turn.answer ? (
                                             <AnswerCard answer={turn.answer} />
@@ -470,7 +528,7 @@ export default function ClimateIntelligence() {
                                 aria-hidden="true"
                             ></i>
                             <span>
-                                Grounded in the latest Quezon City snapshot and stored reports.
+                                Grounded in the latest {activeCity} snapshot and stored reports.
                                 {aiEnabled
                                     ? ' Gemini may phrase answers; numbers and citations are validated against the snapshot.'
                                     : ' Gemini is not configured on this server; answers use the grounded rules engine.'}

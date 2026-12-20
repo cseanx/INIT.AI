@@ -1,5 +1,10 @@
 export type ClimateSource = 'gemini' | 'rules';
 
+export interface ClimateHistoryTurn {
+    role: 'user' | 'assistant';
+    content: string;
+}
+
 export type ClimateCitationKind = 'snapshot' | 'barangay' | 'mitigation' | 'report';
 
 export interface ClimateCitation {

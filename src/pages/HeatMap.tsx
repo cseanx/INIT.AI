@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import MapView from '../components/map/MapView';
@@ -43,16 +43,23 @@ export default function HeatMap() {
     const dateTouchedRef = useRef(false);
     const mapCardFx = useBentoFx({ particleCount: 0 });
     const { selected, config: cityConfig } = useCity();
-    const snapshotResource = useApiResource(api.getHotspotSnapshot);
-    const boundariesResource = useApiResource(loadBarangayBoundaries);
+    const snapshotFetcher = useCallback(
+        () => api.getHotspotSnapshot(selected),
+        [selected],
+    );
+    const boundariesFetcher = useCallback(
+        () => loadBarangayBoundaries(selected),
+        [selected],
+    );
+    const snapshotResource = useApiResource(snapshotFetcher);
+    const boundariesResource = useApiResource(boundariesFetcher);
 
     const lstSource = getLstSource(lstSourceId);
-    const isPilotCity = selected === 'Quezon City';
-    const snapshot = isPilotCity ? snapshotResource.data : null;
+    const snapshot = snapshotResource.data;
     const hotspots = snapshot?.items ?? null;
-    const criticalCount = isPilotCity
-        ? (hotspots ?? []).filter((b) => b.severity === 'critical').length
-        : 0;
+    const criticalCount = (hotspots ?? []).filter(
+        (b) => b.severity === 'critical',
+    ).length;
 
     function selectBarangay(name: string) {
         setSelectedBarangay(name);
@@ -162,19 +169,19 @@ export default function HeatMap() {
                             </span>
                             <span
                                 className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[.04] px-2 py-[2px] text-[10.5px] font-semibold uppercase tracking-[.06em] text-[#999]"
-                                title="Real 8-day satellite hotspot snapshot for Quezon City. Hotspots are not mapped for other cities in this pilot."
+                                title="Real 8-day MODIS satellite hotspot snapshot for the selected NCR city."
                             >
-                                {isPilotCity ? 'Satellite hotspots' : 'Hotspots · QC pilot'}
+                                Satellite hotspots
                             </span>
                             <Link
                                 to="/hotspots"
                                 className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[.04] px-[10px] text-[11px] font-semibold text-[#ddd] transition hover:bg-white/10 hover:text-white"
-                                title="Real 8-day satellite hotspots (QC pilot)."
+                                title={`Real 8-day satellite hotspots for ${selected}.`}
                             >
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#ff2d55] shadow-[0_0_6px_#ff2d55]"></span>
-                                {isPilotCity
+                                {snapshot
                                     ? `${criticalCount} critical hotspots`
-                                    : 'Quezon City only'}
+                                    : 'Loading hotspots'}
                                 <i className="fa-solid fa-arrow-right text-[11px]"></i>
                             </Link>
                         </div>
@@ -284,34 +291,32 @@ export default function HeatMap() {
                                 {lstVisible ? 'LST on' : 'LST off'}
                             </button>
 
-                            {isPilotCity ? (
-                                <button
-                                    type="button"
-                                    aria-pressed={bordersVisible}
-                                    onClick={() => setBordersVisible((visible) => !visible)}
-                                    disabled={!boundariesResource.data}
-                                    title={
-                                        boundariesResource.data
-                                            ? bordersVisible
-                                                ? 'Barangay borders on — zoom in to reveal them; click a barangay to inspect'
-                                                : 'Show barangay borders and make them clickable'
-                                            : 'Loading barangay boundaries…'
-                                    }
-                                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-[10px] text-[12px] font-semibold transition disabled:cursor-wait disabled:opacity-50 ${
-                                        bordersVisible
-                                            ? 'border-mint/30 bg-mint/10 text-mint hover:bg-mint/15'
-                                            : 'border-white/10 bg-white/[.04] text-[#ddd] hover:bg-white/10 hover:text-white'
-                                    }`}
-                                >
-                                    <i
-                                        className={`fa-solid ${
-                                            bordersVisible ? 'fa-draw-polygon' : 'fa-border-none'
-                                        } text-[11px]`}
-                                        aria-hidden="true"
-                                    ></i>
-                                    {bordersVisible ? 'Borders on' : 'Borders off'}
-                                </button>
-                            ) : null}
+                            <button
+                                type="button"
+                                aria-pressed={bordersVisible}
+                                onClick={() => setBordersVisible((visible) => !visible)}
+                                disabled={!boundariesResource.data}
+                                title={
+                                    boundariesResource.data
+                                        ? bordersVisible
+                                            ? 'Barangay borders on — zoom in to reveal them; click a barangay to inspect'
+                                            : 'Show barangay borders and make them clickable'
+                                        : 'Loading barangay boundaries…'
+                                }
+                                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-[10px] text-[12px] font-semibold transition disabled:cursor-wait disabled:opacity-50 ${
+                                    bordersVisible
+                                        ? 'border-mint/30 bg-mint/10 text-mint hover:bg-mint/15'
+                                        : 'border-white/10 bg-white/[.04] text-[#ddd] hover:bg-white/10 hover:text-white'
+                                }`}
+                            >
+                                <i
+                                    className={`fa-solid ${
+                                        bordersVisible ? 'fa-draw-polygon' : 'fa-border-none'
+                                    } text-[11px]`}
+                                    aria-hidden="true"
+                                ></i>
+                                {bordersVisible ? 'Borders on' : 'Borders off'}
+                            </button>
                         </div>
                     </div>
                     <div className="relative h-[58vh] min-h-[380px] p-[10px] min-[1100px]:h-auto min-[1100px]:min-h-0 min-[1100px]:flex-1 sm:p-[14px]">
@@ -322,11 +327,9 @@ export default function HeatMap() {
                             lstCadence={lstCadence}
                             lstMode={lstMode}
                             lstVisible={lstVisible}
-                            barangayBoundaries={
-                                isPilotCity ? boundariesResource.data : null
-                            }
+                            barangayBoundaries={boundariesResource.data}
                             barangayReadings={snapshot?.barangays ?? []}
-                            bordersVisible={isPilotCity && bordersVisible}
+                            bordersVisible={bordersVisible}
                             selectedBarangay={selectedBarangay}
                             onSelectBarangay={selectBarangay}
                         >

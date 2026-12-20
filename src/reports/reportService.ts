@@ -35,7 +35,25 @@ export const REPORT_TYPES: { value: ReportType; label: string; icon: string }[] 
     { value: 'Custom', label: 'Custom', icon: 'fa-pen-ruler' },
 ];
 
-export const REPORT_CITIES = ['Quezon City', 'Manila', 'Pasig', 'Caloocan'] as const;
+export const REPORT_CITIES = [
+    'Caloocan',
+    'Las Piñas',
+    'Makati',
+    'Malabon',
+    'Mandaluyong',
+    'Manila',
+    'Marikina',
+    'Muntinlupa',
+    'Navotas',
+    'Parañaque',
+    'Pasay',
+    'Pasig',
+    'Pateros',
+    'Quezon City',
+    'San Juan',
+    'Taguig',
+    'Valenzuela',
+] as const;
 
 export const COVERAGE_OPTIONS = ['Entire city', 'District', 'Barangay'] as const;
 
@@ -260,10 +278,8 @@ export function buildReportPayload(
         area,
         city: draft.city,
         coverage: draft.coverage,
-        periodStart:
-            draft.city === 'Quezon City' ? snapshot.meta.period_start : draft.periodStart,
-        periodEnd:
-            draft.city === 'Quezon City' ? snapshot.meta.period_end : draft.periodEnd,
+        periodStart: snapshot.meta.period_start,
+        periodEnd: snapshot.meta.period_end,
         preparedBy: draft.preparedBy,
         autoPriorityAreas: draft.autoPriorityAreas,
         datasets: [...draft.datasets],

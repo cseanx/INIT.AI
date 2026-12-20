@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { useApiResource } from '../hooks/useApiResource';
@@ -8,10 +9,10 @@ import Card from '../components/common/Card';
 import { LedgerList, LedgerRow } from '../components/common/LayoutPrimitives';
 
 export default function Mitigation() {
-    const { selected: activeCity, setSelected: setActiveCity } = useCity();
-    const isPilotCity = activeCity === 'Quezon City';
-    const resource = useApiResource(api.getHotspotSnapshot);
-    const snapshot = isPilotCity ? resource.data : null;
+    const { selected: activeCity } = useCity();
+    const fetcher = useCallback(() => api.getHotspotSnapshot(activeCity), [activeCity]);
+    const resource = useApiResource(fetcher);
+    const snapshot = resource.data;
     const recommendations = snapshot?.recommendations ?? [];
     const critical = recommendations.filter((rec) => rec.priority === 'critical').length;
     const barangays = new Set(recommendations.map((rec) => rec.barangay)).size;
@@ -30,26 +31,7 @@ export default function Mitigation() {
                     }
                 />
 
-                {!isPilotCity ? (
-                    <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
-                        <i className="fa-solid fa-satellite-dish text-[20px] text-[#777]"></i>
-                        <p className="text-[13px] font-semibold text-[#ddd]">
-                            Mitigation priorities cover Quezon City only
-                        </p>
-                        <p className="max-w-[48ch] text-[12px] leading-[1.6] text-[#888]">
-                            Recommendations are derived from the real hotspot and canopy
-                            snapshot. {activeCity} has no borrowed recommendations.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setActiveCity('Quezon City')}
-                            className="mt-1 inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[10px] border border-white/12 bg-white/5 px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
-                        >
-                            <i className="fa-solid fa-city text-[11px] text-accent"></i>
-                            Switch to Quezon City
-                        </button>
-                    </div>
-                ) : resource.error ? (
+                {resource.error ? (
                     <div className="flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
                         <i className="fa-solid fa-triangle-exclamation text-[12px]"></i>
                         No real snapshot could be loaded. Recommendations are unavailable,
@@ -57,7 +39,18 @@ export default function Mitigation() {
                     </div>
                 ) : resource.loading ? (
                     <div className="py-10 text-center text-[13px] text-[#888]">
-                        Loading real recommendations…
+                        Loading real {activeCity} recommendations…
+                    </div>
+                ) : !snapshot ? (
+                    <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
+                        <i className="fa-solid fa-satellite-dish text-[20px] text-[#777]"></i>
+                        <p className="text-[13px] font-semibold text-[#ddd]">
+                            No recommendations available for {activeCity}
+                        </p>
+                        <p className="max-w-[48ch] text-[12px] leading-[1.6] text-[#888]">
+                            Recommendations are derived from the city&rsquo;s real hotspot
+                            and canopy snapshot.
+                        </p>
                     </div>
                 ) : (
                     <>

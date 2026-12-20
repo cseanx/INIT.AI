@@ -6,7 +6,7 @@ import Card from '../components/common/Card';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import StellarVerifyPanel from '../components/reports/StellarVerifyPanel';
-import { useApiResource } from '../hooks/useApiResource';
+import { isNcrCity } from '../contexts/CityContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import { discardLocalReport, loadCurrentReport, loadStoredReports } from '../reports/reportService';
@@ -62,7 +62,7 @@ export default function ReportEditor() {
     const idParam = searchParams.get('id');
     // Read-only mode: /report/edit?id=X&mode=view hides save/delete controls.
     const viewMode = searchParams.get('mode') === 'view';
-    const snapshotResource = useApiResource(api.getHotspotSnapshot);
+    const [priorityCount, setPriorityCount] = useState(0);
     const [report, setReport] = useState<Report | null | undefined>(undefined);
     const [recommendations, setRecommendations] = useState('');
     const [saving, setSaving] = useState(false);
@@ -117,6 +117,29 @@ export default function ReportEditor() {
         const t = window.setTimeout(() => setToast(null), 3200);
         return () => window.clearTimeout(t);
     }, [toast]);
+
+    const reportCity = report?.city ?? null;
+    useEffect(() => {
+        let active = true;
+        if (!reportCity || !isNcrCity(reportCity)) {
+            setPriorityCount(0);
+            return;
+        }
+        api.getHotspotSnapshot(reportCity)
+            .then((snapshot) => {
+                if (active) {
+                    setPriorityCount(
+                        snapshot.barangays.filter((b) => b.priority).length,
+                    );
+                }
+            })
+            .catch(() => {
+                if (active) setPriorityCount(0);
+            });
+        return () => {
+            active = false;
+        };
+    }, [reportCity]);
 
     // Two-click delete guard: the first click arms the button, the second
     // performs the deletion; arming expires after a few seconds.
@@ -236,10 +259,6 @@ export default function ReportEditor() {
         }
     }
 
-    const priorityCount =
-        report.city === 'Quezon City'
-            ? (snapshotResource.data?.barangays ?? []).filter((b) => b.priority).length
-            : 0;
     const period = reportPeriod(report.periodStart, report.periodEnd);
 
     return (
@@ -345,7 +364,7 @@ export default function ReportEditor() {
                                         {report.snapshotPeriodEnd ?? '—'} ·{' '}
                                         {report.snapshotHash.slice(0, 8)}
                                     </span>
-                                ) : report.city === 'Quezon City' ? (
+                                ) : isNcrCity(report.city) ? (
                                     <span className="rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-[10px] py-[4px] text-[#ffb03a]">
                                         <i className="fa-solid fa-triangle-exclamation mr-[5px]"></i>
                                         No snapshot provenance

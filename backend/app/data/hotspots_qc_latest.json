@@ -1,15 +1,17 @@
 {
   "meta": {
     "city": "Quezon City",
+    "city_psgc": "1381300000",
+    "region": "National Capital Region (NCR)",
     "period_start": "2026-12-03",
     "period_end": "2026-12-10",
-    "generated_at": "2026-12-12T18:27:07.546783+00:00",
+    "generated_at": "2026-12-20T12:39:14.216988+00:00",
     "source": "NASA MODIS Aqua MYD11A2 8-day LST (LST_Day_1km), QC_Day",
     "source_url": "https://planetarycomputer.microsoft.com/dataset/modis-11A2-061",
     "canopy_source": "ESA WorldCover 2021 v200",
-    "boundary_source": "PSA/NAMRIA 2023 via faeldon/philippines-json-maps (indicative)",
-    "method_version": "qc-8day-v2",
-    "summary_version": "qc-summary-v1",
+    "boundary_source": "PSA/NAMRIA via faeldon/philippines-json-maps (PSGC 3Q 2026, indicative)",
+    "method_version": "ncr-8day-v1",
+    "summary_version": "ncr-summary-v1",
     "valid_pixel_min_pct": 30.0,
     "total_barangays": 142,
     "hotspot_count": 74,
@@ -21,10 +23,10 @@
       "high_p90_c": 34.6,
       "critical_p90_c": 34.9
     },
-    "snapshot_hash": "4c594b9cd4aef020153cd06901eb10015d33cac623abff3f2f80d4c9f9aae0a8"
+    "snapshot_hash": "ccc0f3f6a0fe338f7cc5660f1d8432b711052e22469f79df037d148313d90bcd"
   },
   "summary": {
-    "summary_version": "qc-summary-v1",
+    "summary_version": "ncr-summary-v1",
     "barangay_count": 142,
     "with_data_count": 142,
     "no_data_count": 0,

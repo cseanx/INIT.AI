@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import StatGrid from '../components/layout/StatGrid';
@@ -21,12 +22,13 @@ const SECONDARY_BTN_CLASSES =
 
 export default function Dashboard() {
     const navigate = useNavigate();
-    const { selected: activeCity, setSelected: setActiveCity } = useCity();
-    const isPilotCity = activeCity === 'Quezon City';
-    const snapshotResource = useApiResource(api.getHotspotSnapshot);
-    // The snapshot is Quezon City only; other cities get an explicit
-    // unavailable state instead of borrowed QC readings.
-    const snapshot = isPilotCity ? snapshotResource.data : null;
+    const { selected: activeCity } = useCity();
+    const snapshotFetcher = useCallback(
+        () => api.getHotspotSnapshot(activeCity),
+        [activeCity],
+    );
+    const snapshotResource = useApiResource(snapshotFetcher);
+    const snapshot = snapshotResource.data;
     const barangays = snapshot?.items ?? null;
     const priorityHotspots = barangays?.filter((b) => b.priority) ?? [];
     const summary = snapshot?.summary ?? null;
@@ -93,7 +95,7 @@ export default function Dashboard() {
 
     return (
         <Page>
-            {isPilotCity && snapshotResource.error ? (
+            {snapshotResource.error ? (
                 <div className="mb-4 flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
                     <i className="fa-solid fa-triangle-exclamation text-[12px]"></i>
                     No real snapshot could be loaded. Dashboard metrics are unavailable,
@@ -135,13 +137,11 @@ export default function Dashboard() {
                     </div>
                     <p className="hero-demo-note mt-5 flex items-center gap-2 text-[12px] text-[#d8c2c2]">
                         <i className="fa-solid fa-satellite text-[12px] text-[#ff8fa3]"></i>
-                        {isPilotCity
-                            ? snapshot
-                                ? `Real 8-day snapshot · ${snapshot.meta.period_start} to ${snapshot.meta.period_end}${snapshot.meta.is_stale ? ' · stale, refresh needed' : ''}`
-                                : snapshotResource.loading
-                                  ? 'Loading the real Quezon City snapshot…'
-                                  : 'No real Quezon City snapshot is available.'
-                            : 'Hotspot metrics cover Quezon City only.'}
+                        {snapshot
+                            ? `Real 8-day snapshot · ${snapshot.meta.period_start} to ${snapshot.meta.period_end}${snapshot.meta.is_stale ? ' · stale, refresh needed' : ''}`
+                            : snapshotResource.loading
+                              ? `Loading the real ${activeCity} snapshot…`
+                              : `No real ${activeCity} snapshot is available.`}
                     </p>
                 </div>
 
@@ -156,13 +156,13 @@ export default function Dashboard() {
                                 <span className="truncate text-[10.5px] font-semibold uppercase tracking-[.13em] text-red-400">
                                     {topHotspot
                                         ? `${topHotspot.name} · ${topHotspot.severity} hotspot`
-                                        : isPilotCity
+                                        : snapshotResource.loading
                                           ? 'Loading satellite hotspots…'
                                           : `${activeCity} · no hotspot snapshot`}
                                 </span>
                             </span>
                             <span className="shrink-0 rounded-full border border-white/10 px-2 py-[3px] text-[9.5px] font-medium uppercase tracking-[.08em] text-white/55">
-                                {isPilotCity ? '8-day' : 'QC pilot'}
+                                8-day
                             </span>
                         </div>
 
@@ -196,9 +196,11 @@ export default function Dashboard() {
                         />
 
                         <p className="mt-4 text-[12.5px] font-medium text-red-400">
-                            {!isPilotCity ? (
+                            {!snapshot ? (
                                 <span className="font-normal text-white/60">
-                                    Hotspots are mapped for Quezon City only in this pilot.
+                                    {snapshotResource.loading
+                                        ? `Loading ${activeCity} hotspots…`
+                                        : 'Hotspots are unavailable for this city.'}
                                 </span>
                             ) : topHotspot?.trend != null ? (
                                 <>
@@ -213,7 +215,7 @@ export default function Dashboard() {
                                     No previous-period comparison
                                 </span>
                             )}
-                            {isPilotCity ? (
+                            {snapshot ? (
                                 <>
                                     <span className="mx-1.5 text-white/30">·</span>
                                     <span className="font-normal text-white/60">
@@ -225,28 +227,17 @@ export default function Dashboard() {
                             ) : null}
                         </p>
 
-                        {isPilotCity ? (
-                            <Link
-                                to={
-                                    topHotspot
-                                        ? `/hotspots?q=${encodeURIComponent(topHotspot.name)}`
-                                        : '/hotspots'
-                                }
-                                className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-semibold text-white transition hover:text-red-300"
-                            >
-                                Inspect hotspot
-                                <i className="fa-solid fa-arrow-right text-[11px] text-red-400" aria-hidden="true"></i>
-                            </Link>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setActiveCity('Quezon City')}
-                                className="mt-6 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/14 bg-white/5 px-4 text-[13px] font-semibold text-white transition hover:bg-white/10"
-                            >
-                                <i className="fa-solid fa-city text-[11px] text-accent"></i>
-                                Switch to Quezon City
-                            </button>
-                        )}
+                        <Link
+                            to={
+                                topHotspot
+                                    ? `/hotspots?q=${encodeURIComponent(topHotspot.name)}`
+                                    : '/hotspots'
+                            }
+                            className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-semibold text-white transition hover:text-red-300"
+                        >
+                            Inspect hotspot
+                            <i className="fa-solid fa-arrow-right text-[11px] text-red-400" aria-hidden="true"></i>
+                        </Link>
                     </div>
                 </div>
             </BentoCard>
@@ -279,12 +270,13 @@ export default function Dashboard() {
                                     </button>
                                 }
                             />
-                            {isPilotCity ? (
+                            {snapshot ? (
                                 <MiniHotspotList hotspots={priorityHotspots.slice(0, 4)} />
                             ) : (
                                 <div className="flex min-h-[180px] items-center justify-center rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-5 text-center text-[12.5px] leading-[1.6] text-[#888]">
-                                    Priority hotspots are available for the Quezon City
-                                    pilot only.
+                                    {snapshotResource.loading
+                                        ? `Loading ${activeCity} hotspots…`
+                                        : `No real ${activeCity} hotspots are available.`}
                                 </div>
                             )}
                         </>
@@ -292,14 +284,14 @@ export default function Dashboard() {
                     right={
                         <div className="flex h-full min-h-[260px] flex-col">
                             <PanelHead title="Canopy vs Heat" />
-                            {!isPilotCity ? (
-                                <div className="flex min-h-[200px] flex-1 items-center justify-center rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-5 text-center text-[12.5px] leading-[1.6] text-[#888]">
-                                    Canopy vs heat is part of the Quezon City pilot only.
-                                </div>
-                            ) : barangays ? (
+                            {barangays ? (
                                 <DashboardChart data={chartData} />
                             ) : (
-                                <div className="min-h-[200px] flex-1" aria-hidden="true" />
+                                <div className="flex min-h-[200px] flex-1 items-center justify-center rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-5 text-center text-[12.5px] leading-[1.6] text-[#888]">
+                                    {snapshotResource.loading
+                                        ? `Loading ${activeCity} canopy and heat data…`
+                                        : `Canopy vs heat is unavailable for ${activeCity}.`}
+                                </div>
                             )}
                         </div>
                     }

@@ -6,8 +6,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 
+class ClimateHistoryTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
 class ClimateAskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
+    city: str = Field(default="Quezon City", min_length=1, max_length=120)
+    history: list[ClimateHistoryTurn] = Field(default_factory=list, max_length=12)
 
     @field_validator("question")
     @classmethod
@@ -15,6 +22,14 @@ class ClimateAskRequest(BaseModel):
         cleaned = " ".join(value.split())
         if not cleaned:
             raise ValueError("Question must not be empty.")
+        return cleaned
+
+    @field_validator("city")
+    @classmethod
+    def _clean_city(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("City must not be empty.")
         return cleaned
 
 

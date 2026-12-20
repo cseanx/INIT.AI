@@ -3,6 +3,7 @@ import type { FeatureCollection, Geometry } from 'geojson';
 export interface BarangayBoundaryProperties {
     adm4_psgc: number | string;
     adm4_en: string;
+    city?: string;
     [key: string]: unknown;
 }
 
@@ -20,19 +21,37 @@ export type BorderFeatureCollection = FeatureCollection<
     BorderFeatureProperties
 >;
 
-let boundaryPromise: Promise<BarangayBoundaries> | null = null;
+let allBoundariesPromise: Promise<BarangayBoundaries> | null = null;
+const cityBoundaryPromises = new Map<string, Promise<BarangayBoundaries>>();
 
-/** Load the PSA/NAMRIA QC boundaries once for the heat-map border overlay. */
-export function loadBarangayBoundaries(): Promise<BarangayBoundaries> {
-    if (!boundaryPromise) {
-        boundaryPromise = fetch('/geo/barangays-qc.geojson').then(async (response) => {
-            if (!response.ok) {
-                throw new Error(`Unable to load barangay boundaries (${response.status})`);
-            }
-            return (await response.json()) as BarangayBoundaries;
-        });
+function loadAllNcrBoundaries(): Promise<BarangayBoundaries> {
+    if (!allBoundariesPromise) {
+        allBoundariesPromise = fetch('/geo/barangays-ncr.geojson').then(
+            async (response) => {
+                if (!response.ok) {
+                    throw new Error(
+                        `Unable to load barangay boundaries (${response.status})`,
+                    );
+                }
+                return (await response.json()) as BarangayBoundaries;
+            },
+        );
     }
-    return boundaryPromise;
+    return allBoundariesPromise;
+}
+
+/** Load PSA/NAMRIA boundaries for one NCR city (cached per city). */
+export function loadBarangayBoundaries(city: string): Promise<BarangayBoundaries> {
+    const existing = cityBoundaryPromises.get(city);
+    if (existing) return existing;
+    const promise = loadAllNcrBoundaries().then((all) => ({
+        type: 'FeatureCollection' as const,
+        features: all.features.filter(
+            (feature) => (feature.properties.city ?? 'Quezon City') === city,
+        ),
+    }));
+    cityBoundaryPromises.set(city, promise);
+    return promise;
 }
 
 /** Give every boundary feature a stable id and a selected flag. */

@@ -89,42 +89,47 @@ python -m pytest tests -q
 The suite uses an in-memory SQLite database with auth stubbed out — no
 PostgreSQL or network access required.
 
-## Hotspot snapshot (Quezon City pilot)
+## NCR hotspot snapshots (17 LGUs)
 
-`/api/hotspots/latest` serves the newest persisted snapshot for Quezon City.
-If the database has none, it serves
-`app/data/hotspots_qc_latest.json`, which is bundled with the API. There is no
-mock hotspot fallback.
+`/api/hotspots/latest?city=...` serves the newest persisted snapshot for any
+of the 17 NCR cities/municipalities listed in `app/services/ncr_cities.py`.
+If the database has none, it serves the bundled
+`app/data/hotspots_ncr/<slug>.json`; the old
+`app/data/hotspots_qc_latest.json` remains as a Quezon City compatibility
+alias. Non-NCR cities return 404. There is no mock hotspot fallback.
 
 Refresh from `backend/`:
 
 ```bash
-python -m app.jobs.hotspots_qc            # write the bundled JSON
-python -m app.jobs.hotspots_qc --persist  # also insert/update the database row
-python -m app.jobs.hotspots_qc --persist --if-newer  # skip when already current
+python -m app.jobs.hotspots_ncr            # write all bundled NCR JSON snapshots
+python -m app.jobs.hotspots_ncr --persist  # also insert/update database rows
+python -m app.jobs.hotspots_ncr --persist --if-newer  # skip when already current
 ```
 
-The `Refresh QC hotspot snapshot` GitHub Actions workflow runs daily with
-`--if-newer`. When the `DATABASE_URL` repository secret is set it also writes to
-the production database; the bundled JSON commit is what updates the frontend
-fallback and triggers the normal deployment. Manual runs can enable **force** to
-rebuild and persist the current period even when it is already bundled.
+The `Refresh NCR hotspot snapshots` GitHub Actions workflow runs daily with
+`--if-newer`. When the `DATABASE_URL` repository secret is set it also writes
+to the production database; the bundled JSON commit updates the frontend
+fallback and triggers deployment. Manual runs can enable **force** to rebuild
+and persist the current period even when it is already bundled.
 
 The job reads NASA MODIS Aqua `MYD11A2` 8-day daytime LST and `QC_Day` from the
-Microsoft Planetary Computer, computes zonal p90 values on the 142 PSA/NAMRIA
-Quezon City barangay polygons, joins ESA WorldCover 2021 land-cover fractions,
-and derives severity from city quantiles. It needs network access but
-no API key. A barangay needs at least 30% clear-sky pixels; otherwise it is
-reported as missing data.
+Microsoft Planetary Computer, computes zonal p90 values for all 1,715
+PSA/NAMRIA barangays across NCR (`app/data/barangays_ncr.geojson`, sourced
+from `faeldon/philippines-json-maps` PSGC 3Q 2026), joins ESA WorldCover 2021
+land-cover fractions, and derives severity from per-city quantiles. It needs
+network access but no API key. A barangay needs at least 30% clear-sky pixels;
+otherwise it is reported as missing data rather than estimated.
 
-The payload includes every barangay (not just hotspots), a city summary,
+Each city payload includes every barangay (not just hotspots), a city summary,
 land-cover composition, mitigation recommendations, and a SHA-256
-`snapshot_hash`. Report creation recomputes its metrics server-side from this
-snapshot and stores the hash, period, and method version as provenance; the
-client cannot submit its own environmental numbers.
+`snapshot_hash` (`method_version = ncr-8day-v1`,
+`summary_version = ncr-summary-v1`). Report creation recomputes its metrics
+server-side from that city's snapshot and stores the hash, period, and method
+version as provenance; the client cannot submit its own environmental numbers.
 
-The bundled JSON is also copied to
-`../public/data/hotspots_qc_latest.json` for the frontend fallback.
+Bundled files are also copied to `../public/data/hotspots_ncr/` for the
+frontend fallback, with the legacy QC alias at
+`../public/data/hotspots_qc_latest.json`.
 
 ## Migrations (Alembic)
 

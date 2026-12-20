@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
+import { isNcrCity } from '../../contexts/CityContext';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import type { Report } from '../../types';
 import { canManageReport } from '../../utils/permissions';
@@ -159,7 +160,7 @@ export default function ReportsTable({
                                                 ></i>
                                                 Pinned
                                             </span>
-                                        ) : r.city === 'Quezon City' ? (
+                                        ) : isNcrCity(r.city) ? (
                                             <span
                                                 className="inline-flex items-center gap-1 rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-2 py-0.5 text-[11px] font-semibold text-[#ffb03a]"
                                                 title="This report predates snapshot pinning. Open and save it to recompute metrics from the latest real snapshot."

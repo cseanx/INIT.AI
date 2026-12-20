@@ -55,7 +55,7 @@ export const ROUTES: RouteMeta[] = [
         label: 'Climate Intelligence',
         icon: 'fa-wand-magic-sparkles',
         title: 'Climate Intelligence',
-        sub: 'Grounded AI assistant over the Quezon City heat snapshot',
+        sub: 'Grounded AI assistant over the NCR heat snapshots',
     },
     {
         path: '/reports',
