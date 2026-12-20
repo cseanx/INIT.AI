@@ -17,6 +17,7 @@ import type {
     TxAttestationLookup,
     XdrPrepareParams,
 } from '../types/stellar';
+import type { ClimateAnswer, ClimateStatus } from '../types/climate';
 import type {
     AttestationAttempt,
     LinkedWallet,
@@ -350,6 +351,18 @@ export const api = {
                     body: JSON.stringify(body),
                 },
             ),
+    },
+
+    climate: {
+        /** Grounded assistant answer (Gemini when configured, rules fallback otherwise). */
+        ask: (question: string): Promise<ClimateAnswer> =>
+            authFetch<ClimateAnswer>('/api/climate/ask', {
+                method: 'POST',
+                body: JSON.stringify({ question }),
+            }),
+
+        /** Assistant mode, snapshot availability, and today's remaining quota. */
+        status: (): Promise<ClimateStatus> => authFetch<ClimateStatus>('/api/climate/status'),
     },
 
     wallets: {

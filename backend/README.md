@@ -187,6 +187,37 @@ All routes are mounted under `/api`.
 | GET    | /api/stellar/attestation/{hash} | – | Public lookup: proof by report hash |
 | POST   | /api/stellar/geojson-hash | – | Week 2: deterministic GeoJSON hashing pipeline |
 | POST   | /api/stellar/simulate | – | Week 2: Soroban RPC simulation proxy with structured codes |
+| GET    | /api/climate/status | ✓ | Assistant mode, snapshot availability, and today's remaining quota |
+| POST   | /api/climate/ask | ✓ | Grounded answer (Gemini when available, deterministic rules fallback) |
+
+## Climate Intelligence (grounded Gemini + rules fallback)
+
+`POST /api/climate/ask` answers questions over the latest Quezon City hotspot
+snapshot, its mitigation recommendations, and stored reports. It never uses
+open-web knowledge or invents measurements.
+
+1. Hard scope checks refuse questions about other cities, population exposure,
+   historical canopy change, air/weather/hourly data, cooling/cost estimates,
+   and health/legal advice before any model call.
+2. When `GEMINI_API_KEY` is configured, a compact context of relevant snapshot
+   rows (top/low-canopy/named barangays), summary metrics, recommendations, and
+   recent reports is sent to Gemini with a strict grounded prompt and JSON
+   response schema. The key stays server-side in the `x-goog-api-key` header.
+3. Gemini output is validated before use: citation IDs must exist in the
+   supplied context, every decimal/unit number must appear in the context, and
+   uncited answers are rejected.
+4. If Gemini is not configured, its per-user daily cap is reached, the provider
+   is unavailable, or validation rejects the output, the same question is
+   answered by the deterministic rule engine (`fallbackReason` explains why).
+5. Per-user daily counters live in the `climate_usage` table: Gemini calls are
+   capped separately from total questions so fallback stays available.
+
+Gemini model defaults to `gemini-3.5-flash-lite` and is configurable via
+`GEMINI_MODEL`. See `.env.example` for the full settings. Answers include
+citations, snapshot period/hash, `source` (`gemini` or `rules`), and optional
+`fallbackReason`; responses are rendered as plain text in the UI, never raw
+HTML. Free-tier Gemini may use submitted content to improve Google products;
+only public pilot snapshot data and stored report fields are sent.
 
 ## Report authorization
 

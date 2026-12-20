@@ -699,18 +699,18 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 **Live now**
 
 - Real Quezon City 8-day pilot snapshot from NASA MODIS Aqua `MYD11A2` and ESA WorldCover 2021, with 142 barangays, `QC_Day` clear-sky filtering, p90 land-surface temperature, and a SHA-256 snapshot hash.
-- React workspace covering Dashboard, Heat Map (NASA GIBS LST overlay + hotspot mode), Hotspots, Canopy Analysis, Mitigation, Reports, Transactions, Settings, and a Climate Intelligence preview.
+- React workspace covering Dashboard, Heat Map (NASA GIBS LST overlay + hotspot mode), Hotspots, Canopy Analysis, Mitigation, Climate Intelligence assistant, Reports, Transactions, and Settings.
 - Report workflow with server-authoritative canonicalization (`initai-canonical-v1`), revision-safe wallet attestation on Stellar Testnet v3, field-level change detection, attempt tracking, pending recovery, and JSON proof receipts.
 - Public verification at `/verify` by report digest or transaction hash, with direct Soroban `verify(hash)` readback and no login required.
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 118 tracked backend tests, and 79 frontend tests across 13 files.
+- Grounded Climate Intelligence assistant: Gemini free-tier phrasing when configured, deterministic rule fallback, citation/number validation, explicit out-of-scope refusals, and per-user daily quotas.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 164 tracked backend tests, and 84 frontend tests across 14 files.
 - Production usage: 9 on-chain attestations on v3 (3 smoke-test records + 6 wallet-submitted attestations across 6 distinct wallets).
 
 **In progress / not yet available**
 
 - Real snapshots for cities other than Quezon City; other cities show an explicit unavailable state.
 - Historical five-year canopy change, population exposure, hourly temperature, and a verified cooling model.
-- Climate Intelligence assistant backend; the current screen is explicitly labeled as a frontend preview.
 - Mainnet deployment and production audit; the code is Mainnet-capable behind an explicit two-key opt-in, but no Mainnet contract is deployed.
 
 Features that are not connected yet show an explicit unavailable or preview state rather than estimating a value.
