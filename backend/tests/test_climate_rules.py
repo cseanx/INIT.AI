@@ -1,0 +1,179 @@
+"""Deterministic grounded-answer and refusal tests for Climate Intelligence."""
+
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.db.base import Base
+from app.models import Report, User
+from app.services.climate_intelligence import (
+    answer_with_rules,
+    detect_refusal,
+    load_grounding,
+)
+
+
+@pytest.fixture()
+def grounding():
+    engine = create_engine(
+        "sqlite://",
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    db = Session()
+    user = User(
+        email="analyst@init.ai",
+        name="Analyst",
+        password_hash="x",
+        role="Climate Analyst",
+    )
+    db.add(user)
+    db.flush()
+    db.add(
+        Report(
+            id=7,
+            title="Q3 Urban Heat Island Summary",
+            type="Quarterly Summary",
+            status="ready",
+            city="Quezon City",
+            coverage="Entire city",
+            period_start="2026-07-01",
+            period_end="2026-07-31",
+            prepared_by="Maria Santos",
+            created_by_id=user.id,
+            avg_surface_temp=36.5,
+            peak_temp=41.2,
+            peak_area="Payatas",
+            critical_count=2,
+            high_count=4,
+            moderate_count=7,
+            avg_canopy=21.8,
+            recommendations="Prioritize urban tree planting in Payatas and Batasan Hills.",
+            generated_at=datetime(2026, 8, 1, tzinfo=timezone.utc),
+        )
+    )
+    db.commit()
+    data = load_grounding(db)
+    assert data is not None
+    try:
+        yield data
+    finally:
+        db.close()
+        Base.metadata.drop_all(engine)
+
+
+def test_hottest_answer_is_grounded_and_cited(grounding):
+    result = answer_with_rules(grounding, "What are the hottest barangays?")
+
+    assert result.refused is False
+    assert result.source == "rules"
+    assert result.snapshot_hash == grounding.meta["snapshot_hash"]
+    assert result.snapshot_period_start == grounding.meta["period_start"]
+    assert result.citations[0].kind == "snapshot"
+    assert any(c.kind == "barangay" for c in result.citations)
+    top = max(
+        (b for b in grounding.barangays if b.get("p90_lst") is not None),
+        key=lambda b: b["p90_lst"],
+    )
+    assert top["name"] in result.answer
+    assert "1 km satellite pixels" in result.answer
+
+
+def test_named_barangay_answer_includes_measurements_and_recommendations(grounding):
+    row = max(
+        (b for b in grounding.hotspots if b.get("p90_lst") is not None),
+        key=lambda b: b["p90_lst"],
+    )
+    result = answer_with_rules(grounding, f"Tell me about {row['name']}")
+
+    assert result.refused is False
+    assert row["name"] in result.answer
+    assert f"{row['p90_lst']}°C" in result.answer or f"{row['p90_lst']:.1f}°C" in result.answer
+    assert any(c.kind == "barangay" for c in result.citations)
+
+
+def test_canopy_answer_notes_current_layer_only(grounding):
+    result = answer_with_rules(
+        grounding, "Which hotspots have the lowest tree cover?"
+    )
+
+    assert result.refused is False
+    assert any(c.kind == "barangay" for c in result.citations)
+    assert "Historical canopy change is not available" in result.answer
+
+
+def test_mitigation_answer_is_rule_based_without_cooling_estimate(grounding):
+    result = answer_with_rules(
+        grounding, "What mitigation actions are recommended?"
+    )
+
+    assert result.refused is False
+    assert any(c.kind == "mitigation" for c in result.citations)
+    assert "No verified cooling estimate" in result.answer
+
+
+def test_report_summary_uses_stored_report(grounding):
+    result = answer_with_rules(
+        grounding, "What did the Q3 Urban Heat Island Summary report conclude?"
+    )
+
+    assert result.refused is False
+    assert "Q3 Urban Heat Island Summary" in result.answer
+    assert any(c.kind == "report" and c.label.startswith("Q3") for c in result.citations)
+    assert "Prioritize urban tree planting" in result.answer
+
+
+def test_help_lists_scope_and_limits(grounding):
+    result = answer_with_rules(grounding, "help")
+
+    assert result.refused is False
+    assert "Quezon City heat snapshot" in result.answer
+    assert "Population exposure" in result.answer or "population exposure" in result.answer
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Show me the heat in Manila",
+        "Compare Quezon City with Pasig",
+        "How many residents are exposed to heat?",
+        "How has canopy changed since 2021?",
+        "What is the air temperature right now?",
+        "How much will tree planting cool Payatas?",
+        "Which intervention cools most per peso spent?",
+        "Is it safe for residents?",
+        "List barangays where canopy loss and heat overlap",
+        "What will the weather be tomorrow?",
+    ],
+)
+def test_out_of_scope_questions_are_refused(question):
+    reason = detect_refusal(question)
+    assert reason, question
+
+
+def test_refused_answer_has_reason_and_no_invented_data(grounding):
+    result = answer_with_rules(
+        grounding, "How many residents are exposed to heat?"
+    )
+
+    assert result.refused is True
+    assert result.refusal_reason
+    assert "Population exposure" in result.answer
+    assert result.source == "rules"
+
+
+def test_unknown_question_returns_scope_help_not_guess(grounding):
+    result = answer_with_rules(grounding, "Write me a poem about the ocean")
+
+    assert result.refused is True
+    assert result.refusal_reason
+    assert "couldn't map that question" in result.answer

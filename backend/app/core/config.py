@@ -207,6 +207,18 @@ class Settings(BaseSettings):
     # including LGU Administrators -- only ever see their own wallets.
     developer_emails: str = ""
 
+    # Climate Intelligence assistant. Gemini is optional: when the key is
+    # absent, quota is exhausted, or the provider fails, answers fall back to
+    # the deterministic rules over the same grounded snapshot/report data.
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = 25.0
+    gemini_max_output_tokens: int = 1200
+    # Per-user daily limits (UTC day). The Gemini cap protects the shared
+    # free-tier quota; rules fallback remains available up to the query cap.
+    climate_daily_query_limit: int = 100
+    climate_daily_gemini_limit: int = 20
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

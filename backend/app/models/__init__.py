@@ -1,3 +1,4 @@
+from app.models.climate_usage import ClimateUsage
 from app.models.email_change_token import EmailChangeToken
 from app.models.hotspot_snapshot import HotspotSnapshot
 from app.models.login_attempt import LoginAttempt
@@ -13,6 +14,7 @@ from app.models.verification_token import VerificationToken
 from app.models.wallet_link_challenge import WalletLinkChallenge
 
 __all__ = [
+    "ClimateUsage",
     "EmailChangeToken",
     "HotspotSnapshot",
     "LoginAttempt",
