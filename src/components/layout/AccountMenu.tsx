@@ -92,6 +92,7 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
                 onClick={toggleOpen}
                 aria-haspopup="menu"
                 aria-expanded={open}
+                title={collapsed ? (user?.name ?? 'Account') : undefined}
             >
                 <div className="account-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange to-primary text-[12.5px] font-bold">
                     {user ? initialsOf(user.name) : '?'}

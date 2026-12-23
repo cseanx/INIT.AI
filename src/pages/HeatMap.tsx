@@ -8,6 +8,7 @@ import MapView, {
 import AtlasTopbar from '../components/heatmap/AtlasTopbar';
 import AtlasLayersPanel from '../components/heatmap/AtlasLayersPanel';
 import AtlasInspector from '../components/heatmap/AtlasInspector';
+import { useAtlasShell } from '../components/layout/AtlasShellContext';
 import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
 import {
@@ -72,6 +73,7 @@ function buildAtlasQuery(
 export default function HeatMap() {
     const [searchParams, setSearchParams] = useSearchParams();
     const { setSelected } = useCity();
+    const { railHidden, toggleRailHidden, openMobileNav } = useAtlasShell();
     const layer = parseAtlasLayer(searchParams.get('layer'));
     const citySlugParam = searchParams.get('city');
     const city = cityNameFromSlug(citySlugParam);
@@ -412,10 +414,13 @@ export default function HeatMap() {
                         city={city}
                         barangayName={selectedBarangay?.name ?? null}
                         periodLabel={periodLabel}
+                        railHidden={railHidden}
                         onOverview={goOverview}
                         onSelectCity={openCity}
                         onSelectBarangay={openBarangay}
                         onCopyLink={copyViewLink}
+                        onToggleRail={toggleRailHidden}
+                        onOpenNav={openMobileNav}
                     />
 
                     <AtlasLayersPanel

@@ -601,6 +601,29 @@ export default function MapView({
         let destroyed = false;
         let readySignaled = false;
 
+        // The sidebar rail/collapse and fullscreen toggle change the map
+        // wrapper's width with CSS transitions. MapLibre only tracks window
+        // resizes, so observe the wrapper directly and resize once per frame
+        // to keep tiles crisp and prevent clipping while the shell animates.
+        let resizeFrame = 0;
+        const mapResizeObserver =
+            typeof ResizeObserver !== 'undefined'
+                ? new ResizeObserver(() => {
+                      cancelAnimationFrame(resizeFrame);
+                      resizeFrame = requestAnimationFrame(() => {
+                          if (destroyed) return;
+                          if (
+                              container.clientWidth === 0 ||
+                              container.clientHeight === 0
+                          ) {
+                              return;
+                          }
+                          map.resize();
+                      });
+                  })
+                : null;
+        mapResizeObserver?.observe(container);
+
         const signalReady = () => {
             if (destroyed || readySignaled) return;
             readySignaled = true;
@@ -1091,6 +1114,8 @@ export default function MapView({
 
         return () => {
             destroyed = true;
+            cancelAnimationFrame(resizeFrame);
+            mapResizeObserver?.disconnect();
             attributionObserver?.disconnect();
             attributionButton?.removeEventListener(
                 'click',

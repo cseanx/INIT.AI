@@ -13,6 +13,10 @@ interface SidebarProps {
     onToggle: () => void;
     onClose: () => void;
     onNavigate: () => void;
+    /** Heat Map shell: collapses to a 64px rail and expands as an overlay. */
+    atlasMode?: boolean;
+    overlayOpen?: boolean;
+    railHidden?: boolean;
 }
 
 export default function Sidebar({
@@ -21,13 +25,22 @@ export default function Sidebar({
     onToggle,
     onClose,
     onNavigate,
+    atlasMode = false,
+    overlayOpen = false,
+    railHidden = false,
 }: SidebarProps) {
     return (
         <aside
             id="sidebar"
             className={`sidebar flex w-[230px] shrink-0 flex-col overflow-clip rounded-[30px] border border-white/8 bg-white/5 p-[18px] backdrop-blur-[25px] transition-[width,padding] duration-[.35s] ease-[cubic-bezier(0.32,0.72,0,1)] ${
                 collapsed ? 'collapsed' : ''
-            } ${mobileOpen ? 'mobile-open' : ''}`}
+            } ${mobileOpen ? 'mobile-open' : ''} ${
+                atlasMode ? 'atlas-sidebar' : ''
+            } ${overlayOpen ? 'is-overlay-open' : ''} ${
+                railHidden ? 'is-rail-hidden' : ''
+            }`}
+            aria-hidden={railHidden || undefined}
+            inert={railHidden || undefined}
         >
             <div className="sidebar-head">
                 <div className="logo flex items-center">
@@ -53,7 +66,9 @@ export default function Sidebar({
                     id="toggleSidebar"
                     className="toggle-btn"
                     onClick={onToggle}
+                    title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                     aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    aria-expanded={!collapsed}
                 >
                     <i className="fa-solid fa-chevron-left text-[12px]"></i>
                 </button>

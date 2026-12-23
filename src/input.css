@@ -273,6 +273,28 @@ html:not([data-theme='light']) .text-\[\#777\] {
     z-index: 40;
     overflow: clip;
     overflow-clip-margin: 320px;
+    transition:
+        width 200ms ease-out,
+        padding 200ms ease-out,
+        box-shadow 200ms ease-out;
+}
+
+.sidebar .logo-text,
+.sidebar nav a span,
+.sidebar .sidebar-bottom a span {
+    transition:
+        opacity 180ms ease-out,
+        max-width 200ms ease-out;
+}
+
+.sidebar nav a,
+.sidebar .sidebar-bottom a {
+    transition:
+        padding 200ms ease-out,
+        gap 200ms ease-out,
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease;
 }
 
 .nav-tooltip {
@@ -491,7 +513,7 @@ html:not([data-theme='light']) .text-\[\#777\] {
 .sidebar-head {
     position: relative;
     height: 48px;
-    transition: height .35s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: height 200ms ease-out;
 }
 
 .sidebar-head .logo {
@@ -500,7 +522,7 @@ html:not([data-theme='light']) .text-\[\#777\] {
     top: 0;
     height: 48px;
     gap: 12px;
-    transition: gap .35s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: gap 200ms ease-out;
 }
 
 .sidebar-head .toggle-btn {
@@ -520,9 +542,9 @@ html:not([data-theme='light']) .text-\[\#777\] {
     cursor: pointer;
     transform: translate(-100%, -50%);
     transition:
-        top .35s cubic-bezier(0.32, 0.72, 0, 1),
-        left .35s cubic-bezier(0.32, 0.72, 0, 1),
-        transform .35s cubic-bezier(0.32, 0.72, 0, 1),
+        top 200ms ease-out,
+        left 200ms ease-out,
+        transform 200ms ease-out,
         background-color .2s ease,
         color .2s ease;
 }
@@ -540,7 +562,7 @@ html:not([data-theme='light']) .text-\[\#777\] {
 }
 
 .sidebar-head .toggle-btn i {
-    transition: transform .35s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 200ms ease-out;
 }
 
 [data-theme='light'] .sidebar-head .toggle-btn {
@@ -634,6 +656,101 @@ nav a span,
 .sidebar.collapsed .account-trigger {
     padding: 9px 5px; /* 9px vertical keeps 56px height (same as expanded), 5px horizontal centers 36px avatar in 48px */
     gap: 0;
+}
+
+/* ==========================
+   ATLAS SHELL (Heat Map)
+   Desktop: the sidebar is a 64px icon rail floating at the left edge.
+   Expanding it floats a 230px panel over the map without moving <main>;
+   only the fullscreen control hides the rail and lets the map fill the shell.
+========================== */
+
+.atlas-rail-space,
+.atlas-rail-scrim {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    .atlas-rail-space {
+        display: block;
+        flex: 0 0 84px;
+        width: 84px;
+        transition:
+            flex-basis 200ms ease-out,
+            width 200ms ease-out;
+    }
+
+    .atlas-rail-space.is-hidden {
+        flex-basis: 0;
+        width: 0;
+    }
+
+    .sidebar.atlas-sidebar {
+        position: absolute;
+        top: 12px;
+        bottom: 12px;
+        left: 12px;
+        height: auto;
+        z-index: 60;
+        transition:
+            width 200ms ease-out,
+            padding 200ms ease-out,
+            box-shadow 200ms ease-out,
+            opacity 180ms ease-out,
+            transform 200ms ease-out;
+    }
+
+    .sidebar.atlas-sidebar.collapsed {
+        width: 64px;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .sidebar.atlas-sidebar:not(.collapsed) {
+        width: 230px;
+        box-shadow:
+            0 24px 64px rgba(0, 0, 0, .55),
+            0 4px 18px rgba(0, 0, 0, .32);
+    }
+
+    .sidebar.atlas-sidebar.collapsed a.active {
+        box-shadow:
+            0 0 0 1px rgba(var(--accent-glow), .28),
+            0 6px 18px rgba(var(--accent-glow), .18);
+    }
+
+    .sidebar.atlas-sidebar.is-rail-hidden {
+        width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        border-width: 0;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-10px);
+        box-shadow: none;
+    }
+
+    .atlas-rail-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        border: 0;
+        background: rgba(4, 5, 8, .26);
+        -webkit-backdrop-filter: blur(1px);
+        backdrop-filter: blur(1px);
+        cursor: default;
+        animation: atlas-scrim-in 200ms ease-out both;
+    }
+
+    @keyframes atlas-scrim-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
 }
 
 /* Short desktop windows: trim vertical gaps so the account card stays in view. */
@@ -1277,6 +1394,14 @@ p {
     .animate-view-in,
     [class*='animate-'] {
         animation: none !important;
+    }
+
+    .sidebar,
+    .sidebar *,
+    .atlas-rail-space,
+    .atlas-rail-scrim {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 
     .global-spotlight,

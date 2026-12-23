@@ -7,10 +7,13 @@ interface AtlasTopbarProps {
     city: CityName | null;
     barangayName: string | null;
     periodLabel: string;
+    railHidden: boolean;
     onOverview: () => void;
     onSelectCity: (slug: string) => void;
     onSelectBarangay: (slug: string, psgc: string) => void;
     onCopyLink: () => void;
+    onToggleRail: () => void;
+    onOpenNav: () => void;
 }
 
 /** Floating navigation + universal search over the map. */
@@ -19,10 +22,13 @@ export default function AtlasTopbar({
     city,
     barangayName,
     periodLabel,
+    railHidden,
     onOverview,
     onSelectCity,
     onSelectBarangay,
     onCopyLink,
+    onToggleRail,
+    onOpenNav,
 }: AtlasTopbarProps) {
     const cityStat = city
         ? overview.cities.find((item) => item.name === city) ?? null
@@ -30,6 +36,16 @@ export default function AtlasTopbar({
 
     return (
         <header className="atlas-topbar" id="atlas-topbar">
+            <button
+                type="button"
+                className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow atlas-mobile-nav"
+                title="Open navigation"
+                aria-label="Open navigation"
+                onClick={onOpenNav}
+            >
+                <i className="fa-solid fa-bars" aria-hidden="true"></i>
+            </button>
+
             <nav
                 className="atlas-breadcrumb atlas-glass bento-card bento-card--border-glow"
                 aria-label="Map location"
@@ -100,12 +116,26 @@ export default function AtlasTopbar({
                 </span>
                 <button
                     type="button"
-                    className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow"
-                    title="Back to NCR overview"
-                    aria-label="Back to NCR overview"
-                    onClick={onOverview}
+                    className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow atlas-fullscreen-btn"
+                    title={
+                        railHidden
+                            ? 'Show sidebar'
+                            : 'Hide sidebar — fullscreen map'
+                    }
+                    aria-label={
+                        railHidden
+                            ? 'Show sidebar'
+                            : 'Hide sidebar — fullscreen map'
+                    }
+                    aria-pressed={railHidden}
+                    onClick={onToggleRail}
                 >
-                    <i className="fa-solid fa-expand" aria-hidden="true"></i>
+                    <i
+                        className={`fa-solid ${
+                            railHidden ? 'fa-compress' : 'fa-expand'
+                        }`}
+                        aria-hidden="true"
+                    ></i>
                 </button>
                 <button
                     type="button"

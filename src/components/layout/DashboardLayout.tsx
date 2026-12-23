@@ -1,7 +1,9 @@
 import {
     lazy,
     Suspense,
+    useCallback,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type ComponentType,
@@ -11,6 +13,7 @@ import {
 import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import { AtlasShellContext } from './AtlasShellContext';
 import { BentoSection } from '../common/BentoCard';
 import { usePreferences } from '../../preferences/PreferencesContext';
 
@@ -21,12 +24,22 @@ import { usePreferences } from '../../preferences/PreferencesContext';
  * CSS) so charts and data survive navigation — returning to a page is
  * instant instead of rebuilding everything from scratch.
  *
- * The Heat Map workspace is map-first: it owns the full viewport and
- * floats its own navigation, so the standard shell chrome steps aside.
+ * The Heat Map keeps the same shell: the sidebar collapses to a 64px icon
+ * rail by default and expands as an overlay, so the map container only
+ * resizes when the rail is explicitly hidden.
  *
  * Under 900px the sidebar becomes an off-canvas drawer. The content column
  * is the only scroller on every size.
  */
+const ATLAS_RAIL_KEY = 'initai_heatmap_sidebar_expanded';
+
+function loadAtlasRailExpanded(): boolean {
+    try {
+        return sessionStorage.getItem(ATLAS_RAIL_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
 const PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
     dashboard: lazy(() => import('../../pages/Dashboard')),
     heatmap: lazy(() => import('../../pages/HeatMap')),
@@ -72,14 +85,19 @@ function PageSlot({ active, children }: { active: boolean; children: ReactNode }
 export default function DashboardLayout() {
     const { pathname } = useLocation();
     const { preferences, setSidebarCollapsed } = usePreferences();
-    const collapsed = preferences.sidebar_collapsed;
+    const standardCollapsed = preferences.sidebar_collapsed;
     const [visited, setVisited] = useState<Set<string>>(
         () => new Set([pageKey(pathname)]),
     );
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const [atlasRailExpanded, setAtlasRailExpanded] = useState(loadAtlasRailExpanded);
+    const [atlasRailHidden, setAtlasRailHidden] = useState(false);
     const mainRef = useRef<HTMLElement>(null);
     const current = pageKey(pathname);
     const isAtlasRoute = current === 'heatmap';
+    const atlasOverlayOpen =
+        isAtlasRoute && atlasRailExpanded && !atlasRailHidden;
+    const collapsed = isAtlasRoute ? !atlasRailExpanded : standardCollapsed;
 
     useEffect(() => {
         setVisited((prev) => (prev.has(current) ? prev : new Set(prev).add(current)));
@@ -89,6 +107,40 @@ export default function DashboardLayout() {
         setMobileNavOpen(false);
         mainRef.current?.scrollTo({ top: 0 });
     }, [pathname]);
+
+    // Fullscreen map mode only belongs to the Heat Map route.
+    useEffect(() => {
+        if (!isAtlasRoute) setAtlasRailHidden(false);
+    }, [isAtlasRoute]);
+
+    const expandAtlasRail = useCallback(() => {
+        setAtlasRailExpanded(true);
+        try {
+            sessionStorage.setItem(ATLAS_RAIL_KEY, '1');
+        } catch {
+            /* storage unavailable — choice still applies for this mount */
+        }
+    }, []);
+
+    const collapseAtlasRail = useCallback(() => {
+        setAtlasRailExpanded(false);
+        try {
+            sessionStorage.setItem(ATLAS_RAIL_KEY, '0');
+        } catch {
+            /* storage unavailable — choice still applies for this mount */
+        }
+    }, []);
+
+    const toggleAtlasRail = useCallback(() => {
+        if (atlasRailExpanded) collapseAtlasRail();
+        else expandAtlasRail();
+    }, [atlasRailExpanded, collapseAtlasRail, expandAtlasRail]);
+
+    const toggleRailHidden = useCallback(() => {
+        setAtlasRailHidden((hidden) => !hidden);
+    }, []);
+
+    const openMobileNav = useCallback(() => setMobileNavOpen(true), []);
 
     // Keep the drawer from surviving a resize into desktop layout.
     useEffect(() => {
@@ -100,57 +152,107 @@ export default function DashboardLayout() {
         return () => media.removeEventListener('change', closeOnDesktop);
     }, []);
 
+    // Escape closes whichever temporary navigation layer is open.
+    useEffect(() => {
+        if (!mobileNavOpen && !atlasOverlayOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            if (mobileNavOpen) setMobileNavOpen(false);
+            else if (atlasOverlayOpen) collapseAtlasRail();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [mobileNavOpen, atlasOverlayOpen, collapseAtlasRail]);
+
+    const atlasShellValue = useMemo(
+        () => ({
+            railHidden: atlasRailHidden,
+            toggleRailHidden,
+            openMobileNav,
+        }),
+        [atlasRailHidden, toggleRailHidden, openMobileNav],
+    );
+
+    function handleSidebarToggle() {
+        if (isAtlasRoute) {
+            toggleAtlasRail();
+            return;
+        }
+        setSidebarCollapsed(!standardCollapsed);
+    }
+
     return (
-        <div
-            className={`app isolate relative flex h-[100dvh] w-full overflow-hidden bg-[#0a0a0c] ${
-                isAtlasRoute ? 'gap-0 p-0' : 'gap-2 p-2 sm:gap-3 sm:p-3'
-            }`}
-        >
-            <a href="#main-content" className="skip-link">
-                Skip to main content
-            </a>
+        <AtlasShellContext.Provider value={atlasShellValue}>
+            <div
+                className={`app isolate relative flex h-[100dvh] w-full overflow-hidden bg-[#0a0a0c] ${
+                    isAtlasRoute
+                        ? 'atlas-route gap-0 p-0'
+                        : 'gap-2 p-2 sm:gap-3 sm:p-3'
+                }`}
+            >
+                <a href="#main-content" className="skip-link">
+                    Skip to main content
+                </a>
 
-            {!isAtlasRoute && mobileNavOpen ? (
-                <button
-                    type="button"
-                    aria-label="Close navigation"
-                    className="fixed inset-0 z-50 cursor-default border-none bg-black/65 backdrop-blur-[2px] min-[900px]:hidden"
-                    onClick={() => setMobileNavOpen(false)}
-                />
-            ) : null}
+                {mobileNavOpen ? (
+                    <button
+                        type="button"
+                        aria-label="Close navigation"
+                        className="fixed inset-0 z-50 cursor-default border-none bg-black/65 backdrop-blur-[2px] min-[900px]:hidden"
+                        onClick={() => setMobileNavOpen(false)}
+                    />
+                ) : null}
 
-            {!isAtlasRoute ? (
+                {atlasOverlayOpen ? (
+                    <button
+                        type="button"
+                        aria-label="Collapse sidebar"
+                        className="atlas-rail-scrim"
+                        onClick={collapseAtlasRail}
+                    />
+                ) : null}
+
+                {isAtlasRoute ? (
+                    <div
+                        className={`atlas-rail-space${atlasRailHidden ? ' is-hidden' : ''}`}
+                        aria-hidden="true"
+                    />
+                ) : null}
+
                 <Sidebar
                     collapsed={collapsed}
                     mobileOpen={mobileNavOpen}
-                    onToggle={() => setSidebarCollapsed(!collapsed)}
+                    onToggle={handleSidebarToggle}
                     onClose={() => setMobileNavOpen(false)}
                     onNavigate={() => setMobileNavOpen(false)}
+                    atlasMode={isAtlasRoute}
+                    overlayOpen={atlasOverlayOpen}
+                    railHidden={isAtlasRoute && atlasRailHidden}
                 />
-            ) : null}
-            <main
-                ref={mainRef}
-                id="main-content"
-                className={`main-content relative flex min-w-0 flex-1 flex-col overflow-x-hidden ${
-                    isAtlasRoute ? 'overflow-hidden' : 'overflow-y-auto'
-                }`}
-            >
-                <BentoSection className="flex min-h-0 flex-1 flex-col">
-                    {!isAtlasRoute ? (
-                        <Topbar onOpenNav={() => setMobileNavOpen(true)} />
-                    ) : null}
-                    {Object.entries(PAGES).map(([key, Page]) => {
-                        if (!visited.has(key)) return null;
-                        return (
-                            <PageSlot key={key} active={key === current}>
-                                <Suspense fallback={null}>
-                                    <Page />
-                                </Suspense>
-                            </PageSlot>
-                        );
-                    })}
-                </BentoSection>
-            </main>
-        </div>
+                <main
+                    ref={mainRef}
+                    id="main-content"
+                    className={`main-content relative flex min-w-0 flex-1 flex-col overflow-x-hidden ${
+                        isAtlasRoute ? 'overflow-hidden' : 'overflow-y-auto'
+                    }`}
+                >
+                    <BentoSection className="flex min-h-0 flex-1 flex-col">
+                        {!isAtlasRoute ? (
+                            <Topbar onOpenNav={openMobileNav} />
+                        ) : null}
+                        {Object.entries(PAGES).map(([key, Page]) => {
+                            if (!visited.has(key)) return null;
+                            return (
+                                <PageSlot key={key} active={key === current}>
+                                    <Suspense fallback={null}>
+                                        <Page />
+                                    </Suspense>
+                                </PageSlot>
+                            );
+                        })}
+                    </BentoSection>
+                </main>
+            </div>
+        </AtlasShellContext.Provider>
     );
 }
