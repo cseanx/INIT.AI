@@ -23,7 +23,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 
 | SOW requirement | Where it is evidenced |
 |---|---|
-| Public digest lookup + dashboard verification via simulated Soroban `verify(hash)` | [`/verify`](https://www.initai.site/verify), `GET /api/stellar/attestation/{hash}`, `src/components/reports/StellarVerifyPanel.tsx`, `src/pages/PublicVerify.tsx` |
+| Public digest lookup + dashboard verification via simulated Soroban `verify(hash)` | [`/verify`](https://www.initai.site/verify) accepts digests, tx hashes, share links, Stellar Expert tx URLs, and API lookup URLs; `GET /api/stellar/attestation/{hash}`, `src/components/reports/StellarVerifyPanel.tsx`, `src/pages/PublicVerify.tsx` |
 | Public confirmed-proof directory + adoption snapshot | `/verify` **Recently confirmed proofs** (search, current-content filter, pagination), `GET /api/stellar/attestations`, `src/components/stellar/PublicProofDirectory.tsx` |
 | Shows wallet, ledger/time, optional `prev_hash`, content-match status, Stellar Expert link | `/verify`, verified report panel, public lookup API, screenshots below |
 | Public MIT-licensed source | [Repository](https://github.com/cseanx/INIT.AI), [`LICENSE`](../../LICENSE), [`contracts/soroban/`](../../contracts/soroban/) |
@@ -33,7 +33,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | Evidence index with Contract ID, live dApp, tx hashes, wallets, Stellar Expert receipts | This file + [root README Evidence Index](../../README.md#evidence-index) |
 | At least 3 confirmed Testnet attestations across at least 2 wallets | 9 confirmed active-v3 production attestations across 8 distinct wallets (below) |
 | Failure-path QA evidence | [`docs/qa-checklist.md`](../qa-checklist.md) §D and [`docs/rpc-errors.md`](../rpc-errors.md) |
-| Proof receipt download + file re-verification | Download `initai-proof-receipt/v1` from `/verify` or a verified report; **Verify a receipt file** validates schema/links/trust boundary and compares it with the live mirror + contract proof (`src/services/stellar/receipt.ts`, `src/pages/PublicVerify.tsx`, `tests/receipt.test.ts`) |
+| Proof receipt download + file re-verification | Download `initai-proof-receipt/v1` from `/verify` or a verified report; **Verify a receipt file** validates schema/links/trust boundary, compares it with the live mirror + contract proof, and shows a side-by-side **Receipt vs Live proof** table on mismatch (`src/services/stellar/receipt.ts`, `src/pages/PublicVerify.tsx`, `tests/receipt.test.ts`) |
 | Receipt interoperability schema + fixtures | [`shared/proof-receipt-v1.schema.json`](../../shared/proof-receipt-v1.schema.json) + [`shared/proof-receipt-v1.fixtures.json`](../../shared/proof-receipt-v1.fixtures.json); browser/CLI parity against the schema and shared valid/tampered fixtures in `tests/receiptSchema.test.ts` |
 | Printable proof certificate | **Print proof** on `/verify` renders a clean print-only certificate with proof fields, links, truthful verification state, and trust boundary (`src/components/stellar/PrintableProofCertificate.tsx`, `src/services/stellar/certificate.ts`, `tests/certificate.test.ts`) |
 | Reproducible validation | `npm run validate:week4` → `validation-output.json` (16/16 checks, including all-receipt on-chain readback + failure probes) |
@@ -139,8 +139,8 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 | Suite | Command | Result |
 | --- | --- | --- |
 | Contract tests | `cargo test --release --manifest-path contracts/soroban/Cargo.toml` | **15 passed** |
-| Backend tests | `cd backend && py -m pytest tests -q` | **184 passed** (tracked suite + public directory tests) |
-| Frontend tests | `npm test` | **127 passed** (19 files) |
+| Backend tests | `cd backend && py -m pytest tests -q` | **188 passed** (tracked suite + public directory + OpenAPI example tests) |
+| Frontend tests | `npm test` | **137 passed** (20 files) |
 | Frontend build | `npm run build` | passed (`tsc -b && vite build`) |
 | Live validation | `npm run validate:week4` | **16/16 checks passed** |
 

@@ -104,9 +104,9 @@ noted.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Frontend tests | `npm test` | **127 passed** (19 files), including `tests/stellarErrors.test.ts`, `tests/attestationFlow.test.ts`, `tests/receipt.test.ts`, `tests/receiptSchema.test.ts`, `tests/certificate.test.ts`, and `tests/verifyProof.test.ts` |
+| Frontend tests | `npm test` | **137 passed** (20 files), including `tests/stellarErrors.test.ts`, `tests/attestationFlow.test.ts`, `tests/receipt.test.ts`, `tests/receiptSchema.test.ts`, `tests/certificate.test.ts`, `tests/verifyInput.test.ts`, and `tests/verifyProof.test.ts` |
 | Frontend build | `npm run build` | passed (`tsc -b && vite build`) |
-| Backend tests | `cd backend && py -m pytest tests -q` | **184 passed** (tracked suite) |
+| Backend tests | `cd backend && py -m pytest tests -q` | **188 passed** (tracked suite) |
 | Contract tests | `cargo test --release --manifest-path contracts/soroban/Cargo.toml` | **15 passed** in `contracts/soroban/src/test.rs`; contract verification CI green on the v3 deployment. |
 
 Historical deploy troubleshooting from the 2026-09-14 rollout (Vercel
