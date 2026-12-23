@@ -219,7 +219,7 @@ Open `https://www.initai.site/verify` and paste:
 - a public API lookup URL (`https://api.initai.site/api/stellar/attestation/<digest>` or `.../attestation/tx/<hash>`), or
 - a downloaded `initai-proof-receipt/v1` JSON file (**Verify a receipt file**) — it is validated structurally, prefilled into the verifier, and compared field-by-field with the live mirror/contract proof.
 
-Recognized links auto-detect digest vs transaction mode, network (`testnet` / `mainnet`), and optional contract id.
+Recognized links auto-detect digest vs transaction mode, network (`testnet` / `mainnet`), and optional contract id. If an uploaded receipt differs from the live proof, `/verify` shows a side-by-side **Receipt vs Live proof** table with per-field mismatch status and the live values marked authoritative.
 
 The result view also offers **Download proof receipt** (JSON) and **Print proof** — the latter switches to a clean print-only certificate with the proof fields, explorer/verifier URLs, verification state, and trust-boundary disclosure for archival PDFs.
 

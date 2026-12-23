@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     TRUST_BOUNDARY_STATEMENT,
     buildProofReceipt,
+    buildReceiptComparisonRows,
     compareProofReceiptToLive,
     parseProofReceipt,
     parseProofReceiptJson,
@@ -261,5 +262,86 @@ describe('proof receipt', () => {
             }),
         );
         expect(result).toEqual({ checked: true, ok: true, issues: [] });
+    });
+
+    it('builds matching side-by-side rows for a matching live proof', () => {
+        const rows = buildReceiptComparisonRows(sampleReceipt(), liveSnapshot());
+        expect(rows.map((row) => row.field)).toEqual([
+            'network',
+            'contractId',
+            'reportDigest',
+            'previousDigest',
+            'transactionHash',
+            'submittingWallet',
+            'reportReference',
+            'reportTitle',
+            'ledgerSequence',
+            'matchesCurrentContent',
+        ]);
+        expect(rows.every((row) => row.status === 'match')).toBe(true);
+    });
+
+    it('builds mismatch rows with receipt and live values side by side', () => {
+        const rows = buildReceiptComparisonRows(
+            sampleReceipt(),
+            liveSnapshot({
+                reportDigest: '1'.repeat(64),
+                previousDigest: null,
+                transactionHash: '3'.repeat(64),
+                submittingWallet: 'G' + 'D'.repeat(55),
+                reportReference: '8',
+                reportTitle: 'Different Report',
+                ledgerSequence: 99,
+                matchesCurrentContent: false,
+            }),
+        );
+        const byField = Object.fromEntries(rows.map((row) => [row.field, row]));
+        expect(byField.reportDigest).toMatchObject({
+            receiptValue: HASH,
+            liveValue: '1'.repeat(64),
+            status: 'mismatch',
+        });
+        expect(byField.submittingWallet).toMatchObject({
+            receiptValue: WALLET,
+            liveValue: 'G' + 'D'.repeat(55),
+            status: 'mismatch',
+        });
+        expect(byField.previousDigest).toMatchObject({
+            receiptValue: PREV,
+            liveValue: 'None',
+            status: 'mismatch',
+        });
+        expect(byField.transactionHash.status).toBe('mismatch');
+        expect(byField.reportTitle.status).toBe('mismatch');
+        expect(byField.matchesCurrentContent).toMatchObject({
+            receiptValue: 'Yes',
+            liveValue: 'No',
+            status: 'mismatch',
+        });
+        expect(byField.network.status).toBe('match');
+    });
+
+    it('marks live values that could not be compared as unavailable', () => {
+        const rows = buildReceiptComparisonRows(
+            sampleReceipt(),
+            liveSnapshot({
+                transactionHash: null,
+                reportTitle: null,
+                matchesCurrentContent: null,
+            }),
+        );
+        const byField = Object.fromEntries(rows.map((row) => [row.field, row]));
+        expect(byField.transactionHash).toMatchObject({
+            liveValue: 'Unavailable',
+            status: 'mismatch',
+        });
+        expect(byField.reportTitle).toMatchObject({
+            liveValue: 'Unavailable',
+            status: 'unavailable',
+        });
+        expect(byField.matchesCurrentContent).toMatchObject({
+            liveValue: 'Unavailable',
+            status: 'unavailable',
+        });
     });
 });

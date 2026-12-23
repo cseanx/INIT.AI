@@ -430,6 +430,161 @@ export function compareProofReceiptToLive(
     };
 }
 
+export type ReceiptComparisonRowStatus =
+    | 'match'
+    | 'mismatch'
+    | 'unavailable'
+    | 'not-compared';
+
+export interface ReceiptComparisonRow {
+    field: string;
+    label: string;
+    receiptValue: string;
+    liveValue: string;
+    status: ReceiptComparisonRowStatus;
+}
+
+function yesNo(value: boolean | null): string {
+    if (value === null) return 'Unknown';
+    return value ? 'Yes' : 'No';
+}
+
+/**
+ * Build a side-by-side table model for a loaded receipt vs the live proof.
+ * Uses the same mismatch rules as `compareProofReceiptToLive` so the table
+ * and issue list never disagree.
+ */
+export function buildReceiptComparisonRows(
+    receipt: ProofReceipt,
+    live: LiveProofSnapshot,
+): ReceiptComparisonRow[] {
+    const comparison = compareProofReceiptToLive(receipt, live);
+    const issueFields = new Set(comparison.issues.map((issue) => issue.field));
+    const rows: ReceiptComparisonRow[] = [];
+
+    const add = (
+        field: string,
+        label: string,
+        receiptValue: string,
+        liveValue: string,
+        equal: boolean,
+        liveAvailable = true,
+    ) => {
+        let status: ReceiptComparisonRowStatus;
+        if (issueFields.has(field)) status = 'mismatch';
+        else if (!liveAvailable) status = 'unavailable';
+        else if (equal) status = 'match';
+        else status = 'not-compared';
+        rows.push({ field, label, receiptValue, liveValue, status });
+    };
+
+    const prevEqual =
+        normalizeHex(receipt.previousDigest) === normalizeHex(live.previousDigest);
+    const txEqual =
+        (receipt.transactionHash === null && live.transactionHash === null) ||
+        (receipt.transactionHash !== null &&
+            live.transactionHash !== null &&
+            normalizeHex(receipt.transactionHash) === normalizeHex(live.transactionHash));
+    const txLiveAvailable = live.transactionHash !== null || receipt.transactionHash === null;
+    const titleEqual =
+        (receipt.reportTitle === null && live.reportTitle === null) ||
+        (receipt.reportTitle !== null &&
+            live.reportTitle !== null &&
+            receipt.reportTitle === live.reportTitle);
+    const titleLiveAvailable = live.reportTitle !== null || receipt.reportTitle === null;
+    const ledgerEqual = receipt.ledgerSequence === live.ledgerSequence;
+    const ledgerLiveAvailable =
+        live.ledgerSequence !== null || receipt.ledgerSequence === null;
+    const matchesEqual = receipt.matchesCurrentContent === live.matchesCurrentContent;
+    const matchesLiveAvailable =
+        live.matchesCurrentContent !== null || receipt.matchesCurrentContent === null;
+
+    add(
+        'network',
+        'Network',
+        receipt.network,
+        live.network,
+        receipt.network === live.network,
+    );
+    add(
+        'contractId',
+        'Contract',
+        receipt.contractId,
+        live.contractId,
+        receipt.contractId === live.contractId,
+    );
+    add(
+        'reportDigest',
+        'Report digest',
+        receipt.reportDigest,
+        live.reportDigest,
+        normalizeHex(receipt.reportDigest) === normalizeHex(live.reportDigest),
+    );
+    add(
+        'previousDigest',
+        'Previous digest',
+        receipt.previousDigest ?? 'None',
+        live.previousDigest ?? 'None',
+        prevEqual,
+    );
+    add(
+        'transactionHash',
+        'Transaction hash',
+        receipt.transactionHash ?? 'None',
+        live.transactionHash ?? (receipt.transactionHash ? 'Unavailable' : 'None'),
+        txEqual,
+        txLiveAvailable,
+    );
+    add(
+        'submittingWallet',
+        'Submitting wallet',
+        receipt.submittingWallet,
+        live.submittingWallet,
+        receipt.submittingWallet === live.submittingWallet,
+    );
+    add(
+        'reportReference',
+        'Report reference',
+        receipt.reportReference ?? 'None',
+        live.reportReference ?? 'None',
+        (receipt.reportReference ?? null) === (live.reportReference ?? null),
+    );
+    add(
+        'reportTitle',
+        'Report title',
+        receipt.reportTitle ?? 'None',
+        live.reportTitle ?? (receipt.reportTitle ? 'Unavailable' : 'None'),
+        titleEqual,
+        titleLiveAvailable,
+    );
+    add(
+        'ledgerSequence',
+        'Ledger sequence',
+        receipt.ledgerSequence !== null ? String(receipt.ledgerSequence) : 'None',
+        live.ledgerSequence !== null
+            ? String(live.ledgerSequence)
+            : receipt.ledgerSequence !== null
+              ? 'Unavailable'
+              : 'None',
+        ledgerEqual,
+        ledgerLiveAvailable,
+    );
+    add(
+        'matchesCurrentContent',
+        'Current content match',
+        receipt.matchesCurrentContent === null ? 'Unknown' : yesNo(receipt.matchesCurrentContent),
+        live.matchesCurrentContent === null
+            ? receipt.matchesCurrentContent !== null
+                ? 'Unavailable'
+                : 'Unknown'
+            : yesNo(live.matchesCurrentContent),
+        matchesEqual,
+        matchesLiveAvailable,
+    );
+
+    return rows;
+}
+
 /** Trigger a browser download of a JSON receipt (no-op outside the browser). */
 export function downloadJsonFile(filename: string, payload: unknown): void {
     if (typeof document === 'undefined' || typeof URL === 'undefined') return;

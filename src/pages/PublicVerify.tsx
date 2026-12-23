@@ -17,6 +17,7 @@ import { crossCheckProof } from '../services/stellar/proof';
 import { parseProofInput } from '../services/stellar/verifyInput';
 import {
     buildProofReceipt,
+    buildReceiptComparisonRows,
     compareProofReceiptToLive,
     downloadJsonFile,
     parseProofReceiptJson,
@@ -41,6 +42,18 @@ const LABEL_CLASSES =
     'block text-[11.5px] font-medium uppercase tracking-[.06em] text-[#999]';
 const MONO_VALUE_CLASSES =
     'mt-1 block break-all font-mono text-[12.5px] leading-relaxed text-white';
+const RECEIPT_ROW_STATUS_CLASSES: Record<string, string> = {
+    mismatch: 'border-[rgba(255,45,85,.35)] bg-[rgba(255,45,85,.12)] text-[#ff7a94]',
+    unavailable: 'border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a]',
+    'not-compared': 'border-white/12 bg-white/[.04] text-[#aaa]',
+    match: 'border-mint/30 bg-mint/10 text-mint',
+};
+const RECEIPT_ROW_STATUS_LABELS: Record<string, string> = {
+    mismatch: 'Mismatch',
+    unavailable: 'Live unavailable',
+    'not-compared': 'Not compared',
+    match: 'Match',
+};
 
 type Status = 'idle' | 'loading' | 'found' | 'not-found' | 'error';
 
@@ -537,9 +550,9 @@ export default function PublicVerify() {
     const mismatched = chainFound && integrity.checked && !integrity.ok;
     const verifiedOnChain = chainFound && !mismatched;
     const notFoundValue = mode === 'tx' ? normalizeHash(rawTx) : submittedHash;
-    const receiptComparison =
+    const receiptLiveSnapshot =
         loadedReceipt && status === 'found' && result
-            ? compareProofReceiptToLive(loadedReceipt, {
+            ? {
                   network,
                   contractId,
                   reportDigest: digest,
@@ -557,8 +570,21 @@ export default function PublicVerify() {
                   matchesCurrentContent: lookup ? lookup.matchesCurrentContent : null,
                   mirrorFound: !!lookup,
                   contractVerified: !!chain,
-              })
+              }
             : null;
+    const receiptComparison =
+        loadedReceipt && receiptLiveSnapshot
+            ? compareProofReceiptToLive(loadedReceipt, receiptLiveSnapshot)
+            : null;
+    const receiptComparisonRows =
+        loadedReceipt && receiptLiveSnapshot
+            ? buildReceiptComparisonRows(loadedReceipt, receiptLiveSnapshot)
+            : [];
+    const otherReceiptIssues = receiptComparison
+        ? receiptComparison.issues.filter(
+              (issue) => !receiptComparisonRows.some((row) => row.field === issue.field),
+          )
+        : [];
 
     function buildCurrentReceipt(): ProofReceipt {
         const recordedAt = chain
@@ -820,13 +846,78 @@ export default function PublicVerify() {
                                         <p className="font-semibold">
                                             The receipt does not match the live proof:
                                         </p>
-                                        <ul className="mt-1 list-disc space-y-1 pl-[18px]">
-                                            {receiptComparison.issues.map((issue) => (
-                                                <li key={`${issue.field}:${issue.message}`}>
-                                                    {issue.message}
-                                                </li>
-                                            ))}
-                                        </ul>
+                                        <div className="mt-2 overflow-x-auto rounded-[10px] border border-white/10">
+                                            <table className="w-full border-collapse text-left text-[11px]">
+                                                <thead>
+                                                    <tr className="border-b border-white/10 text-[10px] uppercase tracking-[.05em] text-[#999]">
+                                                        <th className="p-2 font-semibold">Field</th>
+                                                        <th className="p-2 font-semibold">Receipt</th>
+                                                        <th className="p-2 font-semibold">Live proof</th>
+                                                        <th className="p-2 font-semibold">Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {receiptComparisonRows.map((row) => (
+                                                        <tr
+                                                            key={row.field}
+                                                            className={`border-t border-white/6 align-top ${
+                                                                row.status === 'mismatch'
+                                                                    ? 'bg-[rgba(255,45,85,.08)]'
+                                                                    : ''
+                                                            }`}
+                                                        >
+                                                            <td className="whitespace-nowrap p-2 font-medium text-[#ddd]">
+                                                                {row.label}
+                                                            </td>
+                                                            <td
+                                                                className={`break-all p-2 font-mono ${
+                                                                    row.status === 'mismatch'
+                                                                        ? 'text-[#ff9aae]'
+                                                                        : 'text-[#bbb]'
+                                                                }`}
+                                                            >
+                                                                {row.receiptValue}
+                                                            </td>
+                                                            <td
+                                                                className={`break-all p-2 font-mono ${
+                                                                    row.status === 'mismatch'
+                                                                        ? 'text-white'
+                                                                        : 'text-[#bbb]'
+                                                                }`}
+                                                            >
+                                                                {row.liveValue}
+                                                            </td>
+                                                            <td className="whitespace-nowrap p-2">
+                                                                <span
+                                                                    className={`inline-flex rounded-full border px-[8px] py-[2px] text-[10.5px] font-semibold ${
+                                                                        RECEIPT_ROW_STATUS_CLASSES[
+                                                                            row.status
+                                                                        ] ?? 'border-white/10 text-[#bbb]'
+                                                                    }`}
+                                                                >
+                                                                    {RECEIPT_ROW_STATUS_LABELS[
+                                                                        row.status
+                                                                    ] ?? row.status}
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        {otherReceiptIssues.length > 0 ? (
+                                            <ul className="mt-2 list-disc space-y-1 pl-[18px]">
+                                                {otherReceiptIssues.map((issue) => (
+                                                    <li key={`${issue.field}:${issue.message}`}>
+                                                        {issue.message}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : null}
+                                        <p className="mt-2 text-[11px] text-[#aaa]">
+                                            Live proof values are authoritative; receipt values are
+                                            shown only for comparison.
+                                        </p>
                                     </div>
                                 )
                             ) : status === 'not-found' ? (
