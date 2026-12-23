@@ -108,6 +108,10 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
                 <i className="fa-solid fa-chevron-up account-chevron shrink-0 text-[12px] text-[#888] transition duration-200 ease-in-out"></i>
             </button>
 
+            <div className="nav-tooltip" role="tooltip">
+                Account
+            </div>
+
             {createPortal(
                 <div
                     ref={menuRef}

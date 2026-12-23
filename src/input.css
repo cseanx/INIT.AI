@@ -322,9 +322,17 @@ html:not([data-theme='light']) .text-\[\#777\] {
 }
 
 .sidebar.collapsed nav a:hover .nav-tooltip,
-.sidebar.collapsed .sidebar-bottom a:hover .nav-tooltip {
+.sidebar.collapsed .sidebar-bottom a:hover .nav-tooltip,
+.sidebar.collapsed .account-section:hover .nav-tooltip,
+.sidebar.collapsed .sidebar-head .toggle-btn:hover .nav-tooltip,
+.sidebar.collapsed .sidebar-head .toggle-btn:focus-visible .nav-tooltip {
     opacity: 1;
     visibility: visible;
+}
+
+.sidebar.collapsed .account-section.open .nav-tooltip {
+    opacity: 0;
+    visibility: hidden;
 }
 
 [data-theme='light'] .nav-tooltip {
@@ -546,6 +554,7 @@ html:not([data-theme='light']) .text-\[\#777\] {
         left 200ms ease-out,
         transform 200ms ease-out,
         background-color .2s ease,
+        border-color .2s ease,
         color .2s ease;
 }
 
@@ -610,6 +619,18 @@ nav a span,
     height: 90px; /* 48px logo + 10px gap + 32px chevron */
 }
 
+.sidebar.collapsed .sidebar-head::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    width: 26px;
+    height: 1px;
+    background: rgba(255, 255, 255, .1);
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
 .sidebar.collapsed .logo {
     gap: 0;
 }
@@ -617,11 +638,43 @@ nav a span,
 .sidebar.collapsed .sidebar-head .toggle-btn {
     top: 58px;
     left: 50%;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .035);
+    color: rgba(255, 255, 255, .62);
     transform: translate(-50%, 0);
+}
+
+.sidebar.collapsed .sidebar-head .toggle-btn:hover,
+.sidebar.collapsed .sidebar-head .toggle-btn:focus-visible {
+    border-color: rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .09);
+    color: #fff;
+}
+
+.sidebar.collapsed .sidebar-head .toggle-btn .nav-tooltip {
+    left: calc(100% + 22px);
 }
 
 .sidebar.collapsed .sidebar-head .toggle-btn i {
     transform: rotate(180deg);
+}
+
+[data-theme='light'] .sidebar.collapsed .sidebar-head::after {
+    background: rgba(20, 25, 35, .12);
+}
+
+[data-theme='light'] .sidebar.collapsed .sidebar-head .toggle-btn {
+    border-color: rgba(20, 25, 35, .12);
+    background: rgba(20, 25, 35, .04);
+    color: rgba(20, 25, 35, .55);
+}
+
+[data-theme='light'] .sidebar.collapsed .sidebar-head .toggle-btn:hover,
+[data-theme='light'] .sidebar.collapsed .sidebar-head .toggle-btn:focus-visible {
+    border-color: rgba(20, 25, 35, .2);
+    background: rgba(20, 25, 35, .08);
+    color: #181a20;
 }
 
 .sidebar.collapsed .logo-text {
@@ -717,6 +770,23 @@ nav a span,
         box-shadow:
             0 0 0 1px rgba(var(--accent-glow), .28),
             0 6px 18px rgba(var(--accent-glow), .18);
+    }
+
+    .sidebar.atlas-sidebar.collapsed .account-trigger {
+        padding: 4px;
+        gap: 0;
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .sidebar.atlas-sidebar.collapsed .account-trigger:hover,
+    .sidebar.atlas-sidebar.collapsed .account-section.open .account-trigger {
+        background: rgba(255, 255, 255, .07);
+    }
+
+    [data-theme='light'] .sidebar.atlas-sidebar.collapsed .account-trigger:hover,
+    [data-theme='light'] .sidebar.atlas-sidebar.collapsed .account-section.open .account-trigger {
+        background: rgba(20, 25, 35, .06);
     }
 
     .sidebar.atlas-sidebar.is-rail-hidden {
@@ -1263,6 +1333,10 @@ p {
     }
 
     .sidebar-head .toggle-btn {
+        display: none;
+    }
+
+    .sidebar.collapsed .sidebar-head::after {
         display: none;
     }
 

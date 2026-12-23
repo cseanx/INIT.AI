@@ -71,6 +71,9 @@ export default function Sidebar({
                     aria-expanded={!collapsed}
                 >
                     <i className="fa-solid fa-chevron-left text-[12px]"></i>
+                    <span className="nav-tooltip" role="tooltip">
+                        {collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    </span>
                 </button>
                 <button
                     type="button"
