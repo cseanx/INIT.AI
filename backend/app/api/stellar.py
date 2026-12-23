@@ -33,6 +33,79 @@ router = APIRouter(prefix="/stellar", tags=["stellar"])
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _CONTRACT_ID = re.compile(r"^C[A-Z2-7]{55}$")
 
+_EXAMPLE_CONTRACT = "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"
+_EXAMPLE_DIGEST = "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b"
+_EXAMPLE_TX = "4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532"
+_EXAMPLE_WALLET = "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR"
+_LOOKUP_EXAMPLE = {
+    "stellarHash": _EXAMPLE_DIGEST,
+    "prevHash": None,
+    "txHash": _EXAMPLE_TX,
+    "contractId": _EXAMPLE_CONTRACT,
+    "network": "testnet",
+    "wallet": _EXAMPLE_WALLET,
+    "status": "confirmed",
+    "createdAt": "2026-12-17T00:23:01Z",
+    "reportId": 22,
+    "reportTitle": "Q3 Urban Heat Assessment",
+    "matchesCurrentContent": True,
+}
+_DIRECTORY_EXAMPLE = {
+    "network": "testnet",
+    "contractId": _EXAMPLE_CONTRACT,
+    "total": 9,
+    "offset": 0,
+    "limit": 20,
+    "hasMore": False,
+    "nextOffset": None,
+    "adoption": {
+        "network": "testnet",
+        "targetAttestations": 3,
+        "targetWallets": 2,
+        "confirmedAttestations": 9,
+        "uniqueWallets": 8,
+        "attestationsMet": True,
+        "walletsMet": True,
+        "latestConfirmedAt": "2026-12-21T02:18:39.108877Z",
+    },
+    "attestations": [
+        {
+            "stellarHash": _EXAMPLE_DIGEST,
+            "prevHash": None,
+            "txHash": _EXAMPLE_TX,
+            "contractId": _EXAMPLE_CONTRACT,
+            "network": "testnet",
+            "wallet": _EXAMPLE_WALLET,
+            "reportId": 22,
+            "reportTitle": "Q3 Urban Heat Assessment",
+            "ledger": 6288665,
+            "createdAt": "2026-12-17T00:23:01Z",
+            "matchesCurrentContent": True,
+            "publicVerifyPath": f"/verify?hash={_EXAMPLE_DIGEST}&network=testnet",
+            "explorerTxUrl": f"https://stellar.expert/explorer/testnet/tx/{_EXAMPLE_TX}",
+        }
+    ],
+}
+_TX_LOOKUP_EXAMPLE = {
+    "txHash": _EXAMPLE_TX,
+    "network": "testnet",
+    "stellarHash": _EXAMPLE_DIGEST,
+    "prevHash": None,
+    "contractId": _EXAMPLE_CONTRACT,
+    "wallet": _EXAMPLE_WALLET,
+    "reportRef": "22",
+    "ledger": 6288665,
+    "recordedAt": "2026-12-17T00:23:01Z",
+    "source": "mirror",
+    "mirror": _LOOKUP_EXAMPLE,
+}
+_SIMULATE_EXAMPLE = {
+    "ok": True,
+    "code": "OK",
+    "message": "Simulation succeeded — the transaction is ready to sign.",
+    "data": {"rpcResult": {"minResourceFee": "100", "latestLedger": 6405235}},
+}
+
 
 class GeoJsonHashRequest(BaseModel):
     """Arbitrary GeoJSON object to hash deterministically (Week 2 pipeline)."""
@@ -204,7 +277,17 @@ def hash_geojson(body: GeoJsonHashRequest) -> GeoJsonHashResponse:
     return GeoJsonHashResponse(canonical_json=canonical, hash=geojson_hash(body.geojson))
 
 
-@router.post("/simulate", response_model=SimulateResponse)
+@router.post(
+    "/simulate",
+    response_model=SimulateResponse,
+    summary="Simulate a Soroban attestation transaction",
+    responses={
+        200: {
+            "description": "Structured simulation result with a stable code.",
+            "content": {"application/json": {"example": _SIMULATE_EXAMPLE}},
+        }
+    },
+)
 def simulate(body: SimulateRequest) -> SimulateResponse:
     """Week 2: Soroban RPC simulation proxy with structured errors.
 
@@ -239,7 +322,17 @@ def simulate(body: SimulateRequest) -> SimulateResponse:
     return SimulateResponse(ok=result.ok, code=result.code, message=result.message, data=result.data)
 
 
-@router.get("/attestations", response_model=PublicAttestationDirectory)
+@router.get(
+    "/attestations",
+    response_model=PublicAttestationDirectory,
+    summary="List confirmed public attestations",
+    responses={
+        200: {
+            "description": "Confirmed proofs for the contract plus the global adoption snapshot.",
+            "content": {"application/json": {"example": _DIRECTORY_EXAMPLE}},
+        }
+    },
+)
 def list_public_attestations(
     network: str | None = Query(None, description="testnet or mainnet"),
     contract_id: str | None = Query(
@@ -385,7 +478,17 @@ def list_public_attestations(
     )
 
 
-@router.get("/attestation/{report_hash}", response_model=AttestationLookup)
+@router.get(
+    "/attestation/{report_hash}",
+    response_model=AttestationLookup,
+    summary="Look up an attestation by report digest",
+    responses={
+        200: {
+            "description": "Stored proof record with current-content comparison.",
+            "content": {"application/json": {"example": _LOOKUP_EXAMPLE}},
+        }
+    },
+)
 def lookup_attestation(
     report_hash: str,
     network: str | None = Query(None, description="testnet or mainnet"),
@@ -414,7 +517,17 @@ def lookup_attestation(
     return _attestation_lookup_from_record(record)
 
 
-@router.get("/attestation/tx/{tx_hash}", response_model=TxAttestationLookup)
+@router.get(
+    "/attestation/tx/{tx_hash}",
+    response_model=TxAttestationLookup,
+    summary="Look up an attestation by transaction hash",
+    responses={
+        200: {
+            "description": "Mirror or Horizon-resolved proof for the transaction hash.",
+            "content": {"application/json": {"example": _TX_LOOKUP_EXAMPLE}},
+        }
+    },
+)
 def lookup_attestation_by_tx(
     tx_hash: str,
     network: str | None = Query(None, description="testnet or mainnet"),

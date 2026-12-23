@@ -170,6 +170,8 @@ Backend services:
 - `backend/app/services/stellar_codec.py` — Soroban value encoding/decoding helpers.
 - `backend/app/api/stellar.py` and `backend/app/api/reports.py` — public lookup/simulation routes and attestation persistence.
 
+The public Stellar endpoints (`/attestations`, digest lookup, tx-hash lookup, and `/simulate`) include summaries and ready-to-copy response examples in the interactive OpenAPI docs at [https://api.initai.site/docs](https://api.initai.site/docs).
+
 ### Horizon validation before storage
 
 `POST /api/reports/{id}/attestation` rejects fabricated transactions with HTTP 422 and rejects edited reports with HTTP 409. The backend checks that the transaction:
