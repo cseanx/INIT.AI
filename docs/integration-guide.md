@@ -303,6 +303,12 @@ npm run smoke:week2
 # Week 4 validation: public APIs, tx-hash lookup, direct Soroban verify(hash),
 # adoption target, and canonicalization determinism
 npm run validate:week4
+
+# Reviewer proof CLI: digest, transaction hash, or downloaded receipt
+npm run verify:proof -- --hash <64-hex>
+npm run verify:proof -- --tx <64-hex>
+npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
+npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
 ```
 
 The Week 4 script requires no keys and writes a machine-readable snapshot when `--out` is passed:

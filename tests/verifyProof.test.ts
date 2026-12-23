@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error -- standalone Node CLI module (no TS declarations needed for runtime tests)
+import {
+    compareReceiptToLive,
+    parseArgs,
+    validateReceipt,
+} from '../scripts/verify-proof.mjs';
+
+const HASH = 'a'.repeat(64);
+const PREV = 'b'.repeat(64);
+const TX = 'c'.repeat(64);
+const WALLET = 'G' + 'B'.repeat(55);
+const CONTRACT = 'C' + 'A'.repeat(55);
+const TRUST_BOUNDARY =
+    'This receipt records that a wallet submitted this SHA-256 digest to the INIT.AI SpatialAttestationRegistry contract on Stellar at the recorded ledger time. It proves existence and time, not the scientific accuracy of the heat data, the identity or LGU authorization of the signer, or government endorsement. Raw report content, place names, and coordinates remain off-chain with INIT.AI.';
+
+function receipt(overrides: Record<string, unknown> = {}) {
+    return {
+        schema: 'initai-proof-receipt/v1',
+        generatedAt: '2026-12-15T10:00:00.000Z',
+        network: 'testnet',
+        contractId: CONTRACT,
+        reportDigest: HASH,
+        previousDigest: PREV,
+        transactionHash: TX,
+        submittingWallet: WALLET,
+        reportReference: '7',
+        reportTitle: 'Q3 Urban Heat Island Summary',
+        ledgerSequence: 4309716,
+        recordedAt: '2026-08-24T11:39:59Z',
+        matchesCurrentContent: true,
+        verification: {
+            mirrorLookup: 'found',
+            contractReadback: 'verified',
+            integrity: { checked: true, ok: true, issues: [] },
+        },
+        explorer: {
+            transaction: `https://stellar.expert/explorer/testnet/tx/${TX}`,
+            contract: `https://stellar.expert/explorer/testnet/contract/${CONTRACT}`,
+            wallet: `https://stellar.expert/explorer/testnet/account/${WALLET}`,
+        },
+        publicVerifyPath: `/verify?hash=${HASH}&network=testnet`,
+        previousProofPath: `/verify?hash=${PREV}&network=testnet`,
+        trustBoundary: TRUST_BOUNDARY,
+        ...overrides,
+    };
+}
+
+function live(overrides: Record<string, unknown> = {}) {
+    return {
+        network: 'testnet',
+        contractId: CONTRACT,
+        reportDigest: HASH,
+        previousDigest: PREV,
+        transactionHash: TX,
+        submittingWallet: WALLET,
+        reportReference: '7',
+        reportTitle: 'Q3 Urban Heat Island Summary',
+        ledgerSequence: 4309716,
+        matchesCurrentContent: true,
+        mirrorFound: true,
+        contractVerified: true,
+        ...overrides,
+    };
+}
+
+describe('verify-proof CLI arguments', () => {
+    it('accepts positional and explicit proof targets', () => {
+        expect(parseArgs([HASH]).hash).toBe(HASH);
+        expect(parseArgs([`${HASH}.json`]).receipt).toBe(`${HASH}.json`);
+        expect(parseArgs(['--hash', HASH, '--network', 'testnet'])).toMatchObject({
+            hash: HASH,
+            network: 'testnet',
+        });
+        expect(parseArgs(['--tx', TX, '--json'])).toMatchObject({ tx: TX, json: true });
+        expect(parseArgs(['--receipt', 'proof.json', '--offline'])).toMatchObject({
+            receipt: 'proof.json',
+            offline: true,
+        });
+    });
+
+    it('rejects multiple targets and unknown flags', () => {
+        expect(parseArgs(['--hash', HASH, '--tx', TX]).error).toMatch(/exactly one/i);
+        expect(parseArgs([HASH, '--receipt', 'proof.json']).error).toMatch(/exactly one/i);
+        expect(parseArgs(['--bogus']).error).toMatch(/unknown/i);
+        expect(parseArgs([]).error).toMatch(/provide/i);
+    });
+});
+
+describe('verify-proof receipt validation', () => {
+    it('accepts a valid v1 receipt', () => {
+        const result = validateReceipt(receipt());
+        expect(result.ok).toBe(true);
+        expect(result.issues).toEqual([]);
+    });
+
+    it('reports tampered fields and broken links', () => {
+        const result = validateReceipt(
+            receipt({
+                schema: 'initai-proof-receipt/v2',
+                reportDigest: 'bad',
+                contractId: 'bad',
+                trustBoundary: '',
+                explorer: {
+                    transaction: 'https://example.test/tx',
+                    contract: 'https://example.test/contract',
+                    wallet: 'https://example.test/wallet',
+                },
+                publicVerifyPath: '/verify?hash=wrong',
+            }),
+        );
+        expect(result.ok).toBe(false);
+        expect(result.issues.map((issue: { field: string }) => issue.field)).toEqual(
+            expect.arrayContaining([
+                'schema',
+                'contractId',
+                'reportDigest',
+                'explorer.transaction',
+                'explorer.contract',
+                'explorer.wallet',
+                'publicVerifyPath',
+                'trustBoundary',
+            ]),
+        );
+    });
+
+    it('rejects a revision whose previous digest equals the report digest', () => {
+        const result = validateReceipt(receipt({ previousDigest: HASH }));
+        expect(result.ok).toBe(false);
+        expect(result.issues.some((issue: { field: string }) => issue.field === 'previousDigest')).toBe(
+            true,
+        );
+    });
+});
+
+describe('verify-proof live comparison', () => {
+    it('passes when the receipt matches the mirror and chain', () => {
+        expect(compareReceiptToLive(receipt(), live())).toEqual({
+            checked: true,
+            ok: true,
+            issues: [],
+        });
+    });
+
+    it('reports wallet, digest, ledger, tx, and readback mismatches', () => {
+        const result = compareReceiptToLive(
+            receipt(),
+            live({
+                contractId: 'C' + 'Z'.repeat(55),
+                submittingWallet: 'G' + 'D'.repeat(55),
+                ledgerSequence: 99,
+                transactionHash: 'd'.repeat(64),
+                reportDigest: 'e'.repeat(64),
+                previousDigest: null,
+                mirrorFound: true,
+                contractVerified: false,
+            }),
+        );
+        expect(result.ok).toBe(false);
+        expect(result.issues.map((issue: { field: string }) => issue.field)).toEqual(
+            expect.arrayContaining([
+                'contractId',
+                'reportDigest',
+                'previousDigest',
+                'transactionHash',
+                'submittingWallet',
+                'ledgerSequence',
+                'contractReadback',
+            ]),
+        );
+    });
+});

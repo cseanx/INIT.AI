@@ -90,6 +90,19 @@ Latest run: **11/11 checks passing** — see [`validation-output.json`](validati
 | Public verifier page (`/verify?hash=…&network=testnet`) | HTTP 200 |
 | Committed contract artifact + deployment manifest | 28,853 bytes; SHA-256 `83f8ce…766bf5` matches manifest |
 
+### Reviewer proof CLI
+
+`npm run verify:proof` is a keyless standalone verifier for a digest, a transaction hash, or a downloaded receipt:
+
+```bash
+npm run verify:proof -- --hash 1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b
+npm run verify:proof -- --tx 4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532
+npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
+npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
+```
+
+It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json).
+
 ---
 
 ## 4. Failure-path validation sign-off
@@ -157,6 +170,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 - [E2E QA checklist](../qa-checklist.md)
 - [LGU quickstart guide](../lgu-quickstart.md)
 - [Live validation output](validation-output.json)
+- [Sample proof receipt](sample-proof-receipt.json) · `npm run verify:proof`
 - [Contract source + README](../../contracts/soroban/README.md) · [Testnet deployment manifest](../../contracts/soroban/deployments/testnet.json)
 - [Week 1](../week-1/README.md) · [Week 2](../week-2/README.md) · [Week 3](../week-3/README.md) evidence indexes
 - [MIT License](../../LICENSE)
