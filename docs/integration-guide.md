@@ -211,12 +211,15 @@ Backend simulation codes also include `TIMEOUT`, `RPC_HTTP_ERROR`, `OK`, and res
 
 ### Public verifier (`/verify`)
 
-Open `https://www.initai.site/verify` and paste either:
+Open `https://www.initai.site/verify` and paste:
 
-- a 64-character report SHA-256 digest, or
-- a Stellar transaction hash (switch **By transaction hash**), or
-- a deep link: `/verify?hash=<digest>&network=testnet` or `/verify?tx=<tx_hash>&network=testnet`, or
+- a 64-character report SHA-256 digest or Stellar transaction hash (use the toggle to choose the raw-hash interpretation), or
+- a share link: `/verify?hash=<digest>&network=testnet` or `/verify?tx=<tx_hash>&network=testnet`, or
+- a Stellar Expert transaction URL (`https://stellar.expert/explorer/testnet/tx/<hash>`), or
+- a public API lookup URL (`https://api.initai.site/api/stellar/attestation/<digest>` or `.../attestation/tx/<hash>`), or
 - a downloaded `initai-proof-receipt/v1` JSON file (**Verify a receipt file**) — it is validated structurally, prefilled into the verifier, and compared field-by-field with the live mirror/contract proof.
+
+Recognized links auto-detect digest vs transaction mode, network (`testnet` / `mainnet`), and optional contract id.
 
 The result view also offers **Download proof receipt** (JSON) and **Print proof** — the latter switches to a clean print-only certificate with the proof fields, explorer/verifier URLs, verification state, and trust-boundary disclosure for archival PDFs.
 

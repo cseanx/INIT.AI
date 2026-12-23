@@ -14,6 +14,7 @@ import {
 } from '../services/stellar/client';
 import { fetchChainAttestation } from '../services/stellar/attestation';
 import { crossCheckProof } from '../services/stellar/proof';
+import { parseProofInput } from '../services/stellar/verifyInput';
 import {
     buildProofReceipt,
     compareProofReceiptToLive,
@@ -365,12 +366,15 @@ export default function PublicVerify() {
 
     function handleSubmit(event: FormEvent) {
         event.preventDefault();
-        const normalized = normalizeHash(input);
-        if (!HASH_RE.test(normalized)) {
+        const parsed = parseProofInput(input, mode);
+        if (!parsed.ok) {
+            setInputError(parsed.error);
+            return;
+        }
+        const targetNetwork = parsed.network ?? network;
+        if (parsed.network && parsed.network !== network && !available[parsed.network]) {
             setInputError(
-                mode === 'tx'
-                    ? 'Enter a 64-character Stellar transaction hash.'
-                    : 'Enter a 64-character SHA-256 hex digest.',
+                `Stellar ${parsed.network === 'mainnet' ? 'Mainnet' : 'Testnet'} is not enabled in this deployment.`,
             );
             return;
         }
@@ -378,17 +382,23 @@ export default function PublicVerify() {
         setLoadedReceipt(null);
         setLoadedReceiptName(null);
         setReceiptError(null);
+        if (parsed.network && parsed.network !== network) {
+            setNetwork(parsed.network);
+        }
+        setMode(parsed.mode);
+        setInput(parsed.value);
         const next = new URLSearchParams(params);
         next.delete('digest');
         next.delete('contract');
-        if (mode === 'tx') {
+        if (parsed.mode === 'tx') {
             next.delete('hash');
-            next.set('tx', normalized);
+            next.set('tx', parsed.value);
         } else {
             next.delete('tx');
-            next.set('hash', normalized);
+            next.set('hash', parsed.value);
         }
-        next.set('network', network);
+        next.set('network', targetNetwork);
+        if (parsed.contractId) next.set('contract', parsed.contractId);
         setParams(next);
         setReload((value) => value + 1);
     }
@@ -667,9 +677,7 @@ export default function PublicVerify() {
                             ))}
                         </div>
                         <label htmlFor="verify-hash" className={LABEL_CLASSES}>
-                            {mode === 'tx'
-                                ? 'Stellar transaction hash'
-                                : 'Report digest · SHA-256'}
+                            Report digest, transaction hash, or proof link
                         </label>
                         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                             <input
@@ -680,11 +688,7 @@ export default function PublicVerify() {
                                     setInput(event.target.value);
                                     if (inputError) setInputError(null);
                                 }}
-                                placeholder={
-                                    mode === 'tx'
-                                        ? 'Paste a 64-character Stellar transaction hash'
-                                        : 'Paste a 64-character SHA-256 hex digest'
-                                }
+                                placeholder="Paste a digest, tx hash, /verify link, or Stellar Expert tx URL"
                                 autoComplete="off"
                                 spellCheck={false}
                                 aria-invalid={displayHashError ? true : undefined}
@@ -711,9 +715,10 @@ export default function PublicVerify() {
                                 id="verify-hash-help"
                                 className="mt-2 text-[12px] leading-relaxed text-[#888]"
                             >
-                                No account or wallet needed. Paste either a report digest or a Stellar
-                                transaction hash; the check reads INIT.AI&apos;s public proof index and
-                                the Soroban contract directly.
+                                No account or wallet needed. Paste a report digest, transaction hash,
+                                /verify link, Stellar Expert transaction URL, or public API lookup URL.
+                                Raw hashes use the selected lookup type; links auto-detect network and
+                                type.
                             </p>
                         )}
                     </form>
