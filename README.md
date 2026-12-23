@@ -357,11 +357,11 @@ One table for reviewers - everything needed to verify this project:
 | Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (10 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (13 GeoJSON vectors) |
 | XDR-prepare | `GET /api/reports/{id}/xdr-prepare` → `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |
 | Simulation | `POST /api/stellar/simulate {xdr}` → `{ok, code, message}` — structured codes in [`docs/rpc-errors.md`](docs/rpc-errors.md) |
-| Validation | [`docs/qa-checklist.md`](docs/qa-checklist.md) (E2E + Week 4 failure-path sign-off) · [`docs/lgu-quickstart.md`](docs/lgu-quickstart.md) (LGU guide) · `npm run validate:week4` → 11/11 checks |
+| Validation | [`docs/qa-checklist.md`](docs/qa-checklist.md) (E2E + Week 4 failure-path sign-off) · [`docs/lgu-quickstart.md`](docs/lgu-quickstart.md) (LGU guide) · `npm run validate:week4` → 16/16 checks |
 | GeoJSON hash | `POST /api/stellar/geojson-hash` → `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
-| Latest local verification | Contract `15` tests, backend `177 passed`, frontend `94 passed` (16 files), production build passed, Week 4 live validation `11/11` checks passed. |
+| Latest local verification | Contract `15` tests, backend `177 passed`, frontend `94 passed` (16 files), production build passed, Week 4 live validation `16/16` checks passed. |
 
 ## Current Testnet Contract
 
@@ -404,7 +404,7 @@ is the first attested version (`prev_hash: null`).
 > production attestations across eight distinct wallets (`source: web`,
 > `verified_via: horizon`, `prev_hash: null`), plus documented v3 smoke tests
 > and historical on-chain records. Reproduce with `npm run validate:week4`
-> (11/11 checks; [`docs/week-4/validation-output.json`](docs/week-4/validation-output.json)).
+> (16/16 checks; [`docs/week-4/validation-output.json`](docs/week-4/validation-output.json)).
 > Full QA matrix: [`docs/qa-checklist.md`](docs/qa-checklist.md).
 
 ### Active v3 contract smoke test and historical receipts

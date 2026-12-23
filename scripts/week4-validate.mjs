@@ -16,9 +16,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     Account,
+    Address,
     Contract,
     Networks,
     TransactionBuilder,
+    nativeToScVal,
     rpc,
     scValToNative,
     xdr,
@@ -32,6 +34,9 @@ const CONTRACT_ID =
     process.env.STELLAR_TESTNET_CONTRACT_ID ??
     'CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3';
 const READ_ONLY_SOURCE = 'GAVQ7SYP6ZTGDASVMOVA3SNO2IAJIJYH6F6BOFWX465CPMQ4GVIO43LS';
+const SIMULATION_SOURCE =
+    process.env.STELLAR_SOURCE ??
+    'GBBU32EB3VNOIGDS6GUJ6JWWONQ6NP73BRG6IVE5D4BV3LCTYEJJFAHY';
 const MIN_RECEIPTS = 3;
 const MIN_WALLETS = 2;
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -66,6 +71,20 @@ async function requestJson(url, options = {}) {
         throw new Error(`${res.status} ${url}: ${JSON.stringify(body)}`);
     }
     return body;
+}
+
+/** Like requestJson, but returns status/body for expected failure-path probes. */
+async function requestStatus(url, options = {}) {
+    const res = await fetch(url, {
+        ...options,
+        headers: {
+            accept: 'application/json',
+            'user-agent': 'INIT.AI-week4-validate/1.0',
+            ...(options.headers ?? {}),
+        },
+    });
+    const body = await res.json().catch(() => null);
+    return { status: res.status, body };
 }
 
 const isHex64 = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/i.test(value);
@@ -245,14 +264,46 @@ try {
         { canonicalJson: first?.canonicalJson, hash: first?.hash },
     );
 
-    // 7. Direct Soroban verify(hash) readback (no INIT.AI database)
+    // 7. Direct Soroban verify(hash) readback for every production receipt
     const server = new rpc.Server(RPC);
     const contract = new Contract(CONTRACT_ID);
-    const verifyNative = await simulateRead(
-        server,
-        contract.call('verify', xdr.ScVal.scvBytes(Buffer.from(sample.digest, 'hex'))),
-    );
-    const chain = nativeAttestation(verifyNative);
+    const chainByDigest = new Map();
+    const chainMismatches = [];
+    for (const receipt of receipts) {
+        try {
+            const chainRecord = nativeAttestation(
+                await simulateRead(
+                    server,
+                    contract.call(
+                        'verify',
+                        xdr.ScVal.scvBytes(Buffer.from(receipt.digest, 'hex')),
+                    ),
+                ),
+            );
+            chainByDigest.set(receipt.digest, chainRecord);
+            const matches =
+                chainRecord?.hash === receipt.digest &&
+                chainRecord?.submitter === receipt.wallet &&
+                chainRecord?.reportId === String(receipt.reportId) &&
+                (receipt.prevHash
+                    ? chainRecord?.prevHash === receipt.prevHash
+                    : chainRecord?.prevHash === null);
+            if (!matches) {
+                chainMismatches.push({
+                    reportId: receipt.reportId,
+                    digest: short(receipt.digest),
+                    chainRecord,
+                });
+            }
+        } catch (err) {
+            chainMismatches.push({
+                reportId: receipt.reportId,
+                digest: short(receipt.digest),
+                error: err instanceof Error ? err.message : String(err),
+            });
+        }
+    }
+    const chain = chainByDigest.get(sample.digest) ?? null;
     addCheck(
         'soroban-verify-readback',
         chain?.hash === sample.digest &&
@@ -260,6 +311,15 @@ try {
             chain?.reportId === String(sample.reportId) &&
             (sample.prevHash ? chain?.prevHash === sample.prevHash : chain?.prevHash === null),
         chain,
+    );
+    addCheck(
+        'soroban-verify-all-receipts',
+        receipts.length > 0 && chainMismatches.length === 0,
+        {
+            verifiedReceipts: receipts.length - chainMismatches.length,
+            totalReceipts: receipts.length,
+            mismatches: chainMismatches,
+        },
     );
 
     // 8. On-chain total_attestations
@@ -280,7 +340,75 @@ try {
         `${WEB}/verify?hash=${short(sample.digest)}&network=${NETWORK} -> HTTP ${pageRes.status}`,
     );
 
-    // 10. Committed deployment manifest + WASM checksum
+    // 10. Live read-only failure probes (no signatures, no writes)
+    const unknownLookup = await requestStatus(
+        `${API}/api/stellar/attestation/${'0'.repeat(64)}?network=${NETWORK}`,
+    );
+    addCheck(
+        'failure-unknown-digest-404',
+        unknownLookup.status === 404,
+        { status: unknownLookup.status, detail: unknownLookup.body?.detail ?? null },
+    );
+
+    const invalidLookup = await requestStatus(
+        `${API}/api/stellar/attestation/not-a-hash?network=${NETWORK}`,
+    );
+    addCheck(
+        'failure-invalid-digest-422',
+        invalidLookup.status === 422,
+        { status: invalidLookup.status, detail: invalidLookup.body?.detail ?? null },
+    );
+
+    const invalidXdr = await requestStatus(`${API}/api/stellar/simulate`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ xdr: '!'.repeat(24), network: NETWORK }),
+    });
+    const invalidXdrCode = invalidXdr.body?.detail?.code ?? invalidXdr.body?.code ?? null;
+    addCheck(
+        'failure-invalid-xdr-422',
+        invalidXdr.status === 422 && invalidXdrCode === 'INVALID_XDR',
+        { status: invalidXdr.status, code: invalidXdrCode },
+    );
+
+    const simSource = await server
+        .getAccount(SIMULATION_SOURCE)
+        .catch(() => new Account(SIMULATION_SOURCE, '0'));
+    const duplicateTx = new TransactionBuilder(simSource, {
+        fee: prep?.fee ?? '10000',
+        networkPassphrase: Networks.TESTNET,
+    })
+        .addOperation(
+            contract.call(
+                'attest',
+                new Address(SIMULATION_SOURCE).toScVal(),
+                xdr.ScVal.scvBytes(Buffer.from(sample.digest, 'hex')),
+                nativeToScVal(String(sample.reportId), { type: 'string' }),
+                xdr.ScVal.scvVoid(),
+            ),
+        )
+        .setTimeout(prep?.timeoutSeconds ?? 60)
+        .build();
+    const duplicateSimulation = await requestStatus(`${API}/api/stellar/simulate`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ xdr: duplicateTx.toXdr(), network: NETWORK }),
+    });
+    const duplicateCode = duplicateSimulation.body?.code ?? null;
+    addCheck(
+        'failure-duplicate-simulation',
+        duplicateSimulation.status === 200 &&
+            duplicateSimulation.body?.ok === false &&
+            ['DUPLICATE_HASH', 'CONTRACT_ERROR'].includes(duplicateCode),
+        {
+            status: duplicateSimulation.status,
+            ok: duplicateSimulation.body?.ok ?? null,
+            code: duplicateCode,
+            signedOrSubmitted: false,
+        },
+    );
+
+    // 11. Committed deployment manifest + WASM checksum
     const manifestPath = resolve(ROOT, 'contracts/soroban/deployments/testnet.json');
     const artifactPath = resolve(
         ROOT,
@@ -318,6 +446,7 @@ try {
             activeV3ProductionAttestations: receipts.length,
             uniqueWallets: uniqueWallets.length,
             walletAddresses: uniqueWallets,
+            onChainVerifiedReceipts: receipts.length - chainMismatches.length,
             onChainTotalAttestations: Number(total),
             targetMet: receipts.length >= MIN_RECEIPTS && uniqueWallets.length >= MIN_WALLETS,
         },
@@ -343,6 +472,17 @@ try {
             manifestContractId: manifest.contract_id,
             wasmBytes: artifact.length,
             sha256: artifactSha,
+        },
+        failureProbes: {
+            unknownDigest: { status: unknownLookup.status },
+            invalidDigest: { status: invalidLookup.status },
+            invalidXdr: { status: invalidXdr.status, code: invalidXdrCode },
+            duplicateSimulation: {
+                status: duplicateSimulation.status,
+                ok: duplicateSimulation.body?.ok ?? null,
+                code: duplicateCode,
+                signedOrSubmitted: false,
+            },
         },
         checks,
         receipts,

@@ -127,6 +127,6 @@ verified above.
 | Duplicate attestations | Contract duplicate guard + UI pre-check + backend simulation | Existing proof shown; `DUPLICATE_HASH` when detected; no new transaction signed; live v3 duplicate simulation rejected | Contract test `duplicate_hash_is_rejected`; `test_simulate_duplicate_maps_code`; `VerifyReportModal.tsx`; QA B1 |
 
 Reproducible live validation for the happy path and receipt/readback checks:
-`npm run validate:week4` → [`docs/week-4/validation-output.json`](week-4/validation-output.json) (11/11 checks).
+`npm run validate:week4` → [`docs/week-4/validation-output.json`](week-4/validation-output.json) (16/16 checks, including live read-only failure probes).
 
 All Week 1–4 items are implemented and evidenced above.

@@ -7,8 +7,8 @@
   "rpc": "https://soroban-testnet.stellar.org",
   "summary": {
     "ok": true,
-    "checksPassed": 11,
-    "checksTotal": 11
+    "checksPassed": 16,
+    "checksTotal": 16
   },
   "adoption": {
     "activeV3ProductionAttestations": 9,
@@ -23,6 +23,7 @@
       "GDPYC34KMSUNTG6SA4PFFTN6X2DIM6S4IKUHBJ5IQZVGXFKBOC77E4HZ",
       "GDXGB62XADQBUEM5NAF7W6R4WKFX44F24R5FTKLL3PBMO5NBAJTIUQ3J"
     ],
+    "onChainVerifiedReceipts": 9,
     "onChainTotalAttestations": 13,
     "targetMet": true
   },
@@ -55,6 +56,24 @@
     "manifestContractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
     "wasmBytes": 28853,
     "sha256": "83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5"
+  },
+  "failureProbes": {
+    "unknownDigest": {
+      "status": 404
+    },
+    "invalidDigest": {
+      "status": 422
+    },
+    "invalidXdr": {
+      "status": 422,
+      "code": "INVALID_XDR"
+    },
+    "duplicateSimulation": {
+      "status": 200,
+      "ok": false,
+      "code": "CONTRACT_ERROR",
+      "signedOrSubmitted": false
+    }
   },
   "checks": [
     {
@@ -126,6 +145,15 @@
       }
     },
     {
+      "name": "soroban-verify-all-receipts",
+      "ok": true,
+      "detail": {
+        "verifiedReceipts": 9,
+        "totalReceipts": 9,
+        "mismatches": []
+      }
+    },
+    {
       "name": "soroban-total-attestations",
       "ok": true,
       "detail": {
@@ -137,6 +165,40 @@
       "name": "public-verify-page",
       "ok": true,
       "detail": "https://www.initai.site/verify?hash=1779da39...ba142b&network=testnet -> HTTP 200"
+    },
+    {
+      "name": "failure-unknown-digest-404",
+      "ok": true,
+      "detail": {
+        "status": 404,
+        "detail": "No attestation exists for this hash."
+      }
+    },
+    {
+      "name": "failure-invalid-digest-422",
+      "ok": true,
+      "detail": {
+        "status": 422,
+        "detail": "reportHash must be 64 hex characters."
+      }
+    },
+    {
+      "name": "failure-invalid-xdr-422",
+      "ok": true,
+      "detail": {
+        "status": 422,
+        "code": "INVALID_XDR"
+      }
+    },
+    {
+      "name": "failure-duplicate-simulation",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ok": false,
+        "code": "CONTRACT_ERROR",
+        "signedOrSubmitted": false
+      }
     },
     {
       "name": "committed-contract-artifact",

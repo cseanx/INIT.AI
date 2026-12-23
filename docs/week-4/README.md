@@ -13,7 +13,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | Public verifier | [https://www.initai.site/verify](https://www.initai.site/verify) |
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) |
 | User guide | [https://docs.initai.site](https://docs.initai.site) |
-| Live validation output | [`validation-output.json`](validation-output.json) (11/11 checks passing) |
+| Live validation output | [`validation-output.json`](validation-output.json) (16/16 checks passing) |
 | Stellar integration guide | [`docs/integration-guide.md`](../integration-guide.md) |
 | Canonicalization specification | [`docs/canonical-v1.md`](../canonical-v1.md) + [`shared/canonical-v1-vectors.json`](../../shared/canonical-v1-vectors.json) |
 
@@ -34,7 +34,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | At least 3 confirmed Testnet attestations across at least 2 wallets | 9 confirmed active-v3 production attestations across 8 distinct wallets (below) |
 | Failure-path QA evidence | [`docs/qa-checklist.md`](../qa-checklist.md) §D and [`docs/rpc-errors.md`](../rpc-errors.md) |
 | Proof receipt download + file re-verification | Download `initai-proof-receipt/v1` from `/verify` or a verified report; **Verify a receipt file** validates schema/links/trust boundary and compares it with the live mirror + contract proof (`src/services/stellar/receipt.ts`, `src/pages/PublicVerify.tsx`, `tests/receipt.test.ts`) |
-| Reproducible validation | `npm run validate:week4` → `validation-output.json` (11/11 checks) |
+| Reproducible validation | `npm run validate:week4` → `validation-output.json` (16/16 checks, including all-receipt on-chain readback + failure probes) |
 
 ---
 
@@ -74,7 +74,7 @@ npm run validate:week4
 node scripts/week4-validate.mjs --out docs/week-4/validation-output.json
 ```
 
-Latest run: **11/11 checks passing** — see [`validation-output.json`](validation-output.json).
+Latest run: **16/16 checks passing** — see [`validation-output.json`](validation-output.json).
 
 | Check | Result |
 | --- | --- |
@@ -85,8 +85,13 @@ Latest run: **11/11 checks passing** — see [`validation-output.json`](validati
 | Public lookup by transaction hash (`GET /api/stellar/attestation/tx/{tx}`) | resolved digest matches report #22 proof |
 | Authoritative XDR preparation (`GET /api/reports/22/xdr-prepare`) | active v3 contract, 64-hex digest, `prevHash: null` |
 | GeoJSON canonicalization (`POST /api/stellar/geojson-hash` twice) | identical canonical JSON and hash both calls |
-| Direct Soroban `verify(hash)` readback | on-chain submitter, report id, ledger, and `prev_hash: null` match |
+| Direct Soroban `verify(hash)` readback (sample report #22) | on-chain submitter, report id, ledger, and `prev_hash: null` match |
+| Direct Soroban `verify(hash)` readback (all 9 production receipts) | **9/9** on-chain records match digest, wallet, report reference, and `prev_hash` |
 | Direct Soroban `total_attestations` read | 13 |
+| Live failure probe: unknown digest | HTTP `404` |
+| Live failure probe: invalid digest | HTTP `422` |
+| Live failure probe: malformed XDR | HTTP `422` · code `INVALID_XDR` |
+| Live failure probe: duplicate attestation simulation | `ok: false` · code `CONTRACT_ERROR` (structured rejection; nothing signed/submitted) |
 | Public verifier page (`/verify?hash=…&network=testnet`) | HTTP 200 |
 | Committed contract artifact + deployment manifest | 28,853 bytes; SHA-256 `83f8ce…766bf5` matches manifest |
 
@@ -119,6 +124,8 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 | Contract errors | `contracts/soroban/src/test.rs` (duplicate, auth, unknown/mismatched `prev_hash`, TTL); `backend/tests/test_stellar_verify.py` | Contract traps invalid writes; backend rejects mismatched proofs |
 | Duplicate attestations | Contract `duplicate_hash_is_rejected` (+ cross-submitter/report test); `test_simulate_duplicate_maps_code`; UI `isAlreadyVerified` pre-check; live v3 duplicate simulation rejection in QA B1 | Existing proof shown; no new transaction signed |
 
+`npm run validate:week4` adds four live read-only failure probes against production: unknown digest → `404`, invalid digest → `422`, malformed XDR → `422 INVALID_XDR`, and duplicate-attestation simulation rejected (`ok: false`, structured non-OK code) with no signature or submission. Results are stored under `failureProbes` in [`validation-output.json`](validation-output.json).
+
 ---
 
 ## 5. Test and build results
@@ -129,7 +136,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 | Backend tests | `cd backend && py -m pytest tests -q` | **177 passed** (tracked suite) |
 | Frontend tests | `npm test` | **94 passed** (16 files) |
 | Frontend build | `npm run build` | passed (`tsc -b && vite build`) |
-| Live validation | `npm run validate:week4` | **11/11 checks passed** |
+| Live validation | `npm run validate:week4` | **16/16 checks passed** |
 
 ---
 
