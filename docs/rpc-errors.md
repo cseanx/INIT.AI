@@ -161,8 +161,8 @@ Run from `backend/`:
 python -m pytest tests/test_stellar_simulate.py -q   # 14 passed
 ```
 
-The complete tracked backend suite is **177 passed**. The
-frontend suite is **94 passed** across 16 files.
+The complete tracked backend suite is **181 passed**. The
+frontend suite is **108 passed** across 17 files.
 
 ### Live Testnet
 
@@ -201,7 +201,7 @@ The production smoke snapshot is preserved in
 
 1. Run `python -m pytest tests/test_stellar_simulate.py -q` and confirm 14 passes.
 2. Run the full backend suite and confirm 177 passes.
-3. Run `npm test` and confirm 94 passes across 16 files.
+3. Run `npm test` and confirm 108 passes across 17 files.
 4. Confirm the current contract ID on Stellar Expert and that
    `total_attestations` returns `13`; run `npm run validate:week4` for the
    live validation snapshot.

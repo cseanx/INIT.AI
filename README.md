@@ -352,7 +352,9 @@ One table for reviewers - everything needed to verify this project:
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) (FastAPI/OpenAPI) |
 | Weekly evidence | [Week 1](docs/week-1/README.md) · [Week 2](docs/week-2/README.md) · [Week 3](docs/week-3/README.md) · [Week 4](docs/week-4/README.md) — indexes, validation package, Proof of Shipping PDFs, and screenshots |
 | Stellar integration guide | [`docs/integration-guide.md`](docs/integration-guide.md) — architecture, contract, canonicalization, wallet flow, APIs, failure recovery, and reviewer commands |
-| Week 4 validation package | [`docs/week-4/README.md`](docs/week-4/README.md) · [`validation-output.json`](docs/week-4/validation-output.json) — receipts, adoption target, QA failure-path sign-off, and live validation |
+| Week 4 validation package | [`docs/week-4/README.md`](docs/week-4/README.md) · [`validation-output.json`](docs/week-4/validation-output.json) — receipts, adoption target, QA failure-path sign-off, live validation, and reviewer CLI |
+| Public proof directory | `/verify` **Recently confirmed proofs** · `GET /api/stellar/attestations` — confirmed proofs + adoption snapshot, no owner details |
+| Proof receipt verification | `/verify` **Verify a receipt file** (schema/links/trust boundary + live compare) · `npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json` |
 | Canonicalization spec | [`docs/canonical-v1.md`](docs/canonical-v1.md) (`initai-canonical-v1`) + [spec section](#canonicalization-specification-initai-canonical-v1) - rules + `backend/app/services/report_hash.py` (reports) + `backend/app/services/geojson_hash.py` (GeoJSON annex) |
 | Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (10 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (13 GeoJSON vectors) |
 | XDR-prepare | `GET /api/reports/{id}/xdr-prepare` → `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |
@@ -361,7 +363,7 @@ One table for reviewers - everything needed to verify this project:
 | GeoJSON hash | `POST /api/stellar/geojson-hash` → `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
-| Latest local verification | Contract `15` tests, backend `177 passed`, frontend `94 passed` (16 files), production build passed, Week 4 live validation `16/16` checks passed. |
+| Latest local verification | Contract `15` tests, backend `181 passed`, frontend `108 passed` (17 files), production build passed, Week 4 live validation `16/16` checks passed. |
 
 ## Current Testnet Contract
 
@@ -659,7 +661,7 @@ No `benchmarks/reports/*.json` is committed - the tables above are the verifiabl
 |   |   |-- jobs/                 # hotspots_ncr, wallet_tx_sync, ownership transfer
 |   |   `-- models/ + schemas/    # SQLAlchemy models + request/response schemas
 |   |-- alembic/versions/         # Database migrations
-|   `-- tests/                    # 177 tracked backend tests
+|   `-- tests/                    # 181 tracked backend tests
 |-- contracts/soroban/            # Rust + soroban-sdk SpatialAttestationRegistry
 |   |-- src/                      # lib.rs + test.rs (15 tests)
 |   |-- artifacts/                # Deployed WASM + SHA-256 checksum
@@ -668,7 +670,7 @@ No `benchmarks/reports/*.json` is committed - the tables above are the verifiabl
 |-- docs-site/                    # Astro Starlight user guide (docs.initai.site)
 |-- shared/                       # Shared canonical-v1 test vectors
 |-- scripts/                      # Week 2 production smoke script
-|-- tests/                        # Vitest frontend suites (94 tests, 16 files)
+|-- tests/                        # Vitest frontend suites (108 tests, 17 files)
 |-- public/assets/images/         # README screenshots + architecture diagram sources (SVG + PNG)
 |-- README.md                     # This file; evidence index
 `-- package.json / vite.config.ts # Frontend scripts and build configuration
@@ -714,10 +716,10 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 - Real NCR 8-day pilot snapshots from NASA MODIS Aqua `MYD11A2` and ESA WorldCover 2021, covering all 17 cities and municipalities (1,715 barangays) with `QC_Day` clear-sky filtering, p90 land-surface temperature, per-city quantiles, and a SHA-256 snapshot hash per city.
 - React workspace covering Dashboard, Heat Map (NASA GIBS LST overlay + hotspot mode), Hotspots, Canopy Analysis, Mitigation, Climate Intelligence assistant, Reports, Transactions, and Settings.
 - Report workflow with server-authoritative canonicalization (`initai-canonical-v1`), revision-safe wallet attestation on Stellar Testnet v3, field-level change detection, attempt tracking, pending recovery, and JSON proof receipts.
-- Public verification at `/verify` by report digest or transaction hash, with direct Soroban `verify(hash)` readback and no login required.
+- Public verification at `/verify` by report digest or transaction hash, with direct Soroban `verify(hash)` readback, a confirmed-proof directory/adoption snapshot, downloadable proof receipts, and receipt-file re-verification; no login required.
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
 - Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, conversation memory for follow-ups, citation/number validation, explicit out-of-scope refusals, and per-user daily quotas.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 177 tracked backend tests, and 94 frontend tests across 16 files.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 181 tracked backend tests, and 108 frontend tests across 17 files.
 - Production usage: 13 on-chain attestations on v3 (3 smoke-test records + 9 production wallet-submitted attestations across 8 distinct wallets).
 
 **In progress / not yet available**

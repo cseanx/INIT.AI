@@ -106,7 +106,7 @@ npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
 ```
 
-It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json).
+It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json); argument parsing, receipt validation, and live comparison are covered by `tests/verifyProof.test.ts`.
 
 ---
 
@@ -133,8 +133,8 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 | Suite | Command | Result |
 | --- | --- | --- |
 | Contract tests | `cargo test --release --manifest-path contracts/soroban/Cargo.toml` | **15 passed** |
-| Backend tests | `cd backend && py -m pytest tests -q` | **177 passed** (tracked suite) |
-| Frontend tests | `npm test` | **94 passed** (16 files) |
+| Backend tests | `cd backend && py -m pytest tests -q` | **181 passed** (tracked suite + new public directory tests) |
+| Frontend tests | `npm test` | **108 passed** (17 files) |
 | Frontend build | `npm run build` | passed (`tsc -b && vite build`) |
 | Live validation | `npm run validate:week4` | **16/16 checks passed** |
 
