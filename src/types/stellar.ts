@@ -182,7 +182,12 @@ export interface PublicAdoptionSummary {
 export interface PublicAttestationDirectory {
     network: string;
     contractId: string;
+    /** Total proofs matching the active search/filter (not limited to this page). */
     total: number;
+    offset: number;
+    limit: number;
+    hasMore: boolean;
+    nextOffset: number | null;
     adoption: PublicAdoptionSummary;
     attestations: PublicAttestationEntry[];
 }

@@ -202,6 +202,104 @@ def test_public_directory_rejects_invalid_network_and_contract(client):
     assert bad_network.status_code == 422
     bad_contract = tc.get("/api/stellar/attestations?network=testnet&contractId=not-a-contract")
     assert bad_contract.status_code == 422
+    bad_offset = tc.get("/api/stellar/attestations?network=testnet&offset=-1")
+    assert bad_offset.status_code == 422
+
+
+def test_public_directory_paginates_with_page_metadata(client):
+    tc, _, report_new_id, report_old_id, new_hash, old_hash = client
+
+    first = tc.get("/api/stellar/attestations?network=testnet&limit=1&offset=0")
+    assert first.status_code == 200
+    first_body = first.json()
+    assert first_body["total"] == 2
+    assert first_body["offset"] == 0
+    assert first_body["limit"] == 1
+    assert first_body["hasMore"] is True
+    assert first_body["nextOffset"] == 1
+    assert [entry["stellarHash"] for entry in first_body["attestations"]] == [new_hash]
+    assert first_body["attestations"][0]["reportId"] == report_new_id
+    # Adoption is global for the contract, not limited to the page/filter.
+    assert first_body["adoption"]["confirmedAttestations"] == 2
+    assert first_body["adoption"]["uniqueWallets"] == 2
+
+    second = tc.get("/api/stellar/attestations?network=testnet&limit=1&offset=1")
+    assert second.status_code == 200
+    second_body = second.json()
+    assert second_body["total"] == 2
+    assert second_body["offset"] == 1
+    assert second_body["hasMore"] is False
+    assert second_body["nextOffset"] is None
+    assert [entry["stellarHash"] for entry in second_body["attestations"]] == [old_hash]
+    assert second_body["attestations"][0]["reportId"] == report_old_id
+
+    beyond = tc.get("/api/stellar/attestations?network=testnet&limit=1&offset=5")
+    assert beyond.status_code == 200
+    beyond_body = beyond.json()
+    assert beyond_body["total"] == 2
+    assert beyond_body["attestations"] == []
+    assert beyond_body["hasMore"] is False
+    assert beyond_body["nextOffset"] is None
+
+
+def test_public_directory_searches_title_report_id_and_hashes(client):
+    tc, _, report_new_id, report_old_id, new_hash, old_hash = client
+
+    by_title = tc.get("/api/stellar/attestations?network=testnet&q=NEWER").json()
+    assert by_title["total"] == 1
+    assert by_title["attestations"][0]["reportId"] == report_new_id
+
+    by_report_id = tc.get(
+        f"/api/stellar/attestations?network=testnet&q={report_old_id}"
+    ).json()
+    assert [entry["reportId"] for entry in by_report_id["attestations"]] == [report_old_id]
+
+    by_digest = tc.get(
+        f"/api/stellar/attestations?network=testnet&q={new_hash[:12]}"
+    ).json()
+    assert by_digest["total"] == 1
+    assert by_digest["attestations"][0]["stellarHash"] == new_hash
+    assert by_digest["attestations"][0]["reportId"] == report_new_id
+
+    no_match = tc.get("/api/stellar/attestations?network=testnet&q=zzz-no-match").json()
+    assert no_match["total"] == 0
+    assert no_match["attestations"] == []
+    assert no_match["adoption"]["confirmedAttestations"] == 2
+
+    # Search combines with pagination using the filtered total.
+    paged = tc.get(
+        "/api/stellar/attestations?network=testnet&q=report&limit=1&offset=0"
+    ).json()
+    assert paged["total"] == 2
+    assert len(paged["attestations"]) == 1
+    assert paged["hasMore"] is True
+
+
+def test_public_directory_filters_by_current_content_status(client):
+    tc, db, report_new_id, report_old_id, new_hash, old_hash = client
+    report = db.get(Report, report_old_id)
+    report.recommendations = "edited after attestation"
+    db.commit()
+
+    current = tc.get(
+        "/api/stellar/attestations?network=testnet&matchesCurrentContent=true"
+    )
+    assert current.status_code == 200
+    current_body = current.json()
+    assert current_body["total"] == 1
+    assert [entry["stellarHash"] for entry in current_body["attestations"]] == [new_hash]
+    assert current_body["attestations"][0]["matchesCurrentContent"] is True
+    assert current_body["adoption"]["confirmedAttestations"] == 2
+
+    stale = tc.get(
+        "/api/stellar/attestations?network=testnet&matchesCurrentContent=false"
+    )
+    assert stale.status_code == 200
+    stale_body = stale.json()
+    assert stale_body["total"] == 1
+    assert [entry["stellarHash"] for entry in stale_body["attestations"]] == [old_hash]
+    assert stale_body["attestations"][0]["matchesCurrentContent"] is False
+    assert stale_body["attestations"][0]["reportId"] == report_old_id
 
 
 def test_public_directory_does_not_expose_owner_details(client):

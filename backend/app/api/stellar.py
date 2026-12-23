@@ -157,6 +157,10 @@ class PublicAttestationDirectory(BaseModel):
     network: str
     contract_id: str
     total: int
+    offset: int = 0
+    limit: int = 20
+    has_more: bool = False
+    next_offset: int | None = None
     adoption: PublicAdoptionSummary
     attestations: list[PublicAttestationEntry]
 
@@ -243,7 +247,18 @@ def list_public_attestations(
         alias="contractId",
         description="Optional Stellar contract id (defaults to this deployment's network contract).",
     ),
+    q: str | None = Query(
+        None,
+        max_length=120,
+        description="Case-insensitive search across report title, report reference, digest, wallet, and tx hash.",
+    ),
+    matches_current_content: bool | None = Query(
+        None,
+        alias="matchesCurrentContent",
+        description="Filter by whether the report's current content still matches the attested digest.",
+    ),
     limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ) -> PublicAttestationDirectory:
     """Public, login-free directory of confirmed attestations for a contract.
@@ -251,7 +266,8 @@ def list_public_attestations(
     Only proof metadata is returned (digest, tx hash, wallet, ledger, report
     reference/title and current-content status). No owner names, emails, or
     report bodies are exposed. The adoption snapshot uses the same Testnet
-    target as the developer card: >= 3 attestations across >= 2 wallets.
+    target as the developer card: >= 3 attestations across >= 2 wallets, and
+    remains global to the contract regardless of search/filter/pagination.
     """
     selected = _select_network(network)
     network_cfg = settings.stellar_config(selected)
@@ -300,7 +316,6 @@ def list_public_attestations(
             .options(joinedload(ReportAttestation.report))
             .where(*filters)
             .order_by(ReportAttestation.created_at.desc(), ReportAttestation.id.desc())
-            .limit(limit)
         ).unique()
     )
     explorer_path = "public" if selected == "mainnet" else "testnet"
@@ -330,12 +345,43 @@ def list_public_attestations(
             )
         )
 
+    query = (q or "").strip().lower()
+    if query:
+        entries = [
+            entry
+            for entry in entries
+            if query in entry.report_title.lower()
+            or str(entry.report_id) == query
+            or (
+                len(query) >= 4
+                and (
+                    query in entry.stellar_hash.lower()
+                    or query in entry.tx_hash.lower()
+                    or query in entry.wallet.lower()
+                )
+            )
+        ]
+    if matches_current_content is not None:
+        entries = [
+            entry
+            for entry in entries
+            if entry.matches_current_content is matches_current_content
+        ]
+
+    filtered_total = len(entries)
+    page = entries[offset : offset + limit]
+    next_offset = offset + limit if offset + limit < filtered_total else None
+
     return PublicAttestationDirectory(
         network=selected,
         contract_id=contract,
-        total=confirmed_count,
+        total=filtered_total,
+        offset=offset,
+        limit=limit,
+        has_more=next_offset is not None,
+        next_offset=next_offset,
         adoption=adoption,
-        attestations=entries,
+        attestations=page,
     )
 
 

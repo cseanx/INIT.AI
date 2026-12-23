@@ -24,7 +24,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | SOW requirement | Where it is evidenced |
 |---|---|
 | Public digest lookup + dashboard verification via simulated Soroban `verify(hash)` | [`/verify`](https://www.initai.site/verify), `GET /api/stellar/attestation/{hash}`, `src/components/reports/StellarVerifyPanel.tsx`, `src/pages/PublicVerify.tsx` |
-| Public confirmed-proof directory + adoption snapshot | `/verify` **Recently confirmed proofs**, `GET /api/stellar/attestations`, `src/components/stellar/PublicProofDirectory.tsx` |
+| Public confirmed-proof directory + adoption snapshot | `/verify` **Recently confirmed proofs** (search, current-content filter, pagination), `GET /api/stellar/attestations`, `src/components/stellar/PublicProofDirectory.tsx` |
 | Shows wallet, ledger/time, optional `prev_hash`, content-match status, Stellar Expert link | `/verify`, verified report panel, public lookup API, screenshots below |
 | Public MIT-licensed source | [Repository](https://github.com/cseanx/INIT.AI), [`LICENSE`](../../LICENSE), [`contracts/soroban/`](../../contracts/soroban/) |
 | Stellar integration guide | [`docs/integration-guide.md`](../integration-guide.md) |
@@ -98,16 +98,17 @@ Latest run: **16/16 checks passing** — see [`validation-output.json`](validati
 
 ### Reviewer proof CLI
 
-`npm run verify:proof` is a keyless standalone verifier for a digest, a transaction hash, or a downloaded receipt:
+`npm run verify:proof` is a keyless standalone verifier for a digest, a transaction hash, a downloaded receipt, or the whole confirmed registry:
 
 ```bash
 npm run verify:proof -- --hash 1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b
 npm run verify:proof -- --tx 4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
+npm run verify:proof -- --all
 ```
 
-It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json); argument parsing, receipt validation, and live comparison are covered by `tests/verifyProof.test.ts`.
+It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--all` paginates the public confirmed-proof directory and verifies every entry's digest, wallet, report reference, previous digest, and ledger directly against Soroban RPC. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json); argument parsing, receipt validation, audit comparison, and live comparison are covered by `tests/verifyProof.test.ts`.
 
 ---
 

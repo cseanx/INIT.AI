@@ -7,6 +7,7 @@
  *   node scripts/verify-proof.mjs --hash <64-hex> [--network testnet] [--contract <C...>] [--json]
  *   node scripts/verify-proof.mjs --tx <64-hex> [...]
  *   node scripts/verify-proof.mjs --receipt <path.json> [--offline] [...]
+ *   node scripts/verify-proof.mjs --all [--network testnet] [--contract <C...>] [--json]
  *   node scripts/verify-proof.mjs <64-hex | path.json>
  *
  * No keys or credentials are used. Verification combines the public INIT.AI
@@ -49,6 +50,7 @@ function printHelp() {
   node scripts/verify-proof.mjs --hash <64-hex> [--network testnet|mainnet] [--contract <C...>] [--json]
   node scripts/verify-proof.mjs --tx <64-hex> [--network testnet|mainnet] [--contract <C...>] [--json]
   node scripts/verify-proof.mjs --receipt <path.json> [--offline] [--network ...] [--contract ...] [--json]
+  node scripts/verify-proof.mjs --all [--network testnet|mainnet] [--contract <C...>] [--json]
   node scripts/verify-proof.mjs <64-hex | path.json>
 
 Options:
@@ -56,6 +58,7 @@ Options:
   --tx <hex>         Resolve a Stellar transaction hash, then verify its digest.
   --receipt <file>   Validate a downloaded initai-proof-receipt/v1 JSON file and compare it live.
   --offline          With --receipt: structural validation only (no network calls).
+  --all              Audit every confirmed proof in the public directory against Soroban RPC.
   --network <name>   testnet (default) or mainnet.
   --contract <id>    Contract id override (defaults to the active deployment / receipt contract).
   --json             Print a machine-readable report.
@@ -72,6 +75,7 @@ export function parseArgs(argv) {
         hash: null,
         tx: null,
         receipt: null,
+        all: false,
         network: null,
         contractId: null,
         offline: false,
@@ -95,6 +99,9 @@ export function parseArgs(argv) {
             args.help = true;
         } else if (arg === '--offline') {
             args.offline = true;
+        } else if (arg === '--all') {
+            args.all = true;
+            targets.push('all');
         } else if (arg === '--json') {
             args.json = true;
         } else if (arg === '--hash') {
@@ -147,9 +154,9 @@ export function parseArgs(argv) {
 
     if (args.error || args.help) return args;
     if (targets.length === 0) {
-        args.error = 'Provide a digest, transaction hash, or receipt file.';
+        args.error = 'Provide a digest, transaction hash, receipt file, or --all.';
     } else if (targets.length > 1) {
-        args.error = 'Provide exactly one target: --hash, --tx, or --receipt.';
+        args.error = 'Provide exactly one target: --hash, --tx, --receipt, or --all.';
     } else if (args.offline && !args.receipt) {
         args.error = '--offline is only valid with --receipt.';
     }
@@ -391,6 +398,38 @@ export function compareReceiptToLive(receipt, live) {
     return { checked: live.mirrorFound || live.contractVerified, ok: issues.length === 0, issues };
 }
 
+/** Compare one public-directory entry with the direct Soroban verify(hash) record. */
+export function compareDirectoryEntryToChain(entry, chain) {
+    if (!chain) {
+        return {
+            ok: false,
+            issues: [{ field: 'chain', message: 'verify(hash) returned no on-chain record.' }],
+        };
+    }
+    const issues = [];
+    const add = (field, message) => issues.push({ field, message });
+    if (normalizeHex(entry.stellarHash) !== normalizeHex(chain.hash)) {
+        add('stellarHash', 'Directory digest differs from the on-chain digest.');
+    }
+    if (entry.wallet !== chain.submitter) {
+        add('wallet', 'Directory submitting wallet differs from the on-chain submitter.');
+    }
+    if (String(entry.reportId) !== String(chain.reportId)) {
+        add('reportId', 'Directory report reference differs from the on-chain report_id.');
+    }
+    if (normalizeHex(entry.prevHash) !== normalizeHex(chain.prevHash)) {
+        add('prevHash', 'Directory previous digest differs from the on-chain prev_hash.');
+    }
+    if (
+        typeof entry.ledger === 'number' &&
+        chain.ledgerSequence != null &&
+        entry.ledger !== chain.ledgerSequence
+    ) {
+        add('ledger', 'Directory ledger differs from the on-chain ledger_sequence.');
+    }
+    return { ok: issues.length === 0, issues };
+}
+
 /* ---------- live verification ---------- */
 
 async function requestJson(url, options = {}) {
@@ -485,6 +524,143 @@ function addCheck(checks, name, ok, detail) {
     checks.push({ name, ok: Boolean(ok), detail });
 }
 
+async function runAuditAll(args) {
+    const network = args.network ?? 'testnet';
+    if (network !== 'testnet' && network !== 'mainnet') {
+        console.error('Network must be testnet or mainnet.');
+        return 2;
+    }
+    const contractId = args.contractId ?? DEFAULT_CONTRACTS[network];
+    if (!contractId || !CONTRACT_ID.test(contractId)) {
+        console.error(
+            `A valid contract id is required for ${network}. Pass --contract <C...> or set STELLAR_*_CONTRACT_ID.`,
+        );
+        return 2;
+    }
+
+    const entries = [];
+    let pages = 0;
+    let reportedTotal = null;
+    let adoption = null;
+    let offset = 0;
+    try {
+        while (true) {
+            const page = await requestJson(
+                `${API}/api/stellar/attestations?network=${network}&contractId=${contractId}&limit=100&offset=${offset}`,
+            );
+            if (pages === 0) {
+                reportedTotal = typeof page.total === 'number' ? page.total : null;
+                adoption = page.adoption ?? null;
+            }
+            pages += 1;
+            if (Array.isArray(page.attestations)) entries.push(...page.attestations);
+            if (!page.hasMore || page.nextOffset == null) break;
+            offset = page.nextOffset;
+            if (pages >= 100) throw new Error('Directory pagination exceeded 100 pages.');
+        }
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (args.json) {
+            console.log(
+                JSON.stringify(
+                    { tool: 'scripts/verify-proof.mjs', mode: 'audit-all', ok: false, error: message },
+                    null,
+                    2,
+                ),
+            );
+        } else {
+            console.error(`FAIL  directory-audit — ${message}`);
+        }
+        return 1;
+    }
+
+    const audits = [];
+    for (const entry of entries) {
+        let chain = null;
+        let chainError = null;
+        try {
+            chain = await fetchChainAttestation(entry.stellarHash, network, contractId);
+        } catch (err) {
+            chainError = err instanceof Error ? err.message : String(err);
+        }
+        const comparison = chainError
+            ? { ok: false, issues: [{ field: 'chain', message: chainError }] }
+            : compareDirectoryEntryToChain(entry, chain);
+        audits.push({
+            reportId: entry.reportId ?? null,
+            reportTitle: entry.reportTitle ?? null,
+            digest: entry.stellarHash,
+            wallet: entry.wallet ?? null,
+            ledger: entry.ledger ?? null,
+            ok: comparison.ok,
+            issues: comparison.issues,
+            chainRecord: chain,
+        });
+    }
+
+    const failed = audits.filter((audit) => !audit.ok);
+    const countOk =
+        reportedTotal === entries.length &&
+        (!adoption || adoption.confirmedAttestations === entries.length);
+    const ok = countOk && entries.length > 0 && failed.length === 0;
+    const result = {
+        tool: 'scripts/verify-proof.mjs',
+        mode: 'audit-all',
+        api: API,
+        network,
+        contractId,
+        directory: {
+            pages,
+            reportedTotal,
+            fetched: entries.length,
+            adoption,
+        },
+        summary: {
+            checked: audits.length,
+            verified: audits.length - failed.length,
+            failed: failed.length,
+        },
+        audits,
+        ok,
+    };
+
+    if (args.json) {
+        console.log(JSON.stringify(result, null, 2));
+    } else {
+        console.log(`${ok ? 'PASS' : 'FAIL'}  registry audit — Stellar ${network === 'mainnet' ? 'Mainnet' : 'Testnet'}`);
+        console.log(`      contract ${contractId}`);
+        console.log(
+            `      directory ${entries.length} fetched across ${pages} page${pages === 1 ? '' : 's'} (reported total ${reportedTotal ?? '—'})`,
+        );
+        console.log('');
+        console.log(
+            `${countOk && entries.length > 0 ? 'PASS' : 'FAIL'}  directory-count — ${entries.length} proof(s) fetched; adoption reports ${adoption?.confirmedAttestations ?? '—'}`,
+        );
+        for (const audit of audits) {
+            const label = `${audit.reportTitle || 'Untitled report'} · report #${audit.reportId ?? '—'} · ${shortHex(audit.digest)}`;
+            if (audit.ok) {
+                console.log(`PASS  soroban-verify — ${label}`);
+            } else {
+                console.log(`FAIL  soroban-verify — ${label}`);
+                for (const issue of audit.issues) {
+                    console.log(`        - ${issue.field}: ${issue.message}`);
+                }
+            }
+        }
+        console.log(
+            `\nRegistry audit: ${ok ? 'PASS' : 'FAIL'} (${audits.length - failed.length}/${audits.length} proofs verified on-chain)`,
+        );
+    }
+    return ok ? 0 : 1;
+}
+
+function shortHex(value, head = 8, tail = 6) {
+    if (!value) return '—';
+    return value.length <= head + tail + 3
+        ? value
+        : `${value.slice(0, head)}…${value.slice(-tail)}`;
+}
+
 async function run(argv) {
     const args = parseArgs(argv);
     if (args.help) {
@@ -495,6 +671,9 @@ async function run(argv) {
         console.error(`Error: ${args.error}\n`);
         printHelp();
         return 2;
+    }
+    if (args.all) {
+        return runAuditAll(args);
     }
 
     let receipt = null;

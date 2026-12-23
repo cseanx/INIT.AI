@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- standalone Node CLI module (no TS declarations needed for runtime tests)
 import {
+    compareDirectoryEntryToChain,
     compareReceiptToLive,
     parseArgs,
     validateReceipt,
@@ -77,11 +78,17 @@ describe('verify-proof CLI arguments', () => {
             receipt: 'proof.json',
             offline: true,
         });
+        expect(parseArgs(['--all', '--network', 'testnet'])).toMatchObject({
+            all: true,
+            network: 'testnet',
+        });
     });
 
     it('rejects multiple targets and unknown flags', () => {
         expect(parseArgs(['--hash', HASH, '--tx', TX]).error).toMatch(/exactly one/i);
         expect(parseArgs([HASH, '--receipt', 'proof.json']).error).toMatch(/exactly one/i);
+        expect(parseArgs(['--all', '--hash', HASH]).error).toMatch(/exactly one/i);
+        expect(parseArgs(['--all', '--offline']).error).toMatch(/offline/i);
         expect(parseArgs(['--bogus']).error).toMatch(/unknown/i);
         expect(parseArgs([]).error).toMatch(/provide/i);
     });
@@ -168,5 +175,62 @@ describe('verify-proof live comparison', () => {
                 'contractReadback',
             ]),
         );
+    });
+});
+
+describe('verify-proof directory audit comparison', () => {
+    const entry = {
+        stellarHash: HASH,
+        prevHash: PREV,
+        txHash: TX,
+        contractId: CONTRACT,
+        network: 'testnet',
+        wallet: WALLET,
+        reportId: 22,
+        reportTitle: 'Q3 Urban Heat Assessment',
+        ledger: 4309716,
+        createdAt: '2026-12-17T00:22:59Z',
+        matchesCurrentContent: true,
+        publicVerifyPath: `/verify?hash=${HASH}&network=testnet`,
+        explorerTxUrl: `https://stellar.expert/explorer/testnet/tx/${TX}`,
+    };
+    const chain = {
+        hash: HASH,
+        reportId: '22',
+        submitter: WALLET,
+        ledgerSequence: 4309716,
+        recordedAt: 1_797_466_979,
+        prevHash: PREV,
+    };
+
+    it('passes when a directory entry matches the direct contract record', () => {
+        expect(compareDirectoryEntryToChain(entry, chain)).toEqual({ ok: true, issues: [] });
+    });
+
+    it('reports every mismatched directory field', () => {
+        const result = compareDirectoryEntryToChain(entry, {
+            hash: 'e'.repeat(64),
+            reportId: '99',
+            submitter: 'G' + 'D'.repeat(55),
+            ledgerSequence: 99,
+            recordedAt: 1,
+            prevHash: null,
+        });
+        expect(result.ok).toBe(false);
+        expect(result.issues.map((issue: { field: string }) => issue.field)).toEqual(
+            expect.arrayContaining([
+                'stellarHash',
+                'wallet',
+                'reportId',
+                'prevHash',
+                'ledger',
+            ]),
+        );
+    });
+
+    it('fails when the contract returns no matching proof', () => {
+        const result = compareDirectoryEntryToChain(entry, null);
+        expect(result.ok).toBe(false);
+        expect(result.issues[0].field).toBe('chain');
     });
 });

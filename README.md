@@ -353,8 +353,8 @@ One table for reviewers - everything needed to verify this project:
 | Weekly evidence | [Week 1](docs/week-1/README.md) · [Week 2](docs/week-2/README.md) · [Week 3](docs/week-3/README.md) · [Week 4](docs/week-4/README.md) — indexes, validation package, Proof of Shipping PDFs, and screenshots |
 | Stellar integration guide | [`docs/integration-guide.md`](docs/integration-guide.md) — architecture, contract, canonicalization, wallet flow, APIs, failure recovery, and reviewer commands |
 | Week 4 validation package | [`docs/week-4/README.md`](docs/week-4/README.md) · [`validation-output.json`](docs/week-4/validation-output.json) — receipts, adoption target, QA failure-path sign-off, live validation, and reviewer CLI |
-| Public proof directory | `/verify` **Recently confirmed proofs** · `GET /api/stellar/attestations` — confirmed proofs + adoption snapshot, no owner details |
-| Proof receipt verification | `/verify` **Verify a receipt file** (schema/links/trust boundary + live compare) · `npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json` |
+| Public proof directory | `/verify` **Recently confirmed proofs** (search, filter, pagination) · `GET /api/stellar/attestations` — confirmed proofs + global adoption snapshot, no owner details |
+| Proof receipt verification | `/verify` **Verify a receipt file** (schema/links/trust boundary + live compare) · `npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json` · `--all` registry audit |
 | Canonicalization spec | [`docs/canonical-v1.md`](docs/canonical-v1.md) (`initai-canonical-v1`) + [spec section](#canonicalization-specification-initai-canonical-v1) - rules + `backend/app/services/report_hash.py` (reports) + `backend/app/services/geojson_hash.py` (GeoJSON annex) |
 | Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (10 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (13 GeoJSON vectors) |
 | XDR-prepare | `GET /api/reports/{id}/xdr-prepare` → `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |

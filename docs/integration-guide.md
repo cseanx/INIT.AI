@@ -158,7 +158,7 @@ All API routes are under `/api` (interactive OpenAPI docs at `https://api.initai
 | `POST` | `/api/stellar/geojson-hash` | Public | Deterministic GeoJSON canonicalization + SHA-256 |
 | `GET` | `/api/stellar/attestation/{hash}?network=testnet` | Public | Proof lookup by report digest |
 | `GET` | `/api/stellar/attestation/tx/{tx_hash}?network=testnet` | Public | Resolve a transaction hash to its digest (mirror or Horizon-decoded `attest` call) |
-| `GET` | `/api/stellar/attestations?network=testnet&contractId=…` | Public | Confirmed-proof directory + adoption snapshot (no owner details) |
+| `GET` | `/api/stellar/attestations?network=testnet&contractId=…&q=…&matchesCurrentContent=true&limit=20&offset=0` | Public | Confirmed-proof directory + pagination/search/current-content filter + global adoption snapshot (no owner details) |
 | `POST` | `/api/wallets/{id}/sync` | Owner/admin | Sync attestations from Horizon for a linked wallet |
 | `GET` | `/api/transactions/overview` | Authenticated | Wallet/attestation history; developer accounts receive Testnet adoption metrics |
 
@@ -222,7 +222,7 @@ The result view also offers **Download proof receipt** (JSON) and **Print proof*
 
 The page combines INIT.AI's public lookup with a direct Soroban `verify(hash)` readback and displays:
 
-- a **Recently confirmed proofs** directory with the public adoption snapshot; each row opens a shareable `/verify?hash=…` link
+- a **Recently confirmed proofs** directory with search, current-content filter, pagination, and the global public adoption snapshot; each row opens a shareable `/verify?hash=…` link
 - contract-verified status and ledger time;
 - report title/reference, wallet, transaction, and contract;
 - previous digest/revision chain when present;
@@ -311,6 +311,7 @@ npm run verify:proof -- --hash <64-hex>
 npm run verify:proof -- --tx <64-hex>
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
+npm run verify:proof -- --all
 ```
 
 The Week 4 script requires no keys and writes a machine-readable snapshot when `--out` is passed:
