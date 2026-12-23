@@ -230,7 +230,7 @@ The page combines INIT.AI's public lookup with a direct Soroban `verify(hash)` r
 - trust-boundary disclosure;
 - **Download proof receipt** (`initai-proof-receipt/v1` JSON) and a copyable proof link.
 
-The receipt format is published as JSON Schema [`shared/proof-receipt-v1.schema.json`](../shared/proof-receipt-v1.schema.json), with shared valid/tampered fixtures in [`shared/proof-receipt-v1.fixtures.json`](../shared/proof-receipt-v1.fixtures.json). Both the browser validator and CLI validator are tested against those same fixtures and the JSON Schema in `tests/receiptSchema.test.ts` (`ajv` + `ajv-formats`).
+The receipt format is published as JSON Schema [`shared/proof-receipt-v1.schema.json`](../shared/proof-receipt-v1.schema.json) and served at [https://www.initai.site/schemas/proof-receipt-v1.schema.json](https://www.initai.site/schemas/proof-receipt-v1.schema.json), with shared valid/tampered fixtures in [`shared/proof-receipt-v1.fixtures.json`](../shared/proof-receipt-v1.fixtures.json). Both the browser validator and CLI validator are tested against those same fixtures and the JSON Schema in `tests/receiptSchema.test.ts` (`ajv` + `ajv-formats`).
 
 ### Without INIT.AI database access
 

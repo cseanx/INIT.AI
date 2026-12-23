@@ -5,6 +5,7 @@ import addFormats from 'ajv-formats';
 import { validateReceipt } from '../scripts/verify-proof.mjs';
 import { parseProofReceipt } from '../src/services/stellar/receipt';
 import schema from '../shared/proof-receipt-v1.schema.json';
+import publicSchema from '../public/schemas/proof-receipt-v1.schema.json';
 import fixtures from '../shared/proof-receipt-v1.fixtures.json';
 import sampleReceipt from '../docs/week-4/sample-proof-receipt.json';
 
@@ -19,6 +20,13 @@ function withOverride(overrides: FixtureRecord): FixtureRecord {
 }
 
 describe('shared proof-receipt v1 schema and fixtures', () => {
+    it('publishes the exact schema at the stable public URL', () => {
+        expect(schema.$id).toBe(
+            'https://www.initai.site/schemas/proof-receipt-v1.schema.json',
+        );
+        expect(publicSchema).toEqual(schema);
+    });
+
     it('accepts both valid fixtures with the JSON Schema and both validators', () => {
         for (const valid of [fixtures.valid.revision, fixtures.valid.chainOnly]) {
             expect(validateSchema(valid), JSON.stringify(validateSchema.errors)).toBe(true);

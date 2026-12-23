@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:initai:proof-receipt:v1",
+  "$id": "https://www.initai.site/schemas/proof-receipt-v1.schema.json",
   "title": "INIT.AI proof receipt v1",
   "description": "Portable evidence for one INIT.AI report attestation on Stellar. Structural schema only; live mirror-vs-contract consistency is verified by INIT.AI's browser/CLI validators.",
   "type": "object",

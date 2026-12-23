@@ -182,7 +182,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 - [LGU quickstart guide](../lgu-quickstart.md)
 - [Live validation output](validation-output.json)
 - [Sample proof receipt](sample-proof-receipt.json) · `npm run verify:proof`
-- [Proof receipt JSON Schema](../../shared/proof-receipt-v1.schema.json) · [shared valid/tampered fixtures](../../shared/proof-receipt-v1.fixtures.json)
+- [Proof receipt JSON Schema](../../shared/proof-receipt-v1.schema.json) · [published schema URL](https://www.initai.site/schemas/proof-receipt-v1.schema.json) · [shared valid/tampered fixtures](../../shared/proof-receipt-v1.fixtures.json)
 - [Contract source + README](../../contracts/soroban/README.md) · [Testnet deployment manifest](../../contracts/soroban/deployments/testnet.json)
 - [Week 1](../week-1/README.md) · [Week 2](../week-2/README.md) · [Week 3](../week-3/README.md) evidence indexes
 - [MIT License](../../LICENSE)
