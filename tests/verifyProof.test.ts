@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 // @ts-expect-error -- standalone Node CLI module (no TS declarations needed for runtime tests)
 import {
     compareDirectoryEntryToChain,
     compareReceiptToLive,
     parseArgs,
+    run,
     validateReceipt,
 } from '../scripts/verify-proof.mjs';
 
@@ -82,15 +86,70 @@ describe('verify-proof CLI arguments', () => {
             all: true,
             network: 'testnet',
         });
+        expect(parseArgs(['--all', '--out', 'audit.json'])).toMatchObject({
+            all: true,
+            out: 'audit.json',
+        });
+        expect(
+            parseArgs(['--receipt-dir', 'receipts', '--offline', '--out', 'batch.json']),
+        ).toMatchObject({
+            receiptDir: 'receipts',
+            offline: true,
+            out: 'batch.json',
+        });
     });
 
-    it('rejects multiple targets and unknown flags', () => {
+    it('rejects multiple targets and missing option values', () => {
         expect(parseArgs(['--hash', HASH, '--tx', TX]).error).toMatch(/exactly one/i);
         expect(parseArgs([HASH, '--receipt', 'proof.json']).error).toMatch(/exactly one/i);
         expect(parseArgs(['--all', '--hash', HASH]).error).toMatch(/exactly one/i);
+        expect(parseArgs(['--receipt-dir', 'receipts', '--hash', HASH]).error).toMatch(
+            /exactly one/i,
+        );
         expect(parseArgs(['--all', '--offline']).error).toMatch(/offline/i);
+        expect(parseArgs(['--all', '--out']).error).toMatch(/missing value/i);
         expect(parseArgs(['--bogus']).error).toMatch(/unknown/i);
         expect(parseArgs([]).error).toMatch(/provide/i);
+    });
+});
+
+describe('verify-proof batch receipt directory', () => {
+    it('validates every JSON receipt in a folder offline and writes an output artifact', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'initai-receipts-'));
+        try {
+            writeFileSync(join(dir, 'a-valid.json'), JSON.stringify(receipt()), 'utf8');
+            writeFileSync(
+                join(dir, 'b-tampered.json'),
+                JSON.stringify(receipt({ schema: 'initai-proof-receipt/v2' })),
+                'utf8',
+            );
+            writeFileSync(join(dir, 'ignored.txt'), 'not a receipt', 'utf8');
+            const out = join(dir, 'batch-summary.json');
+            const code = await run([
+                '--receipt-dir',
+                dir,
+                '--offline',
+                '--json',
+                '--out',
+                out,
+            ]);
+            expect(code).toBe(1);
+            const summary = JSON.parse(readFileSync(out, 'utf8'));
+            expect(summary).toMatchObject({
+                tool: 'scripts/verify-proof.mjs',
+                mode: 'batch-receipts-offline',
+                ok: false,
+                summary: { checked: 2, passed: 1, failed: 1 },
+            });
+            expect(summary.files.map((file: { file: string }) => file.file)).toEqual([
+                'a-valid.json',
+                'b-tampered.json',
+            ]);
+            expect(summary.files[0].ok).toBe(true);
+            expect(summary.files[1].ok).toBe(false);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });
 

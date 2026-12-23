@@ -107,9 +107,12 @@ npm run verify:proof -- --tx 4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d4
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
 npm run verify:proof -- --all
+npm run verify:proof -- --all --out docs/week-4/directory-audit.json
+npm run verify:proof -- --receipt-dir ./receipts --out ./receipt-audit.json
+npm run verify:proof -- --receipt-dir ./receipts --offline
 ```
 
-It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--all` paginates the public confirmed-proof directory and verifies every entry's digest, wallet, report reference, previous digest, and ledger directly against Soroban RPC. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json); argument parsing, receipt validation, audit comparison, and live comparison are covered by `tests/verifyProof.test.ts`.
+It combines the public mirror lookup with a direct Soroban `verify(hash)` readback, cross-checks the mirror against the contract, and (for receipts) validates schema/fixed links/trust boundary and compares every receipt field with the live proof. `--all` paginates the public confirmed-proof directory and verifies every entry's digest, wallet, report reference, previous digest, and ledger directly against Soroban RPC. `--receipt-dir` validates or live-verifies every `.json` receipt in a folder in one pass, and `--out <path>` writes a machine-readable result artifact for audit evidence. `--json` returns a machine-readable report. A real receipt for report #22 is committed at [`sample-proof-receipt.json`](sample-proof-receipt.json); argument parsing, receipt validation, audit comparison, batch offline mode, and live comparison are covered by `tests/verifyProof.test.ts`.
 
 ---
 

@@ -317,6 +317,10 @@ npm run verify:proof -- --tx <64-hex>
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
 npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json --offline
 npm run verify:proof -- --all
+# Audit artifact + batch receipt folder:
+npm run verify:proof -- --all --out docs/week-4/directory-audit.json
+npm run verify:proof -- --receipt-dir ./receipts --out ./receipt-audit.json
+npm run verify:proof -- --receipt-dir ./receipts --offline
 ```
 
 The Week 4 script requires no keys and writes a machine-readable snapshot when `--out` is passed:

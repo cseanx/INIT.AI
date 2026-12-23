@@ -7,7 +7,8 @@
  *   node scripts/verify-proof.mjs --hash <64-hex> [--network testnet] [--contract <C...>] [--json]
  *   node scripts/verify-proof.mjs --tx <64-hex> [...]
  *   node scripts/verify-proof.mjs --receipt <path.json> [--offline] [...]
- *   node scripts/verify-proof.mjs --all [--network testnet] [--contract <C...>] [--json]
+ *   node scripts/verify-proof.mjs --all [--network testnet] [--contract <C...>] [--out audit.json] [--json]
+ *   node scripts/verify-proof.mjs --receipt-dir <folder> [--offline] [--out batch.json] [--json]
  *   node scripts/verify-proof.mjs <64-hex | path.json>
  *
  * No keys or credentials are used. Verification combines the public INIT.AI
@@ -15,7 +16,8 @@
  * checks only the receipt's schema, fixed links, and trust-boundary disclosure.
  */
 
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const API = (process.env.INITAI_API ?? 'https://api.initai.site').replace(/\/$/, '');
@@ -50,15 +52,18 @@ function printHelp() {
   node scripts/verify-proof.mjs --hash <64-hex> [--network testnet|mainnet] [--contract <C...>] [--json]
   node scripts/verify-proof.mjs --tx <64-hex> [--network testnet|mainnet] [--contract <C...>] [--json]
   node scripts/verify-proof.mjs --receipt <path.json> [--offline] [--network ...] [--contract ...] [--json]
-  node scripts/verify-proof.mjs --all [--network testnet|mainnet] [--contract <C...>] [--json]
+  node scripts/verify-proof.mjs --all [--network testnet|mainnet] [--contract <C...>] [--out <path>] [--json]
+  node scripts/verify-proof.mjs --receipt-dir <folder> [--offline] [--out <path>] [--json]
   node scripts/verify-proof.mjs <64-hex | path.json>
 
 Options:
   --hash <hex>       Verify a report SHA-256 digest.
   --tx <hex>         Resolve a Stellar transaction hash, then verify its digest.
   --receipt <file>   Validate a downloaded initai-proof-receipt/v1 JSON file and compare it live.
-  --offline          With --receipt: structural validation only (no network calls).
+  --receipt-dir <d>  Validate/verify every .json receipt in a folder (offline or live).
+  --offline          With --receipt/--receipt-dir: structural validation only (no network calls).
   --all              Audit every confirmed proof in the public directory against Soroban RPC.
+  --out <path>       Write the machine-readable result artifact to this path.
   --network <name>   testnet (default) or mainnet.
   --contract <id>    Contract id override (defaults to the active deployment / receipt contract).
   --json             Print a machine-readable report.
@@ -75,10 +80,12 @@ export function parseArgs(argv) {
         hash: null,
         tx: null,
         receipt: null,
+        receiptDir: null,
         all: false,
         network: null,
         contractId: null,
         offline: false,
+        out: null,
         json: false,
         help: false,
         error: null,
@@ -122,6 +129,17 @@ export function parseArgs(argv) {
             args.receipt = value;
             targets.push('receipt');
             i = next;
+        } else if (arg === '--receipt-dir') {
+            const [value, next] = nextValue(i, '--receipt-dir');
+            if (value === null) return args;
+            args.receiptDir = value;
+            targets.push('receipt-dir');
+            i = next;
+        } else if (arg === '--out') {
+            const [value, next] = nextValue(i, '--out');
+            if (value === null) return args;
+            args.out = value;
+            i = next;
         } else if (arg === '--network') {
             const [value, next] = nextValue(i, '--network');
             if (value === null) return args;
@@ -154,11 +172,11 @@ export function parseArgs(argv) {
 
     if (args.error || args.help) return args;
     if (targets.length === 0) {
-        args.error = 'Provide a digest, transaction hash, receipt file, or --all.';
+        args.error = 'Provide a digest, transaction hash, receipt file, receipt folder, or --all.';
     } else if (targets.length > 1) {
-        args.error = 'Provide exactly one target: --hash, --tx, --receipt, or --all.';
-    } else if (args.offline && !args.receipt) {
-        args.error = '--offline is only valid with --receipt.';
+        args.error = 'Provide exactly one target: --hash, --tx, --receipt, --receipt-dir, or --all.';
+    } else if (args.offline && !args.receipt && !args.receiptDir) {
+        args.error = '--offline is only valid with --receipt or --receipt-dir.';
     }
     return args;
 }
@@ -524,6 +542,293 @@ function addCheck(checks, name, ok, detail) {
     checks.push({ name, ok: Boolean(ok), detail });
 }
 
+function emitOut(args, payload) {
+    if (!args.out) return null;
+    const absolute = resolve(args.out);
+    mkdirSync(dirname(absolute), { recursive: true });
+    writeFileSync(absolute, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+    if (!args.json) console.log(`Wrote ${absolute}`);
+    return absolute;
+}
+
+function receiptSummaryFields(receipt) {
+    return {
+        schema: receipt.schema,
+        network: receipt.network,
+        contractId: receipt.contractId,
+        reportDigest: receipt.reportDigest,
+        transactionHash: receipt.transactionHash,
+        submittingWallet: receipt.submittingWallet,
+        reportReference: receipt.reportReference,
+        ledgerSequence: receipt.ledgerSequence,
+    };
+}
+
+async function verifyReceiptLive(receipt, receiptFile, network, contractId) {
+    const digest = receipt.reportDigest.toLowerCase();
+    const checks = [];
+    const mirror = await fetchMirror(digest, network);
+    let chain = null;
+    let chainError = null;
+    try {
+        chain = await fetchChainAttestation(digest, network, contractId);
+    } catch (err) {
+        chainError = err instanceof Error ? err.message : String(err);
+    }
+
+    if (mirror.error) {
+        addCheck(checks, 'public-mirror', false, mirror.error);
+    } else if (!mirror.found) {
+        addCheck(checks, 'public-mirror', true, 'not found (chain-only proof)');
+    } else {
+        const lookup = mirror.lookup;
+        const mirrorMatchesChain =
+            lookup.stellarHash?.toLowerCase() === digest &&
+            lookup.contractId === contractId &&
+            lookup.network === network &&
+            (!chain ||
+                (lookup.wallet === chain.submitter &&
+                    String(lookup.reportId) === String(chain.reportId) &&
+                    normalizeHex(lookup.prevHash) === normalizeHex(chain.prevHash)));
+        addCheck(checks, 'public-mirror', true, {
+            reportId: lookup.reportId,
+            reportTitle: lookup.reportTitle,
+            matchesCurrentContent: lookup.matchesCurrentContent,
+            txHash: lookup.txHash,
+        });
+        addCheck(checks, 'mirror-vs-chain', mirrorMatchesChain, {
+            wallet: lookup.wallet,
+            reportReference: String(lookup.reportId),
+            previousDigest: lookup.prevHash ?? null,
+        });
+    }
+
+    if (chainError) {
+        addCheck(checks, 'soroban-verify', false, chainError);
+    } else if (!chain) {
+        addCheck(checks, 'soroban-verify', false, 'verify(hash) returned no record on this contract');
+    } else {
+        addCheck(checks, 'soroban-verify', chain.hash?.toLowerCase() === digest, {
+            hash: chain.hash,
+            reportId: chain.reportId,
+            submitter: chain.submitter,
+            ledgerSequence: chain.ledgerSequence,
+            recordedAt: chain.recordedAt,
+            prevHash: chain.prevHash,
+        });
+    }
+
+    const integrityOk =
+        !receipt.verification.integrity.checked || receipt.verification.integrity.ok;
+    addCheck(checks, 'receipt-integrity', integrityOk, {
+        checked: receipt.verification.integrity.checked,
+        ok: receipt.verification.integrity.ok,
+        issues: receipt.verification.integrity.issues,
+    });
+    const liveSnapshot = {
+        network,
+        contractId,
+        reportDigest: chain?.hash ?? mirror.lookup?.stellarHash ?? digest,
+        previousDigest: chain ? chain.prevHash : (mirror.lookup?.prevHash ?? null),
+        transactionHash: mirror.lookup?.txHash ?? receipt.transactionHash ?? null,
+        submittingWallet: chain?.submitter ?? mirror.lookup?.wallet ?? '',
+        reportReference:
+            chain?.reportId ?? (mirror.lookup ? String(mirror.lookup.reportId) : receipt.reportReference),
+        reportTitle: mirror.lookup?.reportTitle ?? null,
+        ledgerSequence: chain?.ledgerSequence ?? null,
+        matchesCurrentContent: mirror.lookup?.matchesCurrentContent ?? null,
+        mirrorFound: mirror.found,
+        contractVerified: Boolean(chain),
+    };
+    const receiptComparison = compareReceiptToLive(receipt, liveSnapshot);
+    addCheck(checks, 'receipt-matches-live', receiptComparison.ok, {
+        checked: receiptComparison.checked,
+        issues: receiptComparison.issues,
+    });
+
+    const ok = checks.every((check) => check.ok);
+    const passed = checks.filter((check) => check.ok).length;
+    return {
+        tool: 'scripts/verify-proof.mjs',
+        api: API,
+        web: WEB,
+        network,
+        contractId,
+        digest,
+        txHash: mirror.lookup?.txHash ?? receipt.transactionHash ?? null,
+        mirror: mirror.found
+            ? { found: true, lookup: mirror.lookup }
+            : { found: false, notFound: mirror.notFound, error: mirror.error },
+        txLookup: null,
+        chain,
+        chainError,
+        receipt: {
+            file: receiptFile,
+            schema: receipt.schema,
+            reportDigest: receipt.reportDigest,
+            transactionHash: receipt.transactionHash,
+            comparison: receiptComparison,
+        },
+        checks,
+        ok,
+        summary: { checksPassed: passed, checksTotal: checks.length },
+    };
+}
+
+async function runReceiptBatch(args) {
+    const directory = resolve(args.receiptDir);
+    let names;
+    try {
+        names = readdirSync(directory, { withFileTypes: true })
+            .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.json'))
+            .map((entry) => entry.name)
+            .sort();
+    } catch (err) {
+        const message = err instanceof Error ? err.message : `Could not read folder ${directory}.`;
+        const result = {
+            tool: 'scripts/verify-proof.mjs',
+            mode: args.offline ? 'batch-receipts-offline' : 'batch-receipts',
+            directory,
+            ok: false,
+            error: message,
+            files: [],
+            summary: { checked: 0, passed: 0, failed: 0 },
+        };
+        emitOut(args, result);
+        if (args.json) console.log(JSON.stringify(result, null, 2));
+        else console.error(`FAIL  receipt-dir — ${message}`);
+        return 1;
+    }
+    if (names.length === 0) {
+        const result = {
+            tool: 'scripts/verify-proof.mjs',
+            mode: args.offline ? 'batch-receipts-offline' : 'batch-receipts',
+            directory,
+            ok: false,
+            error: 'No .json receipt files found.',
+            files: [],
+            summary: { checked: 0, passed: 0, failed: 0 },
+        };
+        emitOut(args, result);
+        if (args.json) console.log(JSON.stringify(result, null, 2));
+        else console.error(`FAIL  receipt-dir — no .json receipt files found in ${directory}`);
+        return 1;
+    }
+
+    const files = [];
+    for (const name of names) {
+        const filePath = join(directory, name);
+        let raw;
+        try {
+            raw = readFileSync(filePath, 'utf8');
+        } catch (err) {
+            files.push({
+                file: name,
+                ok: false,
+                stage: 'read',
+                error: err instanceof Error ? err.message : String(err),
+            });
+            continue;
+        }
+        let parsed;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            files.push({ file: name, ok: false, stage: 'json', error: 'Receipt is not valid JSON.' });
+            continue;
+        }
+        const validation = validateReceipt(parsed);
+        if (!validation.ok) {
+            files.push({ file: name, ok: false, stage: 'schema', issues: validation.issues });
+            continue;
+        }
+        if (args.offline) {
+            files.push({ file: name, ok: true, receipt: receiptSummaryFields(parsed) });
+            continue;
+        }
+        const fileNetwork = args.network ?? parsed.network ?? 'testnet';
+        if (parsed.network !== fileNetwork) {
+            files.push({
+                file: name,
+                ok: false,
+                stage: 'network',
+                error: `Receipt network (${parsed.network}) does not match --network ${fileNetwork}.`,
+            });
+            continue;
+        }
+        const contractId = args.contractId ?? parsed.contractId ?? DEFAULT_CONTRACTS[fileNetwork];
+        if (!contractId || !CONTRACT_ID.test(contractId)) {
+            files.push({
+                file: name,
+                ok: false,
+                stage: 'contract',
+                error: `A valid contract id is required for ${fileNetwork}.`,
+            });
+            continue;
+        }
+        const verification = await verifyReceiptLive(parsed, filePath, fileNetwork, contractId);
+        files.push({
+            file: name,
+            ok: verification.ok,
+            receipt: receiptSummaryFields(parsed),
+            summary: verification.summary,
+            checks: verification.checks,
+            verification,
+        });
+    }
+
+    const passed = files.filter((entry) => entry.ok).length;
+    const failed = files.length - passed;
+    const result = {
+        tool: 'scripts/verify-proof.mjs',
+        mode: args.offline ? 'batch-receipts-offline' : 'batch-receipts',
+        api: API,
+        directory,
+        files,
+        summary: { checked: files.length, passed, failed },
+        ok: files.length > 0 && failed === 0,
+    };
+    emitOut(args, result);
+    if (args.json) {
+        console.log(JSON.stringify(result, null, 2));
+    } else {
+        console.log(
+            `${result.ok ? 'PASS' : 'FAIL'}  receipt folder — ${files.length} file(s) in ${directory}`,
+        );
+        for (const entry of files) {
+            if (entry.ok) {
+                console.log(
+                    `PASS  ${entry.file} — ${entry.verification ? `${entry.summary.checksPassed}/${entry.summary.checksTotal} live checks` : 'valid receipt schema'}`,
+                );
+            } else {
+                console.log(
+                    `FAIL  ${entry.file} — ${
+                        entry.error ??
+                        (entry.issues
+                            ? entry.issues.map((issue) => `${issue.field}: ${issue.message}`).join('; ')
+                            : 'verification failed')
+                    }`,
+                );
+                if (entry.checks) {
+                    for (const check of entry.checks.filter((item) => !item.ok)) {
+                        console.log(
+                            `        - ${check.name}: ${
+                                typeof check.detail === 'string'
+                                    ? check.detail
+                                    : JSON.stringify(check.detail)
+                            }`,
+                        );
+                    }
+                }
+            }
+        }
+        console.log(
+            `\nReceipt batch: ${result.ok ? 'PASS' : 'FAIL'} (${passed}/${files.length} passed)`,
+        );
+    }
+    return result.ok ? 0 : 1;
+}
+
 async function runAuditAll(args) {
     const network = args.network ?? 'testnet';
     if (network !== 'testnet' && network !== 'mainnet') {
@@ -624,6 +929,8 @@ async function runAuditAll(args) {
         ok,
     };
 
+    emitOut(args, result);
+
     if (args.json) {
         console.log(JSON.stringify(result, null, 2));
     } else {
@@ -674,6 +981,9 @@ async function run(argv) {
     }
     if (args.all) {
         return runAuditAll(args);
+    }
+    if (args.receiptDir) {
+        return runReceiptBatch(args);
     }
 
     let receipt = null;
@@ -742,6 +1052,7 @@ async function run(argv) {
                 checks: [{ name: 'receipt-schema', ok: true, detail: 'initai-proof-receipt/v1' }],
                 ok: true,
             };
+            emitOut(args, result);
             if (args.json) {
                 console.log(JSON.stringify(result, null, 2));
             } else {
@@ -950,6 +1261,8 @@ async function run(argv) {
         ok,
         summary: { checksPassed: passed, checksTotal: checks.length },
     };
+
+    emitOut(args, result);
 
     if (args.json) {
         console.log(JSON.stringify(result, null, 2));
