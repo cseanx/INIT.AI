@@ -136,8 +136,8 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 | Suite | Command | Result |
 | --- | --- | --- |
 | Contract tests | `cargo test --release --manifest-path contracts/soroban/Cargo.toml` | **15 passed** |
-| Backend tests | `cd backend && py -m pytest tests -q` | **181 passed** (tracked suite + new public directory tests) |
-| Frontend tests | `npm test` | **108 passed** (17 files) |
+| Backend tests | `cd backend && py -m pytest tests -q` | **184 passed** (tracked suite + public directory tests) |
+| Frontend tests | `npm test` | **127 passed** (19 files) |
 | Frontend build | `npm run build` | passed (`tsc -b && vite build`) |
 | Live validation | `npm run validate:week4` | **16/16 checks passed** |
 
@@ -149,6 +149,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 - **By transaction hash:** `/verify?tx=4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532&network=testnet` → resolves to the same digest and contract-verified proof.
 - **API lookup:** `GET https://api.initai.site/api/stellar/attestation/tx/4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532?network=testnet`.
 - **Independent contract read:** simulated `verify(hash)` on `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` returns submitter `GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR`, report id `22`, ledger `6288665`, `prev_hash: null` (matches `validation-output.json`).
+- **Printable certificate:** `/verify` → **Print proof** hides the interactive verifier and renders a clean certificate with verified status, proof fields, explorer/verifier links, and trust boundary.
 
 ### Screenshots
 
