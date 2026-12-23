@@ -21,6 +21,9 @@ import { usePreferences } from '../../preferences/PreferencesContext';
  * CSS) so charts and data survive navigation — returning to a page is
  * instant instead of rebuilding everything from scratch.
  *
+ * The Heat Map workspace is map-first: it owns the full viewport and
+ * floats its own navigation, so the standard shell chrome steps aside.
+ *
  * Under 900px the sidebar becomes an off-canvas drawer. The content column
  * is the only scroller on every size.
  */
@@ -76,6 +79,7 @@ export default function DashboardLayout() {
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const mainRef = useRef<HTMLElement>(null);
     const current = pageKey(pathname);
+    const isAtlasRoute = current === 'heatmap';
 
     useEffect(() => {
         setVisited((prev) => (prev.has(current) ? prev : new Set(prev).add(current)));
@@ -97,12 +101,16 @@ export default function DashboardLayout() {
     }, []);
 
     return (
-        <div className="app isolate relative flex h-[100dvh] w-full gap-2 overflow-hidden bg-[#0a0a0c] p-2 sm:gap-3 sm:p-3">
+        <div
+            className={`app isolate relative flex h-[100dvh] w-full overflow-hidden bg-[#0a0a0c] ${
+                isAtlasRoute ? 'gap-0 p-0' : 'gap-2 p-2 sm:gap-3 sm:p-3'
+            }`}
+        >
             <a href="#main-content" className="skip-link">
                 Skip to main content
             </a>
 
-            {mobileNavOpen ? (
+            {!isAtlasRoute && mobileNavOpen ? (
                 <button
                     type="button"
                     aria-label="Close navigation"
@@ -111,20 +119,26 @@ export default function DashboardLayout() {
                 />
             ) : null}
 
-            <Sidebar
-                collapsed={collapsed}
-                mobileOpen={mobileNavOpen}
-                onToggle={() => setSidebarCollapsed(!collapsed)}
-                onClose={() => setMobileNavOpen(false)}
-                onNavigate={() => setMobileNavOpen(false)}
-            />
+            {!isAtlasRoute ? (
+                <Sidebar
+                    collapsed={collapsed}
+                    mobileOpen={mobileNavOpen}
+                    onToggle={() => setSidebarCollapsed(!collapsed)}
+                    onClose={() => setMobileNavOpen(false)}
+                    onNavigate={() => setMobileNavOpen(false)}
+                />
+            ) : null}
             <main
                 ref={mainRef}
                 id="main-content"
-                className="main-content flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden"
+                className={`main-content relative flex min-w-0 flex-1 flex-col overflow-x-hidden ${
+                    isAtlasRoute ? 'overflow-hidden' : 'overflow-y-auto'
+                }`}
             >
                 <BentoSection className="flex min-h-0 flex-1 flex-col">
-                    <Topbar onOpenNav={() => setMobileNavOpen(true)} />
+                    {!isAtlasRoute ? (
+                        <Topbar onOpenNav={() => setMobileNavOpen(true)} />
+                    ) : null}
                     {Object.entries(PAGES).map(([key, Page]) => {
                         if (!visited.has(key)) return null;
                         return (

@@ -1,0 +1,122 @@
+import type { CityName } from '../../contexts/CityContext';
+import type { NcrOverview } from '../../services/ncrAtlas';
+import AtlasSearch from './AtlasSearch';
+
+interface AtlasTopbarProps {
+    overview: NcrOverview;
+    city: CityName | null;
+    barangayName: string | null;
+    periodLabel: string;
+    onOverview: () => void;
+    onSelectCity: (slug: string) => void;
+    onSelectBarangay: (slug: string, psgc: string) => void;
+    onCopyLink: () => void;
+}
+
+/** Floating navigation + universal search over the map. */
+export default function AtlasTopbar({
+    overview,
+    city,
+    barangayName,
+    periodLabel,
+    onOverview,
+    onSelectCity,
+    onSelectBarangay,
+    onCopyLink,
+}: AtlasTopbarProps) {
+    const cityStat = city
+        ? overview.cities.find((item) => item.name === city) ?? null
+        : null;
+
+    return (
+        <header className="atlas-topbar" id="atlas-topbar">
+            <nav
+                className="atlas-breadcrumb atlas-glass bento-card bento-card--border-glow"
+                aria-label="Map location"
+            >
+                <span className="atlas-crumb-dot" aria-hidden="true"></span>
+                {!city ? (
+                    <span className="atlas-crumb-current" aria-current="page">
+                        NCR overview
+                    </span>
+                ) : (
+                    <>
+                        <button type="button" onClick={onOverview}>
+                            NCR
+                        </button>
+                        <span className="atlas-crumb-sep" aria-hidden="true">
+                            /
+                        </span>
+                        {barangayName && cityStat ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => onSelectCity(cityStat.slug)}
+                                >
+                                    {cityStat.name}
+                                </button>
+                                <span
+                                    className="atlas-crumb-sep"
+                                    aria-hidden="true"
+                                >
+                                    /
+                                </span>
+                                <span
+                                    className="atlas-crumb-current"
+                                    aria-current="page"
+                                >
+                                    {barangayName}
+                                </span>
+                            </>
+                        ) : (
+                            <span
+                                className="atlas-crumb-current"
+                                aria-current="page"
+                            >
+                                {cityStat?.name ?? city}
+                            </span>
+                        )}
+                    </>
+                )}
+            </nav>
+
+            <AtlasSearch
+                overview={overview}
+                onSelectCity={onSelectCity}
+                onSelectBarangay={onSelectBarangay}
+            />
+
+            <div className="atlas-top-actions">
+                <span
+                    className="atlas-status-badge"
+                    title={
+                        city
+                            ? `City snapshot period: ${periodLabel}`
+                            : `17 city snapshots covering ${periodLabel}`
+                    }
+                >
+                    <span aria-hidden="true"></span>
+                    {city ? `${city} snapshot` : '17 LGUs'} · {periodLabel}
+                </span>
+                <button
+                    type="button"
+                    className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow"
+                    title="Back to NCR overview"
+                    aria-label="Back to NCR overview"
+                    onClick={onOverview}
+                >
+                    <i className="fa-solid fa-expand" aria-hidden="true"></i>
+                </button>
+                <button
+                    type="button"
+                    className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow"
+                    title="Copy view link"
+                    aria-label="Copy view link"
+                    onClick={onCopyLink}
+                >
+                    <i className="fa-solid fa-copy" aria-hidden="true"></i>
+                </button>
+            </div>
+        </header>
+    );
+}

@@ -235,7 +235,7 @@ export default function LstDatePicker({
                           ref={popoverRef}
                           role="dialog"
                           aria-label="Choose LST date"
-                          className="fixed z-[80] rounded-[16px] border border-white/12 bg-[rgba(18,18,22,.98)] p-3 shadow-[0_24px_64px_rgba(0,0,0,.65)] backdrop-blur-xl"
+                          className="keep-dark fixed z-[80] rounded-[16px] border border-white/12 bg-[rgba(18,18,22,.98)] p-3 shadow-[0_24px_64px_rgba(0,0,0,.65)] backdrop-blur-xl"
                           style={{
                               top: position.top,
                               left: position.left,

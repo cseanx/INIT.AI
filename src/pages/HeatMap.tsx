@@ -1,123 +1,346 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Page from '../components/layout/Page';
-import MapView from '../components/map/MapView';
-import LstLegend from '../components/map/LstLegend';
-import LstDatePicker from '../components/map/LstDatePicker';
-import InspectorPanel from '../components/inspector/InspectorPanel';
-import { useBentoFx } from '../components/common/BentoCard';
-import { useCity } from '../contexts/CityContext';
+import MapView, {
+    type AtlasMapHandle,
+    type AtlasMapSelection,
+} from '../components/map/MapView';
+import AtlasTopbar from '../components/heatmap/AtlasTopbar';
+import AtlasLayersPanel from '../components/heatmap/AtlasLayersPanel';
+import AtlasInspector from '../components/heatmap/AtlasInspector';
 import { useApiResource } from '../hooks/useApiResource';
-import { api } from '../services/api';
-import { loadBarangayBoundaries } from '../components/map/barangayBorders';
+import { useCity } from '../contexts/CityContext';
+import {
+    barangayBoundariesForCity,
+    loadAllNcrBoundaries,
+    type BarangayBoundaries,
+} from '../components/map/barangayBorders';
+import {
+    NCR_BOUNDS,
+    buildBarangayCenters,
+    loadNcrCityBoundaries,
+} from '../components/map/atlasGeo';
+import {
+    DEFAULT_ATLAS_LAYER,
+    cityNameFromSlug,
+    citySlugFor,
+    loadAtlasSnapshot,
+    loadNcrOverview,
+    parseAtlasLayer,
+    type AtlasLayer,
+} from '../services/ncrAtlas';
 import {
     LST_DAILY_MAX_DATE,
     LST_DAILY_MIN_DATE,
-    LST_CADENCE_LABEL,
-    LST_SOURCE_IDS,
-    LST_SOURCES,
     LST_WEEKLY_MAX_DATE,
     LST_WEEKLY_MIN_DATE,
-    getLstSource,
     weeklyStartFor,
     type LstCadence,
     type LstMode,
     type LstSourceId,
 } from '../components/map/gibsLst';
 import { findLatestLstDate } from '../components/map/gibsLstSample';
+import {
+    atlasSeverityKey,
+    formatAtlasDayMonth,
+    formatAtlasPeriod,
+    rememberAtlasRecent,
+} from '../utils/atlas';
+import type { SnapshotBarangay } from '../types';
+import '../components/map/AtlasMap.css';
+
+const EMPTY_READINGS: SnapshotBarangay[] = [];
+
+function buildAtlasQuery(
+    citySlug: string | null,
+    barangay: string | null,
+    layer: AtlasLayer,
+): URLSearchParams {
+    const next = new URLSearchParams();
+    if (layer !== DEFAULT_ATLAS_LAYER) next.set('layer', layer);
+    if (citySlug) next.set('city', citySlug);
+    if (citySlug && barangay) next.set('barangay', barangay);
+    return next;
+}
 
 /**
- * Map workspace. Desktop: map + fixed-height inspector side by side.
- * Below 1100px the two stack vertically and the page scrolls, so a field
- * coordinator can read the map and the inspector on a phone.
+ * Heat Map workspace — full-bleed NCR atlas. Starts at the regional overview,
+ * drills into a city snapshot, and opens barangay dossiers without leaving the
+ * map. The map is the page; controls, search, legend, timeline, and inspector
+ * float over it as glass panels.
  */
 export default function HeatMap() {
-    const [lstVisible, setLstVisible] = useState(true);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const { setSelected } = useCity();
+    const layer = parseAtlasLayer(searchParams.get('layer'));
+    const citySlugParam = searchParams.get('city');
+    const city = cityNameFromSlug(citySlugParam);
+    const barangayParam = searchParams.get('barangay');
+
+    const overviewFetcher = useCallback(() => loadNcrOverview(), []);
+    const overviewResource = useApiResource(overviewFetcher);
+    const boundariesFetcher = useCallback(() => loadAllNcrBoundaries(), []);
+    const boundariesResource = useApiResource(boundariesFetcher);
+    const cityBoundariesFetcher = useCallback(() => loadNcrCityBoundaries(), []);
+    const cityBoundariesResource = useApiResource(cityBoundariesFetcher);
+    const snapshotFetcher = useCallback(
+        () => (city ? loadAtlasSnapshot(city) : Promise.resolve(null)),
+        [city],
+    );
+    const snapshotResource = useApiResource(snapshotFetcher);
+
+    const overview = overviewResource.data;
+    const allBoundaries = boundariesResource.data;
+    const cityBoundariesData = cityBoundariesResource.data;
+    const snapshot = city ? snapshotResource.data : null;
+
+    const mapApiRef = useRef<AtlasMapHandle | null>(null);
+    const dateTouchedRef = useRef(false);
+    const toastCounterRef = useRef(0);
+
+    const [layersCollapsed, setLayersCollapsed] = useState(
+        () => window.innerWidth < 900,
+    );
+    const [bordersVisible, setBordersVisible] = useState(true);
+    const [mapReady, setMapReady] = useState(false);
+    const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+
     const [lstSourceId, setLstSourceId] = useState<LstSourceId>('modis-aqua');
     const [lstCadence, setLstCadence] = useState<LstCadence>('daily');
     const [lstMode, setLstMode] = useState<LstMode>('day');
     const [lstDate, setLstDate] = useState(LST_DAILY_MAX_DATE);
-    const [bordersVisible, setBordersVisible] = useState(true);
-    const [selectedBarangay, setSelectedBarangay] = useState<string | null>(null);
-    const [searchParams, setSearchParams] = useSearchParams();
-    const dateTouchedRef = useRef(false);
-    const mapCardFx = useBentoFx({ particleCount: 0 });
-    const { selected, config: cityConfig } = useCity();
-    const snapshotFetcher = useCallback(
-        () => api.getHotspotSnapshot(selected),
-        [selected],
+    const [lstResolving, setLstResolving] = useState(layer === 'lst-pass');
+
+    const centers = useMemo(
+        () => (allBoundaries ? buildBarangayCenters(allBoundaries) : null),
+        [allBoundaries],
     );
-    const boundariesFetcher = useCallback(
-        () => loadBarangayBoundaries(selected),
-        [selected],
+    const cityBarangayBoundaries = useMemo<BarangayBoundaries | null>(
+        () =>
+            allBoundaries && city
+                ? barangayBoundariesForCity(allBoundaries, city)
+                : null,
+        [allBoundaries, city],
     );
-    const snapshotResource = useApiResource(snapshotFetcher);
-    const boundariesResource = useApiResource(boundariesFetcher);
+    const readings = snapshot?.barangays ?? EMPTY_READINGS;
+    const selectedBarangay = useMemo(
+        () =>
+            city && snapshot && barangayParam
+                ? snapshot.barangays.find(
+                      (row) =>
+                          String(row.psgc) === barangayParam ||
+                          row.name === barangayParam,
+                  ) ?? null
+                : null,
+        [city, snapshot, barangayParam],
+    );
+    const selectedPsgc = selectedBarangay ? String(selectedBarangay.psgc) : null;
+    const selectedMap = useMemo<AtlasMapSelection | null>(
+        () =>
+            selectedBarangay
+                ? {
+                      psgc: String(selectedBarangay.psgc),
+                      name: selectedBarangay.name,
+                      severityKey: atlasSeverityKey(
+                          selectedBarangay.p90_lst,
+                          selectedBarangay.severity,
+                      ),
+                  }
+                : null,
+        [selectedBarangay],
+    );
+    const cityStat = city && overview
+        ? overview.cities.find((item) => item.name === city) ?? null
+        : null;
 
-    const lstSource = getLstSource(lstSourceId);
-    const snapshot = snapshotResource.data;
-    const hotspots = snapshot?.items ?? null;
-    const criticalCount = (hotspots ?? []).filter(
-        (b) => b.severity === 'critical',
-    ).length;
+    const periodLabel = city
+        ? formatAtlasPeriod(
+              snapshot?.meta.period_start ?? cityStat?.periodStart,
+              snapshot?.meta.period_end ?? cityStat?.periodEnd,
+          )
+        : overview
+          ? overview.periodsUniform
+              ? formatAtlasPeriod(overview.period.start, overview.period.end)
+              : 'Multiple snapshot windows'
+          : '';
 
-    function selectBarangay(name: string) {
-        setSelectedBarangay(name);
-        const next = new URLSearchParams(searchParams);
-        next.set('barangay', name);
-        setSearchParams(next, { replace: true });
-    }
+    const fatalError =
+        overviewResource.error ??
+        boundariesResource.error ??
+        cityBoundariesResource.error;
+    const loading =
+        !fatalError &&
+        (!overview || overviewResource.loading || boundariesResource.loading || cityBoundariesResource.loading || !mapReady);
 
-    // Keep the map selection valid as the snapshot loads, the URL changes,
-    // or the user switches cities.
+    const handleMapReady = useCallback(() => setMapReady(true), []);
+
+    // Keep the global city context aligned with the atlas city view so linked
+    // pages (hotspots, reports, mitigation, assistant) stay in context.
     useEffect(() => {
-        if (!snapshot) return;
-        const requested = searchParams.get('barangay');
-        setSelectedBarangay((current) => {
-            if (requested && snapshot.barangays.some((b) => b.name === requested)) {
-                return requested;
-            }
-            if (current && snapshot.barangays.some((b) => b.name === current)) {
-                return current;
-            }
-            return snapshot.items[0]?.name ?? snapshot.barangays[0]?.name ?? null;
-        });
-    }, [snapshot, searchParams]);
+        if (city) setSelected(city);
+    }, [city, setSelected]);
 
     useEffect(() => {
-        if (lstCadence !== 'daily') return;
+        // PageSlot keeps visited pages mounted, so re-assert this page's title
+        // whenever the route becomes visible again (Dashboard's topbar sets
+        // its own title while this workspace is hidden).
+        const syncTitle = () => {
+            const scope = city
+                ? selectedBarangay
+                    ? `${selectedBarangay.name} · ${city}`
+                    : `${city} Heat Map`
+                : 'NCR Heat Map';
+            document.title = `${scope} · INIT.AI | Urban Intelligence Platform`;
+        };
+        syncTitle();
+        document.addEventListener('page-visible', syncTitle);
+        return () => document.removeEventListener('page-visible', syncTitle);
+    }, [city, selectedBarangay]);
 
+    useEffect(() => {
+        if (!toast) return;
+        const timer = window.setTimeout(() => setToast(null), 2400);
+        return () => window.clearTimeout(timer);
+    }, [toast]);
+
+    // Probe for the latest clear daily LST retrieval over NCR. The pass layer
+    // stays hidden until a usable date is found instead of requesting a
+    // not-yet-published date and showing an empty raster.
+    useEffect(() => {
+        if (layer !== 'lst-pass' || lstCadence !== 'daily' || dateTouchedRef.current) {
+            setLstResolving(false);
+            return;
+        }
         let cancelled = false;
-        const [[west, south], [east, north]] = cityConfig.bounds;
-        const center: [number, number] = [(west + east) / 2, (south + north) / 2];
-
+        const [[west, south], [east, north]] = NCR_BOUNDS;
+        const center: [number, number] = [
+            (west + east) / 2,
+            (south + north) / 2,
+        ];
         void findLatestLstDate(
             center,
             lstSourceId,
             lstMode,
             LST_DAILY_MAX_DATE,
-        ).then((date) => {
-            if (cancelled) return;
-            if (!dateTouchedRef.current) setLstDate(date);
-        });
-
+        )
+            .then((date) => {
+                if (cancelled) return;
+                if (!dateTouchedRef.current) setLstDate(date);
+                setLstResolving(false);
+            })
+            .catch(() => {
+                if (!cancelled) setLstResolving(false);
+            });
         return () => {
             cancelled = true;
         };
-    }, [cityConfig, lstSourceId, lstCadence, lstMode]);
+    }, [layer, lstSourceId, lstCadence, lstMode]);
 
-    const dateMin = lstCadence === 'weekly' ? LST_WEEKLY_MIN_DATE : LST_DAILY_MIN_DATE;
-    const dateMax = lstCadence === 'weekly' ? LST_WEEKLY_MAX_DATE : LST_DAILY_MAX_DATE;
-
-    function handleDateChange(date: string) {
-        dateTouchedRef.current = true;
-        setLstDate(date);
+    function showToast(text: string) {
+        toastCounterRef.current += 1;
+        setToast({ id: toastCounterRef.current, text });
     }
 
-    function changeCadence(next: LstCadence) {
-        setLstCadence(next);
+    function openCity(slug: string) {
+        const name = cityNameFromSlug(slug);
+        if (!name) return;
+        setSearchParams(buildAtlasQuery(slug, null, layer));
+        setSelected(name);
+        rememberAtlasRecent(slug);
+    }
 
+    function openBarangay(slug: string, psgc: string) {
+        const name = cityNameFromSlug(slug);
+        if (!name || !psgc) return;
+        setSearchParams(buildAtlasQuery(slug, String(psgc), layer));
+        setSelected(name);
+        rememberAtlasRecent(slug);
+    }
+
+    function goOverview() {
+        if (!city) {
+            mapApiRef.current?.fitOverview();
+            return;
+        }
+        setSearchParams(buildAtlasQuery(null, null, layer));
+    }
+
+    function changeLayer(next: AtlasLayer) {
+        if (next === layer) return;
+        if (next === 'lst-pass') {
+            setLstResolving(lstCadence === 'daily' && !dateTouchedRef.current);
+        } else {
+            setLstResolving(false);
+        }
+        const activeSlug = cityStat?.slug ?? (city ? citySlugFor(city) : null);
+        const activeBarangay = city
+            ? selectedPsgc ?? barangayParam ?? null
+            : null;
+        setSearchParams(buildAtlasQuery(activeSlug, activeBarangay, next), {
+            replace: true,
+        });
+    }
+
+    async function copyViewLink() {
+        const activeSlug = cityStat?.slug ?? (city ? citySlugFor(city) : null);
+        const activeBarangay = city
+            ? selectedPsgc ?? barangayParam ?? null
+            : null;
+        const query = buildAtlasQuery(activeSlug, activeBarangay, layer).toString();
+        const url = `${window.location.origin}/heatmap${query ? `?${query}` : ''}`;
+        let copied = false;
+        try {
+            await navigator.clipboard.writeText(url);
+            copied = true;
+        } catch {
+            copied = false;
+        }
+        if (!copied) {
+            try {
+                const textarea = document.createElement('textarea');
+                textarea.value = url;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                textarea.style.pointerEvents = 'none';
+                document.body.appendChild(textarea);
+                textarea.select();
+                copied = document.execCommand('copy');
+                textarea.remove();
+            } catch {
+                copied = false;
+            }
+        }
+        showToast(
+            copied
+                ? 'View link copied'
+                : 'Copy the page URL from the address bar',
+        );
+    }
+
+    const dateMin =
+        lstCadence === 'weekly' ? LST_WEEKLY_MIN_DATE : LST_DAILY_MIN_DATE;
+    const dateMax =
+        lstCadence === 'weekly' ? LST_WEEKLY_MAX_DATE : LST_DAILY_MAX_DATE;
+
+    function changeLstDate(date: string) {
+        dateTouchedRef.current = true;
+        setLstDate(date);
+        setLstResolving(false);
+    }
+
+    function changeLstSource(next: LstSourceId) {
+        if (next === lstSourceId) return;
+        setLstSourceId(next);
+        dateTouchedRef.current = false;
+        setLstResolving(layer === 'lst-pass' && lstCadence === 'daily');
+        if (lstCadence === 'daily') setLstDate(LST_DAILY_MAX_DATE);
+    }
+
+    function changeLstCadence(next: LstCadence) {
+        setLstCadence(next);
         if (next === 'weekly') {
+            setLstResolving(false);
             const periodStart = weeklyStartFor(lstDate);
             setLstDate(
                 periodStart < LST_WEEKLY_MIN_DATE
@@ -128,7 +351,6 @@ export default function HeatMap() {
             );
             return;
         }
-
         setLstDate(
             lstDate < LST_DAILY_MIN_DATE
                 ? LST_DAILY_MIN_DATE
@@ -136,223 +358,225 @@ export default function HeatMap() {
                   ? LST_DAILY_MAX_DATE
                   : lstDate,
         );
+        setLstResolving(
+            layer === 'lst-pass' && !dateTouchedRef.current,
+        );
     }
 
-    function changeSource(next: LstSourceId) {
-        if (next === lstSourceId) return;
-        setLstSourceId(next);
-        dateTouchedRef.current = false;
-
-        // The latest clear-date probe for the new platform replaces this.
-        if (lstCadence === 'daily') setLstDate(LST_DAILY_MAX_DATE);
+    function changeLstMode(next: LstMode) {
+        if (next === lstMode) return;
+        setLstMode(next);
+        if (
+            layer === 'lst-pass' &&
+            lstCadence === 'daily' &&
+            !dateTouchedRef.current
+        ) {
+            setLstResolving(true);
+        }
     }
+
+    const timelineStart = city
+        ? snapshot?.meta.period_start ?? cityStat?.periodStart
+        : overview?.period.start;
+    const timelineEnd = city
+        ? snapshot?.meta.period_end ?? cityStat?.periodEnd
+        : overview?.period.end;
 
     return (
-        <Page className="min-h-0">
+        <Page className="atlas keep-dark">
+            <MapView
+                overview={overview}
+                city={city}
+                layer={layer}
+                lstVisible={layer === 'lst-pass' && !lstResolving}
+                cityBoundaries={cityBoundariesData}
+                barangayBoundaries={cityBarangayBoundaries}
+                barangayCenters={centers}
+                barangayReadings={readings}
+                selectedBarangay={selectedMap}
+                bordersVisible={bordersVisible}
+                lstSourceId={lstSourceId}
+                lstDate={lstDate}
+                lstCadence={lstCadence}
+                lstMode={lstMode}
+                onSelectCity={openCity}
+                onSelectBarangay={({ slug, psgc }) => openBarangay(slug, psgc)}
+                onReady={handleMapReady}
+                apiRef={mapApiRef}
+            />
+
+            {overview ? (
+                <>
+                    <AtlasTopbar
+                        overview={overview}
+                        city={city}
+                        barangayName={selectedBarangay?.name ?? null}
+                        periodLabel={periodLabel}
+                        onOverview={goOverview}
+                        onSelectCity={openCity}
+                        onSelectBarangay={openBarangay}
+                        onCopyLink={copyViewLink}
+                    />
+
+                    <AtlasLayersPanel
+                        overview={overview}
+                        city={city}
+                        snapshot={snapshot}
+                        layer={layer}
+                        onLayerChange={changeLayer}
+                        collapsed={layersCollapsed}
+                        onToggleCollapsed={() =>
+                            setLayersCollapsed((collapsed) => !collapsed)
+                        }
+                        bordersVisible={bordersVisible}
+                        onToggleBorders={() =>
+                            setBordersVisible((visible) => !visible)
+                        }
+                        lstSourceId={lstSourceId}
+                        lstDate={lstDate}
+                        lstCadence={lstCadence}
+                        lstMode={lstMode}
+                        lstResolving={lstResolving}
+                        dateMin={dateMin}
+                        dateMax={dateMax}
+                        onSourceChange={changeLstSource}
+                        onDateChange={changeLstDate}
+                        onCadenceChange={changeLstCadence}
+                        onModeChange={changeLstMode}
+                    />
+
+                    <AtlasInspector
+                        overview={overview}
+                        city={city}
+                        snapshot={snapshot}
+                        selectedPsgc={selectedPsgc}
+                        loading={Boolean(city && snapshotResource.loading)}
+                        error={city ? snapshotResource.error : null}
+                        onOpenCity={openCity}
+                        onOpenBarangay={openBarangay}
+                        onOverview={goOverview}
+                        onCopyLink={copyViewLink}
+                    />
+
+                    <div
+                        className="atlas-timeline atlas-glass bento-card bento-card--border-glow"
+                        id="atlas-timeline"
+                        role="note"
+                        aria-label="Snapshot period"
+                    >
+                        <span className="atlas-timeline-icon" aria-hidden="true">
+                            <i className="fa-regular fa-calendar-days"></i>
+                        </span>
+                        <div className="atlas-timeline-copy">
+                            <small>
+                                {city
+                                    ? 'Single snapshot · MODIS Aqua 8-day'
+                                    : '17 snapshots · MODIS Aqua 8-day'}
+                            </small>
+                            <strong>{periodLabel}</strong>
+                        </div>
+                        <div className="atlas-timeline-track" aria-hidden="true">
+                            <div className="atlas-timeline-bar"></div>
+                            <div className="atlas-timeline-ticks">
+                                <span>{formatAtlasDayMonth(timelineStart)}</span>
+                                <span>{formatAtlasDayMonth(timelineEnd)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        className="atlas-map-tools atlas-glass bento-card bento-card--border-glow"
+                        id="atlas-map-tools"
+                        role="group"
+                        aria-label="Map controls"
+                    >
+                        <button
+                            type="button"
+                            title="Zoom in"
+                            aria-label="Zoom in"
+                            onClick={() => mapApiRef.current?.zoomIn()}
+                        >
+                            <i className="fa-solid fa-plus" aria-hidden="true"></i>
+                        </button>
+                        <button
+                            type="button"
+                            title="Zoom out"
+                            aria-label="Zoom out"
+                            onClick={() => mapApiRef.current?.zoomOut()}
+                        >
+                            <i className="fa-solid fa-minus" aria-hidden="true"></i>
+                        </button>
+                        <span className="atlas-tool-divider" aria-hidden="true"></span>
+                        <button
+                            type="button"
+                            title="Fit current view"
+                            aria-label="Fit current view"
+                            onClick={() => mapApiRef.current?.fitCurrent()}
+                        >
+                            <i className="fa-solid fa-expand" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </>
+            ) : null}
+
+            {overview && layer === 'lst-pass' && lstResolving ? (
+                <div
+                    className="atlas-pass-loading atlas-glass bento-card bento-card--border-glow"
+                    role="status"
+                >
+                    <span className="atlas-spinner is-small" aria-hidden="true"></span>
+                    Finding latest clear GIBS LST pass…
+                </div>
+            ) : null}
+
             <div
-                ref={mapCardFx.ref}
-                style={mapCardFx.style}
-                className={`${mapCardFx.className} flex min-h-0 w-full flex-col overflow-hidden rounded-[24px] border border-white/8 bg-white/5 backdrop-blur-2xl shadow-[0_20px_60px_rgba(0,0,0,.35)] min-[1100px]:h-full min-[1100px]:flex-row sm:rounded-[28px]`}
+                className={`atlas-toast${toast ? ' is-visible' : ''}`}
+                role="status"
+                aria-live="polite"
             >
-                {/* Map column */}
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/8 px-[16px] py-[11px] min-[1100px]:min-h-[60px] sm:px-[20px] sm:py-[13px]">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <h3 className="text-[14px] font-semibold sm:text-[15px]">
-                                {selected} · Heat Map
-                            </h3>
-                            <span
-                                className="inline-flex items-center gap-1 rounded-full border border-mint/30 bg-mint/10 px-2 py-[2px] text-[10.5px] font-bold uppercase tracking-[.06em] text-mint"
-                                title="NASA GIBS land-surface temperature from MODIS Aqua, MODIS Terra, or VIIRS NOAA-20. Daily or 8-day composite, day and night passes at 1 km, a few days behind real time. Colors use the INIT.AI 10–40°C scale."
+                {toast?.text ?? ''}
+            </div>
+
+            {fatalError ? (
+                <div className="atlas-loading" role="alert">
+                    <div className="atlas-load-error atlas-glass bento-card bento-card--border-glow">
+                        <i
+                            className="fa-solid fa-triangle-exclamation"
+                            aria-hidden="true"
+                        ></i>
+                        <strong>Couldn&apos;t load NCR snapshots</strong>
+                        <p>
+                            The Heat Map needs the 17 city snapshots and
+                            boundaries. Check your connection and try again.
+                        </p>
+                        <div className="atlas-load-error-actions">
+                            <button
+                                type="button"
+                                className="atlas-btn-ghost"
+                                onClick={() => window.location.reload()}
                             >
-                                <i className="fa-solid fa-satellite text-[10px]"></i> Real LST
-                            </span>
-                            <span
-                                className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[.04] px-2 py-[2px] text-[10.5px] font-semibold uppercase tracking-[.06em] text-[#999]"
-                                title="Real 8-day MODIS satellite hotspot snapshot for the selected NCR city."
-                            >
-                                Satellite hotspots
-                            </span>
-                            <Link
-                                to="/hotspots"
-                                className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[.04] px-[10px] text-[11px] font-semibold text-[#ddd] transition hover:bg-white/10 hover:text-white"
-                                title={`Real 8-day satellite hotspots for ${selected}.`}
-                            >
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#ff2d55] shadow-[0_0_6px_#ff2d55]"></span>
-                                {snapshot
-                                    ? `${criticalCount} critical hotspots`
-                                    : 'Loading hotspots'}
-                                <i className="fa-solid fa-arrow-right text-[11px]"></i>
+                                <i
+                                    className="fa-solid fa-rotate-right"
+                                    aria-hidden="true"
+                                ></i>
+                                Retry
+                            </button>
+                            <Link to="/dashboard" className="atlas-btn-ghost">
+                                <i
+                                    className="fa-solid fa-arrow-left"
+                                    aria-hidden="true"
+                                ></i>
+                                Back to dashboard
                             </Link>
                         </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="relative inline-flex items-center">
-                                <i
-                                    className="fa-solid fa-satellite pointer-events-none absolute left-3 text-[10px] text-[#777]"
-                                    aria-hidden="true"
-                                ></i>
-                                <select
-                                    aria-label="LST satellite source"
-                                    title={`${lstSource.label}: ${lstSource.algorithm} LST, ${lstSource.resolution}. Day pass ${lstSource.overpass.day}, night pass ${lstSource.overpass.night}. ${lstSource.description} The map opens on the latest date with a clear city retrieval.`}
-                                    value={lstSourceId}
-                                    onChange={(event) =>
-                                        changeSource(event.target.value as LstSourceId)
-                                    }
-                                    className="h-[34px] min-w-[132px] cursor-pointer appearance-none rounded-full border border-white/10 bg-white/[.04] pl-7 pr-7 text-[11px] font-semibold text-[#ddd] outline-none transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/35"
-                                >
-                                    {LST_SOURCE_IDS.map((id) => (
-                                        <option key={id} value={id}>
-                                            {LST_SOURCES[id].label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <i
-                                    className="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 text-[8px] text-[#777]"
-                                    aria-hidden="true"
-                                ></i>
-                            </div>
-
-                            <LstDatePicker
-                                value={lstDate}
-                                minDate={dateMin}
-                                maxDate={dateMax}
-                                cadence={lstCadence}
-                                onChange={handleDateChange}
-                            />
-
-                            <div className="relative inline-flex items-center">
-                                <select
-                                    aria-label="LST cadence"
-                                    title="Switch between daily passes and the 8-day composite"
-                                    value={lstCadence}
-                                    onChange={(event) =>
-                                        changeCadence(event.target.value as LstCadence)
-                                    }
-                                    className="h-[34px] cursor-pointer appearance-none rounded-full border border-white/10 bg-white/[.04] pl-3 pr-7 text-[11px] font-semibold text-[#ddd] outline-none transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/35"
-                                >
-                                    <option value="daily">{LST_CADENCE_LABEL.daily}</option>
-                                    <option value="weekly">{LST_CADENCE_LABEL.weekly}</option>
-                                </select>
-                                <i
-                                    className="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 text-[8px] text-[#777]"
-                                    aria-hidden="true"
-                                ></i>
-                            </div>
-
-                            <div
-                                role="group"
-                                aria-label="LST pass"
-                                className="inline-flex items-center rounded-full border border-white/10 bg-white/[.04] p-[2px]"
-                            >
-                                <button
-                                    type="button"
-                                    aria-pressed={lstMode === 'day'}
-                                    title={`Day pass · nominal ${lstSource.shortLabel} overpass ${lstSource.overpass.day}. Exact per-pixel time is not included in this layer.`}
-                                    onClick={() => setLstMode('day')}
-                                    style={{ outline: 'none' }}
-                                    className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border-none px-[9px] text-[11px] font-semibold transition focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/35 ${
-                                        lstMode === 'day'
-                                            ? 'bg-white/14 text-white shadow-[0_1px_0_rgba(255,255,255,.08)_inset]'
-                                            : 'bg-transparent text-[#999] hover:text-white'
-                                    }`}
-                                >
-                                    <i className="fa-solid fa-sun text-[10px]" aria-hidden="true"></i>
-                                    Day
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-pressed={lstMode === 'night'}
-                                    title={`Night pass · nominal ${lstSource.shortLabel} overpass ${lstSource.overpass.night}. Exact per-pixel time is not included in this layer.`}
-                                    onClick={() => setLstMode('night')}
-                                    style={{ outline: 'none' }}
-                                    className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border-none px-[9px] text-[11px] font-semibold transition focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/35 ${
-                                        lstMode === 'night'
-                                            ? 'bg-white/14 text-white shadow-[0_1px_0_rgba(255,255,255,.08)_inset]'
-                                            : 'bg-transparent text-[#999] hover:text-white'
-                                    }`}
-                                >
-                                    <i className="fa-solid fa-moon text-[10px]" aria-hidden="true"></i>
-                                    Night
-                                </button>
-                            </div>
-
-                            <button
-                                type="button"
-                                aria-pressed={lstVisible}
-                                onClick={() => setLstVisible((visible) => !visible)}
-                                title={lstVisible ? 'Hide the LST layer' : 'Show the LST layer'}
-                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[.04] px-[10px] text-[12px] font-semibold text-[#ddd] transition hover:bg-white/10 hover:text-white"
-                            >
-                                <i
-                                    className={`fa-solid ${lstVisible ? 'fa-eye' : 'fa-eye-slash'} text-[11px]`}
-                                    aria-hidden="true"
-                                ></i>
-                                {lstVisible ? 'LST on' : 'LST off'}
-                            </button>
-
-                            <button
-                                type="button"
-                                aria-pressed={bordersVisible}
-                                onClick={() => setBordersVisible((visible) => !visible)}
-                                disabled={!boundariesResource.data}
-                                title={
-                                    boundariesResource.data
-                                        ? bordersVisible
-                                            ? 'Barangay borders on — zoom in to reveal them; click a barangay to inspect'
-                                            : 'Show barangay borders and make them clickable'
-                                        : 'Loading barangay boundaries…'
-                                }
-                                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-[10px] text-[12px] font-semibold transition disabled:cursor-wait disabled:opacity-50 ${
-                                    bordersVisible
-                                        ? 'border-mint/30 bg-mint/10 text-mint hover:bg-mint/15'
-                                        : 'border-white/10 bg-white/[.04] text-[#ddd] hover:bg-white/10 hover:text-white'
-                                }`}
-                            >
-                                <i
-                                    className={`fa-solid ${
-                                        bordersVisible ? 'fa-draw-polygon' : 'fa-border-none'
-                                    } text-[11px]`}
-                                    aria-hidden="true"
-                                ></i>
-                                {bordersVisible ? 'Borders on' : 'Borders off'}
-                            </button>
-                        </div>
-                    </div>
-                    <div className="relative h-[58vh] min-h-[380px] p-[10px] min-[1100px]:h-auto min-[1100px]:min-h-0 min-[1100px]:flex-1 sm:p-[14px]">
-                        <MapView
-                            className="h-full w-full rounded-[16px] sm:rounded-[18px]"
-                            lstSourceId={lstSourceId}
-                            lstDate={lstDate}
-                            lstCadence={lstCadence}
-                            lstMode={lstMode}
-                            lstVisible={lstVisible}
-                            barangayBoundaries={boundariesResource.data}
-                            barangayReadings={snapshot?.barangays ?? []}
-                            bordersVisible={bordersVisible}
-                            selectedBarangay={selectedBarangay}
-                            onSelectBarangay={selectBarangay}
-                        >
-                            {lstVisible ? (
-                                <LstLegend
-                                    source={lstSource}
-                                    date={lstDate}
-                                    cadence={lstCadence}
-                                    mode={lstMode}
-                                />
-                            ) : null}
-                        </MapView>
                     </div>
                 </div>
-
-                {/* Inspector column — part of the same card, like the reports rail */}
-                <div className="flex w-full shrink-0 flex-col border-t border-white/8 min-[1100px]:h-full min-[1100px]:w-[372px] min-[1100px]:shrink-0 min-[1100px]:border-l min-[1100px]:border-t-0 min-[1360px]:w-[400px]">
-                    <InspectorPanel
-                        selectedName={selectedBarangay}
-                        onSelect={selectBarangay}
-                    />
+            ) : loading ? (
+                <div className="atlas-loading" role="status" aria-live="polite">
+                    <span className="atlas-spinner" aria-hidden="true"></span>
+                    <span>Loading 17 NCR city snapshots…</span>
                 </div>
-            </div>
+            ) : null}
         </Page>
     );
 }
