@@ -14,6 +14,9 @@
     --atlas-red: #ff2d55;
     --atlas-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --atlas-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* HUD corridor insets shared by the timeline and the search axis. */
+    --atlas-hud-left: 286px;
+    --atlas-hud-right: 386px;
 
     position: relative;
     display: flex;
@@ -109,22 +112,22 @@
     pointer-events: none;
 }
 
-.atlas-city-label {
+.atlas .atlas-city-label {
     position: absolute;
     display: none;
     align-items: center;
-    padding: 4px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 3px 7px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 999px;
-    background: rgba(7, 8, 12, 0.68);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    background: rgba(7, 8, 12, 0.62);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.22);
     color: #f2f2f5;
     font-family: "Outfit", system-ui, sans-serif;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 550;
-    line-height: 1.2;
+    line-height: 1.15;
     white-space: nowrap;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
     cursor: pointer;
     pointer-events: auto;
     transform: translate(-50%, -50%);
@@ -412,7 +415,9 @@
 .atlas-search-wrap {
     position: absolute;
     top: 0;
-    left: 50%;
+    /* Centered in the open corridor between Layers and Regional Overview,
+       matching the timeline axis below. */
+    left: calc(50% + (var(--atlas-hud-left) - var(--atlas-hud-right)) / 2);
     width: min(420px, 32vw);
     transform: translateX(-50%);
 }
@@ -671,11 +676,36 @@
 }
 
 .atlas-inspector-scroll {
-    padding: 17px 17px 15px;
+    padding: 17px 17px 28px;
 }
 
 .atlas-layers-scroll {
     padding: 14px 12px 12px;
+}
+
+/* Bottom fade hints that the dossier continues below without clipping a row
+   at the card edge; hidden once the scroll reaches the last item. */
+.atlas-inspector-fade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 0;
+    height: 34px;
+    border-radius: 0 0 20px 20px;
+    background: linear-gradient(
+        to bottom,
+        rgba(18, 16, 17, 0),
+        rgba(16, 14, 15, 0.72) 58%,
+        rgba(13, 12, 13, 0.94)
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+}
+
+.atlas-inspector-fade.is-visible {
+    opacity: 1;
 }
 
 .atlas-inspector-scroll::-webkit-scrollbar,
@@ -1698,9 +1728,9 @@
 
 .atlas-timeline {
     position: absolute;
-    right: 386px;
+    right: var(--atlas-hud-right);
     bottom: 18px;
-    left: 286px;
+    left: var(--atlas-hud-left);
     z-index: 15;
     display: flex;
     align-items: center;
@@ -1931,6 +1961,11 @@
 ========================== */
 
 @media (max-width: 1150px) {
+    .atlas {
+        --atlas-hud-left: 260px;
+        --atlas-hud-right: 352px;
+    }
+
     .atlas-search-wrap {
         width: min(300px, 25vw);
     }
@@ -1952,11 +1987,6 @@
 
     .atlas-layers-panel {
         width: 236px;
-    }
-
-    .atlas-timeline {
-        right: 352px;
-        left: 260px;
     }
 }
 
@@ -2078,7 +2108,11 @@
     }
 
     .atlas-inspector-scroll {
-        padding: 19px 15px 13px;
+        padding: 19px 15px 22px;
+    }
+
+    .atlas-inspector-fade {
+        height: 28px;
     }
 
     .atlas-inspector::before {
@@ -2145,9 +2179,9 @@
         margin: auto 2px;
     }
 
-    .atlas-city-label {
-        padding: 3px 6px;
-        font-size: 9.5px;
+    .atlas .atlas-city-label {
+        padding: 4px 8px;
+        font-size: 10px;
     }
 
     .atlas .maplibregl-ctrl-bottom-right {

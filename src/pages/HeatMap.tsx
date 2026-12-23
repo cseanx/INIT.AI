@@ -518,7 +518,7 @@ export default function HeatMap() {
                             aria-label="Fit current view"
                             onClick={() => mapApiRef.current?.fitCurrent()}
                         >
-                            <i className="fa-solid fa-expand" aria-hidden="true"></i>
+                            <i className="fa-solid fa-crosshairs" aria-hidden="true"></i>
                         </button>
                     </div>
                 </>

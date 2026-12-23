@@ -1498,9 +1498,9 @@ export default function MapView({
                 bottom: number;
             }> = [];
             const mobile = window.innerWidth < 900;
-            const fontPx = mobile ? 9.5 : 11;
-            const padX = mobile ? 12 : 16;
-            const labelHeight = mobile ? 20 : 23;
+            const fontPx = mobile ? 10 : 10.5;
+            const padX = mobile ? 16 : 14;
+            const labelHeight = mobile ? 22 : 21;
 
             for (const button of buttons) {
                 const slug = button.dataset.citySlug ?? '';
@@ -1536,7 +1536,7 @@ export default function MapView({
                     rect.bottom > height - 4;
                 if (!hidden) {
                     for (const blocker of blocking) {
-                        if (positionsOverlap(rect, blocker, 3)) {
+                        if (positionsOverlap(rect, blocker, 2)) {
                             hidden = true;
                             break;
                         }
@@ -1544,7 +1544,7 @@ export default function MapView({
                 }
                 if (!hidden) {
                     for (const other of placed) {
-                        if (positionsOverlap(rect, other, 5)) {
+                        if (positionsOverlap(rect, other, 4)) {
                             hidden = true;
                             break;
                         }

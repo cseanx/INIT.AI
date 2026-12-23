@@ -1,4 +1,11 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+    type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import type { CityName } from '../../contexts/CityContext';
 import type { Barangay, HotspotSnapshot, SnapshotBarangay } from '../../types';
@@ -864,6 +871,7 @@ export default function AtlasInspector({
     onCopyLink,
 }: AtlasInspectorProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
+    const [canScrollDown, setCanScrollDown] = useState(false);
     const cityStat = city
         ? overview.cities.find((item) => item.name === city)
         : null;
@@ -875,9 +883,31 @@ export default function AtlasInspector({
               ) ?? null
             : null;
 
+    const syncScrollFade = useCallback(() => {
+        const el = scrollRef.current;
+        if (!el) return;
+        setCanScrollDown(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+    }, []);
+
     useEffect(() => {
-        if (scrollRef.current) scrollRef.current.scrollTop = 0;
-    }, [city, selectedPsgc, snapshot]);
+        const el = scrollRef.current;
+        if (el) el.scrollTop = 0;
+        syncScrollFade();
+        if (!el) return;
+        const observer =
+            typeof ResizeObserver !== 'undefined'
+                ? new ResizeObserver(syncScrollFade)
+                : null;
+        observer?.observe(el);
+        if (el.firstElementChild instanceof Element) {
+            observer?.observe(el.firstElementChild);
+        }
+        window.addEventListener('resize', syncScrollFade);
+        return () => {
+            observer?.disconnect();
+            window.removeEventListener('resize', syncScrollFade);
+        };
+    }, [city, selectedPsgc, snapshot, loading, error, syncScrollFade]);
 
     let body: ReactNode;
     if (!city) {
@@ -983,9 +1013,17 @@ export default function AtlasInspector({
             aria-label="Snapshot inspector"
             aria-live="polite"
         >
-            <div ref={scrollRef} className="atlas-inspector-scroll">
+            <div
+                ref={scrollRef}
+                className="atlas-inspector-scroll"
+                onScroll={syncScrollFade}
+            >
                 {body}
             </div>
+            <div
+                className={`atlas-inspector-fade${canScrollDown ? ' is-visible' : ''}`}
+                aria-hidden="true"
+            />
         </aside>
     );
 }
