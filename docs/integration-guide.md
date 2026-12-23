@@ -134,6 +134,7 @@ Implementations:
 - `src/components/reports/VerifyReportModal.tsx` and `StellarVerifyPanel.tsx` — review and status surfaces.
 - `src/services/stellar/pending.ts` / `pendingRecovery.ts` — non-sensitive browser recovery record for pending or timed-out submissions.
 - `src/pages/PublicVerify.tsx` — public no-login verification by digest or transaction hash.
+- `src/components/stellar/PublicProofDirectory.tsx` — public confirmed-proof directory and Testnet adoption snapshot on `/verify`.
 
 A pending attempt row is written before signing and closed with a stable error code on failure. A timeout after submission preserves the transaction hash and offers **Re-check confirmation** (`verify(hash)` readback) without requesting a second signature.
 
@@ -157,6 +158,7 @@ All API routes are under `/api` (interactive OpenAPI docs at `https://api.initai
 | `POST` | `/api/stellar/geojson-hash` | Public | Deterministic GeoJSON canonicalization + SHA-256 |
 | `GET` | `/api/stellar/attestation/{hash}?network=testnet` | Public | Proof lookup by report digest |
 | `GET` | `/api/stellar/attestation/tx/{tx_hash}?network=testnet` | Public | Resolve a transaction hash to its digest (mirror or Horizon-decoded `attest` call) |
+| `GET` | `/api/stellar/attestations?network=testnet&contractId=…` | Public | Confirmed-proof directory + adoption snapshot (no owner details) |
 | `POST` | `/api/wallets/{id}/sync` | Owner/admin | Sync attestations from Horizon for a linked wallet |
 | `GET` | `/api/transactions/overview` | Authenticated | Wallet/attestation history; developer accounts receive Testnet adoption metrics |
 
@@ -217,6 +219,7 @@ Open `https://www.initai.site/verify` and paste either:
 
 The page combines INIT.AI's public lookup with a direct Soroban `verify(hash)` readback and displays:
 
+- a **Recently confirmed proofs** directory with the public adoption snapshot; each row opens a shareable `/verify?hash=…` link
 - contract-verified status and ledger time;
 - report title/reference, wallet, transaction, and contract;
 - previous digest/revision chain when present;

@@ -24,6 +24,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | SOW requirement | Where it is evidenced |
 |---|---|
 | Public digest lookup + dashboard verification via simulated Soroban `verify(hash)` | [`/verify`](https://www.initai.site/verify), `GET /api/stellar/attestation/{hash}`, `src/components/reports/StellarVerifyPanel.tsx`, `src/pages/PublicVerify.tsx` |
+| Public confirmed-proof directory + adoption snapshot | `/verify` **Recently confirmed proofs**, `GET /api/stellar/attestations`, `src/components/stellar/PublicProofDirectory.tsx` |
 | Shows wallet, ledger/time, optional `prev_hash`, content-match status, Stellar Expert link | `/verify`, verified report panel, public lookup API, screenshots below |
 | Public MIT-licensed source | [Repository](https://github.com/cseanx/INIT.AI), [`LICENSE`](../../LICENSE), [`contracts/soroban/`](../../contracts/soroban/) |
 | Stellar integration guide | [`docs/integration-guide.md`](../integration-guide.md) |

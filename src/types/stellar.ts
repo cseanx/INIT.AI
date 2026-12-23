@@ -149,6 +149,44 @@ export interface AttestationLookup {
     matchesCurrentContent: boolean;
 }
 
+/** One confirmed proof in the public directory. */
+export interface PublicAttestationEntry {
+    stellarHash: string;
+    prevHash: string | null;
+    txHash: string;
+    contractId: string;
+    network: string;
+    wallet: string;
+    reportId: number;
+    reportTitle: string;
+    ledger: number | null;
+    createdAt: string;
+    matchesCurrentContent: boolean;
+    publicVerifyPath: string;
+    explorerTxUrl: string;
+}
+
+/** Public sprint adoption counts for a network + contract. */
+export interface PublicAdoptionSummary {
+    network: string;
+    targetAttestations: number;
+    targetWallets: number;
+    confirmedAttestations: number;
+    uniqueWallets: number;
+    attestationsMet: boolean;
+    walletsMet: boolean;
+    latestConfirmedAt: string | null;
+}
+
+/** GET /api/stellar/attestations (public). */
+export interface PublicAttestationDirectory {
+    network: string;
+    contractId: string;
+    total: number;
+    adoption: PublicAdoptionSummary;
+    attestations: PublicAttestationEntry[];
+}
+
 /** Week 2: structured simulation result (POST /stellar/simulate). */
 export interface SimulateResult {
     ok: boolean;

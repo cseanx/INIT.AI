@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { Link, useSearchParams } from 'react-router-dom';
 import Particles from '../components/common/Particles';
 import CopyButton from '../components/common/CopyButton';
+import PublicProofDirectory from '../components/stellar/PublicProofDirectory';
 import { ApiError, api } from '../services/api';
 import {
     STELLAR_ENABLED,
@@ -896,6 +897,8 @@ export default function PublicVerify() {
                             </div>
                         ) : null}
                     </div>
+
+                    <PublicProofDirectory network={network} contractId={config.contractId} />
 
                     <TrustBoundary />
                 </section>
