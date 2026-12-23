@@ -24,7 +24,8 @@ export type BorderFeatureCollection = FeatureCollection<
 let allBoundariesPromise: Promise<BarangayBoundaries> | null = null;
 const cityBoundaryPromises = new Map<string, Promise<BarangayBoundaries>>();
 
-function loadAllNcrBoundaries(): Promise<BarangayBoundaries> {
+/** Full NCR boundary collection, cached for the atlas overview and city slices. */
+export function loadAllNcrBoundaries(): Promise<BarangayBoundaries> {
     if (!allBoundariesPromise) {
         allBoundariesPromise = fetch('/geo/barangays-ncr.geojson').then(
             async (response) => {
@@ -36,21 +37,37 @@ function loadAllNcrBoundaries(): Promise<BarangayBoundaries> {
                 return (await response.json()) as BarangayBoundaries;
             },
         );
+        allBoundariesPromise.catch(() => {
+            allBoundariesPromise = null;
+        });
     }
     return allBoundariesPromise;
+}
+
+/** Slice the cached NCR boundaries down to one city. */
+export function barangayBoundariesForCity(
+    all: BarangayBoundaries,
+    city: string,
+): BarangayBoundaries {
+    return {
+        type: 'FeatureCollection',
+        features: all.features.filter(
+            (feature) => (feature.properties.city ?? 'Quezon City') === city,
+        ),
+    };
 }
 
 /** Load PSA/NAMRIA boundaries for one NCR city (cached per city). */
 export function loadBarangayBoundaries(city: string): Promise<BarangayBoundaries> {
     const existing = cityBoundaryPromises.get(city);
     if (existing) return existing;
-    const promise = loadAllNcrBoundaries().then((all) => ({
-        type: 'FeatureCollection' as const,
-        features: all.features.filter(
-            (feature) => (feature.properties.city ?? 'Quezon City') === city,
-        ),
-    }));
+    const promise = loadAllNcrBoundaries().then((all) =>
+        barangayBoundariesForCity(all, city),
+    );
     cityBoundaryPromises.set(city, promise);
+    promise.catch(() => {
+        cityBoundaryPromises.delete(city);
+    });
     return promise;
 }
 

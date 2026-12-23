@@ -225,7 +225,7 @@ const HOTSPOT_SLUGS: Record<string, string> = {
     Valenzuela: 'valenzuela',
 };
 
-function hotspotSlug(city: string): string {
+export function hotspotSlug(city: string): string {
     return HOTSPOT_SLUGS[city] ?? city.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
