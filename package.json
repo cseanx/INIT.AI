@@ -12,6 +12,7 @@
     "docs:build": "npm --prefix docs-site run build",
     "docs:preview": "npm --prefix docs-site run preview",
     "smoke:week2": "node scripts/week2-smoke.mjs",
+    "validate:week4": "node scripts/week4-validate.mjs",
     "test": "vitest run"
   },
   "dependencies": {
