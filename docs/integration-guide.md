@@ -218,6 +218,8 @@ Open `https://www.initai.site/verify` and paste either:
 - a deep link: `/verify?hash=<digest>&network=testnet` or `/verify?tx=<tx_hash>&network=testnet`, or
 - a downloaded `initai-proof-receipt/v1` JSON file (**Verify a receipt file**) — it is validated structurally, prefilled into the verifier, and compared field-by-field with the live mirror/contract proof.
 
+The result view also offers **Download proof receipt** (JSON) and **Print proof** — the latter switches to a clean print-only certificate with the proof fields, explorer/verifier URLs, verification state, and trust-boundary disclosure for archival PDFs.
+
 The page combines INIT.AI's public lookup with a direct Soroban `verify(hash)` readback and displays:
 
 - a **Recently confirmed proofs** directory with the public adoption snapshot; each row opens a shareable `/verify?hash=…` link

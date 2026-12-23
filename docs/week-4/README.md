@@ -34,6 +34,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | At least 3 confirmed Testnet attestations across at least 2 wallets | 9 confirmed active-v3 production attestations across 8 distinct wallets (below) |
 | Failure-path QA evidence | [`docs/qa-checklist.md`](../qa-checklist.md) §D and [`docs/rpc-errors.md`](../rpc-errors.md) |
 | Proof receipt download + file re-verification | Download `initai-proof-receipt/v1` from `/verify` or a verified report; **Verify a receipt file** validates schema/links/trust boundary and compares it with the live mirror + contract proof (`src/services/stellar/receipt.ts`, `src/pages/PublicVerify.tsx`, `tests/receipt.test.ts`) |
+| Printable proof certificate | **Print proof** on `/verify` renders a clean print-only certificate with proof fields, links, truthful verification state, and trust boundary (`src/components/stellar/PrintableProofCertificate.tsx`, `src/services/stellar/certificate.ts`, `tests/certificate.test.ts`) |
 | Reproducible validation | `npm run validate:week4` → `validation-output.json` (16/16 checks, including all-receipt on-chain readback + failure probes) |
 
 ---

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Particles from '../components/common/Particles';
 import CopyButton from '../components/common/CopyButton';
 import PublicProofDirectory from '../components/stellar/PublicProofDirectory';
+import PrintableProofCertificate from '../components/stellar/PrintableProofCertificate';
 import { ApiError, api } from '../services/api';
 import {
     STELLAR_ENABLED,
@@ -549,13 +550,13 @@ export default function PublicVerify() {
               })
             : null;
 
-    function handleDownloadReceipt() {
+    function buildCurrentReceipt(): ProofReceipt {
         const recordedAt = chain
             ? new Date(chain.recordedAt * 1000).toISOString()
             : lookup?.createdAt
               ? String(lookup.createdAt)
               : null;
-        const receipt = buildProofReceipt({
+        return buildProofReceipt({
             network,
             contractId,
             reportDigest: digest,
@@ -575,18 +576,26 @@ export default function PublicVerify() {
             mirrorLookup: lookup ? 'found' : result?.lookupNotFound ? 'missing' : 'unavailable',
             contractReadback: chain ? 'verified' : chainMissing ? 'missing' : 'unavailable',
         });
+    }
+
+    function handleDownloadReceipt() {
+        const receipt = buildCurrentReceipt();
         downloadJsonFile(receiptFilename(receipt), receipt);
     }
 
+    const printableReceipt = status === 'found' && result ? buildCurrentReceipt() : null;
+
     return (
         <div className="background fixed inset-0 overflow-y-auto">
-            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.03)_1px,transparent_1px)] bg-[size:50px_50px]"></div>
-            <div className="pointer-events-none absolute h-[700px] w-[700px] rounded-full bg-[rgba(var(--accent-glow),.22)] blur-[120px] animate-glow-one"></div>
-            <div className="pointer-events-none absolute -bottom-[150px] -right-[150px] h-[700px] w-[700px] rounded-full bg-[rgba(var(--accent-glow),.12)] blur-[120px] animate-glow-two"></div>
-            <Particles />
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.03)_1px,transparent_1px)] bg-[size:50px_50px] print:hidden"></div>
+            <div className="pointer-events-none absolute h-[700px] w-[700px] rounded-full bg-[rgba(var(--accent-glow),.22)] blur-[120px] animate-glow-one print:hidden"></div>
+            <div className="pointer-events-none absolute -bottom-[150px] -right-[150px] h-[700px] w-[700px] rounded-full bg-[rgba(var(--accent-glow),.12)] blur-[120px] animate-glow-two print:hidden"></div>
+            <div className="print:hidden">
+                <Particles />
+            </div>
 
-            <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[920px] flex-col items-center justify-center p-4 sm:p-6">
-                <section className="w-full rounded-[24px] border border-white/8 bg-white/5 p-5 shadow-[0_0_60px_rgba(var(--accent-glow),.12),0_20px_80px_rgba(0,0,0,.45)] backdrop-blur-[25px] sm:rounded-[28px] sm:p-[34px]">
+            <main className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[920px] flex-col items-center justify-center p-4 sm:p-6 print:block print:min-h-0 print:w-full print:max-w-none print:p-0">
+                <section className="w-full rounded-[24px] border border-white/8 bg-white/5 p-5 shadow-[0_0_60px_rgba(var(--accent-glow),.12),0_20px_80px_rgba(0,0,0,.45)] backdrop-blur-[25px] sm:rounded-[28px] sm:p-[34px] print:hidden">
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="flex items-center gap-[13px]">
                             <div className="logo-circle flex h-[48px] w-[48px] shrink-0 items-center justify-center">
@@ -1098,6 +1107,17 @@ export default function PublicVerify() {
                                         ></i>
                                         Download proof receipt
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => window.print()}
+                                        className={ACTION_BTN_CLASSES}
+                                    >
+                                        <i
+                                            className="fa-solid fa-print text-[11.5px] text-accent"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Print proof
+                                    </button>
                                     {shareUrl ? (
                                         <>
                                             <button
@@ -1127,7 +1147,18 @@ export default function PublicVerify() {
 
                     <TrustBoundary />
                 </section>
-                <footer className="mt-4 text-center text-[12px] text-[#999]">
+                {printableReceipt ? (
+                    <PrintableProofCertificate
+                        receipt={printableReceipt}
+                        networkLabel={config.label}
+                        mirrorFound={!!lookup}
+                        contractReadback={
+                            chain ? 'verified' : chainMissing ? 'missing' : 'unavailable'
+                        }
+                        integrity={integrity}
+                    />
+                ) : null}
+                <footer className="mt-4 text-center text-[12px] text-[#999] print:hidden">
                     INIT.AI prototype · Wallet-submitted attestations are not LGU certification ·
                     Stellar {config.label} only for this check
                 </footer>

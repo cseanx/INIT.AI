@@ -1643,3 +1643,52 @@ html[data-theme='light'] {
 [data-theme='light'] .hero-demo-note i {
     color: #b03048;
 }
+
+/* Print-only proof certificate on /verify: white archival sheet, interactive
+   verifier hidden. The `.background main > section` glass rule above has
+   higher specificity, so reset it explicitly here. */
+@media print {
+    html,
+    body {
+        background: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .background {
+        position: static !important;
+        inset: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+
+    .background main {
+        display: block !important;
+        position: static !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .background main > section {
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+
+    .background main > section.print-certificate {
+        display: block !important;
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .print-certificate a {
+        color: inherit !important;
+        text-decoration: underline;
+    }
+}
