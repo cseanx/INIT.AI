@@ -2,7 +2,7 @@
 
 **Contract:** `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` (Stellar Testnet, active v3)
 **dApp:** https://www.initai.site · **API:** https://api.initai.site/docs · **Public verifier:** https://www.initai.site/verify
-**Scope:** Week 1–3 delivery, active v3 deployment, and production attestations.
+**Scope:** Week 1–4 validation package, active v3 deployment, production attestations, and failure-path QA.
 
 How to re-run: unit suites (contract tests, `py -m pytest tests -q` from
 `backend/`, `npm test`, `npm run build`), then the live rows below through the
@@ -15,33 +15,36 @@ Canonical spec: [`docs/canonical-v1.md`](canonical-v1.md).
 
 ### A1. Active v3 production attestations (wallet-submitted, live dApp)
 
-Six confirmed attestations were submitted from the production dApp across
-**six distinct wallets**. Every record was verified on Horizon before
+Nine confirmed attestations were submitted from the production dApp across
+**eight distinct wallets**. Every record was verified on Horizon before
 persistence, stores the exact canonical report payload off-chain
 (`meta.canonical_payload`), and has `prev_hash: null` (first attested version
 for each report).
 
 | Report | Title | Attested (UTC) | Wallet | Digest prefix | Ledger | Transaction |
 | --- | --- | --- | --- | --- | --- | --- |
-| `17` | TestReport1 | 2026-12-15 12:02:56 | `GDJ24SBS...WGQL22` | `d7600006...` | 6262504 | [`3e302409...91801`](https://stellar.expert/explorer/testnet/tx/3e302409a4a5200ed49500b615559c1a9371912d1f59f5e9a9a4b1bdf7591801) |
+| `16` | Baranggay Assessment | 2026-12-19 10:02:33 | `GDJ24SBS...WGQL22` | `38505f45...` | 6330179 | [`481bef14...e45dde`](https://stellar.expert/explorer/testnet/tx/481bef141eefbe8344e6b201dcbe6ee692c2d677518b2201baf85068dae45dde) |
+| `17` | TestReport1 | 2026-12-15 12:02:56 | `GDJ24SBS...WGQL22` | `d7600006...` | 6262504 | [`3e302409...591801`](https://stellar.expert/explorer/testnet/tx/3e302409a4a5200ed49500b615559c1a9371912d1f59f5e9a9a4b1bdf7591801) |
 | `18` | Baranggay Assessment | 2026-12-15 13:47:29 | `GACAKAKF...I35TW5` | `58852b13...` | 6263758 | [`575b271a...e01db7`](https://stellar.expert/explorer/testnet/tx/575b271a138a63360b11e7e23cf8647a6a5eb568bb9440a2e2a0b17521e01db7) |
 | `19` | QC HEAT | 2026-12-15 23:31:36 | `GDXGB62X...TIUQ3J` | `957658ac...` | 6270768 | [`4937e342...6e4637`](https://stellar.expert/explorer/testnet/tx/4937e34205d75ebaab52d60b2143c2183dc1ea709e2fce4b4d0e96158a6e4637) |
-| `20` | Assessment Test INIT.AI | 2026-12-16 05:16:41 | `GAIQ4GYJ...KTQIJK` | `4fafa0e7...` | 6274907 | [`f29708c3...ec2084d`](https://stellar.expert/explorer/testnet/tx/f29708c31753aada662f401a8af214046ce2549cf37c681ec29cddf47ec2084d) |
+| `20` | Assessment Test INIT.AI | 2026-12-16 05:16:41 | `GAIQ4GYJ...KTQIJK` | `4fafa0e7...` | 6274907 | [`f29708c3...c2084d`](https://stellar.expert/explorer/testnet/tx/f29708c31753aada662f401a8af214046ce2549cf37c681ec29cddf47ec2084d) |
 | `21` | System (Testing) | 2026-12-16 11:15:33 | `GDPYC34K...77E4HZ` | `00f3fa09...` | 6279215 | [`d314bbdb...aa2e93`](https://stellar.expert/explorer/testnet/tx/d314bbdb760725875936dc0dbc1479bef1c3bcd032c48ac27324240de8aa2e93) |
 | `22` | Q3 Urban Heat Assessment | 2026-12-17 00:23:01 | `GC4L7RVG...4KZ4XR` | `1779da39...` | 6288665 | [`4fcb2957...2fd532`](https://stellar.expert/explorer/testnet/tx/4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532) |
+| `23` | Urban Area Beta | 2026-12-19 13:26:08 | `GCYPYKQL...2RWD3P` | `0c585b66...` | 6332622 | [`9a4e4c25...07fbc7`](https://stellar.expert/explorer/testnet/tx/9a4e4c2583f58b250df75db90917b54db35f0734c2a183c732438be64907fbc7) |
+| `25` | TestReportOnINITAI | 2026-12-21 02:18:39 | `GC63S7CL...B4QQ2Y` | `bd464183...` | 6359172 | [`03ebf518...801046`](https://stellar.expert/explorer/testnet/tx/03ebf518f696838110bb415b5030abbf229295eb2135aaddcf2a38d494801046) |
 
 **Observed result:**
 
-- `GET https://api.initai.site/api/reports?network=testnet` → **200**, `15`
-  reports; `6` confirmed active-v3 attestations across `6` distinct wallets
-  (reports `#17`–`#22`), all `status: confirmed`, `source: web`,
+- `GET https://api.initai.site/api/reports?network=testnet` → **200**, `18`
+  reports; `9` confirmed active-v3 attestations across `8` distinct wallets
+  (reports `#16`–`#23`, `#25`), all `status: confirmed`, `source: web`,
   `verified_via: horizon`, `prev_hash: null`.
 - `GET /api/reports/22/attestation?network=testnet` → **200**, contract
   `CCAV…NRX3`, digest `1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b`,
   transaction `4fcb2957…2fd532`, ledger `6288665`, canonical payload stored.
 - Soroban RPC simulated read of `total_attestations` on the active v3
-  contract → **9** (`3` smoke-test attestations + `6` production attestations
-  from reports `#17`–`#22`).
+  contract → **13** on-chain records; `npm run validate:week4` verifies the
+  9 active-v3 production receipts and direct `verify(hash)` readback.
 
 ### A2. Contract smoke test and revision chain (active v3)
 
@@ -62,7 +65,7 @@ for each report).
 | `GET /api/reports/22/xdr-prepare?network=testnet` | **200**, `contractId: CCAV…NRX3`, authoritative hash `1779da39…ba142b`, `prevHash: null` | live check |
 | `POST /api/stellar/geojson-hash` with empty FeatureCollection | **200**, `canonicalJson` sorted deterministically; hash `ad37fe6278e0c7caf3b77c1c5068a56e18a6c87b78ed5a840ee22a0f961ea7a8` | live check |
 | `npm run smoke:week2` on report `13` | direct Soroban RPC simulation succeeded; backend `POST /api/stellar/simulate` returned `ok: true`, `code: OK` | live check |
-| `total_attestations` read | **9** (`3` smoke + `6` production) | Soroban RPC read |
+| `total_attestations` read | **13** on-chain records (9 active-v3 production receipts exposed by the API + documented smoke/historical records) | Soroban RPC read |
 
 ---
 
@@ -101,14 +104,29 @@ noted.
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Frontend tests | `npm test` | **79 passed** (13 files), including `tests/stellarErrors.test.ts` and `tests/attestationFlow.test.ts` with explicit `TX_EXPIRED` coverage |
+| Frontend tests | `npm test` | **94 passed** (16 files), including `tests/stellarErrors.test.ts` and `tests/attestationFlow.test.ts` with explicit `TX_EXPIRED` coverage |
 | Frontend build | `npm run build` | passed (`tsc -b && vite build`) |
-| Backend tests | `cd backend && py -m pytest tests -q` | **118 passed** (tracked suite) |
-| Contract tests | `cargo test --manifest-path contracts/soroban/Cargo.toml` | **15 tests** in `contracts/soroban/src/test.rs`; last recorded local run 15/15 and contract verification CI green on the v3 deployment. The contract source is unchanged. |
+| Backend tests | `cd backend && py -m pytest tests -q` | **177 passed** (tracked suite) |
+| Contract tests | `cargo test --release --manifest-path contracts/soroban/Cargo.toml` | **15 passed** in `contracts/soroban/src/test.rs`; contract verification CI green on the v3 deployment. |
 
 Historical deploy troubleshooting from the 2026-09-14 rollout (Vercel
 `services` vs `experimentalServices` routing) is retained in git history; the
 production API currently serves the active v3 contract and the endpoints
 verified above.
 
-All Week 1–3 items are implemented and evidenced above.
+## D. Week 4 failure-path sign-off
+
+| Required failure path | Where it is exercised | Expected result | Evidence |
+| --- | --- | --- | --- |
+| Insufficient Testnet XLM | Client wallet balance / unfunded-account handling | `INSUFFICIENT_BALANCE`; friendbot guidance on Testnet, top-up guidance on Mainnet; nothing signed | `tests/stellarErrors.test.ts`; `src/services/stellar/wallet.ts`; `prepareSignedAttestation` |
+| Rejected signature | Wallet signature prompt / flow runner | `USER_DECLINED`; nothing submitted; pending record cleared; report remains editable | `tests/attestationFlow.test.ts`; `tests/stellarErrors.test.ts` |
+| Expired time bounds | Submit error (`txTooLate` / time-bound RPC errors) | `TX_EXPIRED`; nothing recorded; fresh transaction required; no "may still confirm" state | `tests/stellarErrors.test.ts`; `tests/attestationFlow.test.ts`; `src/services/stellar/attestation.ts` |
+| RPC failures | Client submit/getAccount and backend simulation proxy | `RPC_UNREACHABLE`; backend `RPC_UNREACHABLE` / `RPC_HTTP_ERROR` / `TIMEOUT` (HTTP 502); explicit retry guidance | `backend/tests/test_stellar_simulate.py`; `tests/stellarErrors.test.ts` |
+| Simulation failures | Client pre-sign simulation and backend proxy | `SIMULATION_FAILED` / `CONTRACT_ERROR`; nothing signed; retry guidance | `backend/tests/test_stellar_simulate.py`; `tests/stellarErrors.test.ts` |
+| Contract errors | Contract tests for auth, duplicates, revision linkage, TTL | Contract traps invalid writes; backend rejects fabricated/mismatched proofs | `contracts/soroban/src/test.rs`; `backend/tests/test_stellar_verify.py` |
+| Duplicate attestations | Contract duplicate guard + UI pre-check + backend simulation | Existing proof shown; `DUPLICATE_HASH` when detected; no new transaction signed; live v3 duplicate simulation rejected | Contract test `duplicate_hash_is_rejected`; `test_simulate_duplicate_maps_code`; `VerifyReportModal.tsx`; QA B1 |
+
+Reproducible live validation for the happy path and receipt/readback checks:
+`npm run validate:week4` → [`docs/week-4/validation-output.json`](week-4/validation-output.json) (11/11 checks).
+
+All Week 1–4 items are implemented and evidenced above.

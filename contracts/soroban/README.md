@@ -255,8 +255,10 @@ attest `aa…aa` → tx
 second record `bb…bb` → tx `e2a0aa090774ddc34d7a01e6cad86ad35f3d1703f1e2c86f79707fcf04f1f74a`;
 revision `cc…cc` → tx `a1ce5afbd019829fcc611569bcc50d4c767b66721a4f315fdf8401ce932a0edc`
 (`prev_hash: bb…bb`). `verify` returns the linked records and
-`total_attestations` → 3 for the v3 smoke test. With six production
-attestations added (reports `#17`-`#22`), `total_attestations` returns **9**.
+`total_attestations` → 3 for the v3 smoke test. With nine production
+attestations added (reports `#16`–`#23` and `#25` across eight distinct
+wallets), the active v3 contract returned **13** on the latest simulated read
+(`npm run validate:week4`).
 
 ---
 

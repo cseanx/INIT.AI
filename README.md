@@ -346,20 +346,22 @@ One table for reviewers - everything needed to verify this project:
 | Network | Stellar **Testnet** (deployed, default) · **Mainnet-capable** behind a two-key opt-in — no Mainnet contract deployed; see [`contracts/soroban/MAINNET-RUNBOOK.md`](contracts/soroban/MAINNET-RUNBOOK.md) |
 | Contract ID | [`CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3`](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) |
 | Contract source | [`contracts/soroban/`](contracts/soroban/) (Rust + soroban-sdk 27, unit-tested, `prev_hash` on-chain) |
+| License | [MIT](LICENSE) — Soroban contract, backend, and dashboard integration code |
 | WASM artifact | `contracts/soroban/artifacts/initai_spatial_attestation.wasm` — **28,853 bytes**, **SHA-256** `83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5` — built `2026-12-04` with the TTL fix via `cargo build --target wasm32v1-none --release` (Rust `1.98.0`, `soroban-sdk 27.0.6`, `opt-level="z"` + `lto=true`) — committed artifact and checksum under [`contracts/soroban/artifacts/`](contracts/soroban/artifacts/); verify with `python contracts/soroban/scripts/verify_week1.py` |
 | Live dApp | [https://www.initai.site](https://www.initai.site) |
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) (FastAPI/OpenAPI) |
-| Weekly evidence | [Week 1](docs/week-1/README.md) · [Week 2](docs/week-2/README.md) · [Week 3](docs/week-3/README.md) — indexes, Proof of Shipping PDFs, and screenshots |
+| Weekly evidence | [Week 1](docs/week-1/README.md) · [Week 2](docs/week-2/README.md) · [Week 3](docs/week-3/README.md) · [Week 4](docs/week-4/README.md) — indexes, validation package, Proof of Shipping PDFs, and screenshots |
 | Stellar integration guide | [`docs/integration-guide.md`](docs/integration-guide.md) — architecture, contract, canonicalization, wallet flow, APIs, failure recovery, and reviewer commands |
+| Week 4 validation package | [`docs/week-4/README.md`](docs/week-4/README.md) · [`validation-output.json`](docs/week-4/validation-output.json) — receipts, adoption target, QA failure-path sign-off, and live validation |
 | Canonicalization spec | [`docs/canonical-v1.md`](docs/canonical-v1.md) (`initai-canonical-v1`) + [spec section](#canonicalization-specification-initai-canonical-v1) - rules + `backend/app/services/report_hash.py` (reports) + `backend/app/services/geojson_hash.py` (GeoJSON annex) |
 | Test vectors | [`backend/tests/test_report_hash.py`](backend/tests/test_report_hash.py) (10 report vectors) + [`backend/tests/test_geojson_hash.py`](backend/tests/test_geojson_hash.py) (13 GeoJSON vectors) |
 | XDR-prepare | `GET /api/reports/{id}/xdr-prepare` → `{hash, prevHash, contractId, args}` (server-authoritative unsigned-XDR params; envelope built client-side) |
 | Simulation | `POST /api/stellar/simulate {xdr}` → `{ok, code, message}` — structured codes in [`docs/rpc-errors.md`](docs/rpc-errors.md) |
-| Validation | [`docs/qa-checklist.md`](docs/qa-checklist.md) (E2E matrix + live results) · [`docs/lgu-quickstart.md`](docs/lgu-quickstart.md) (LGU guide) |
+| Validation | [`docs/qa-checklist.md`](docs/qa-checklist.md) (E2E + Week 4 failure-path sign-off) · [`docs/lgu-quickstart.md`](docs/lgu-quickstart.md) (LGU guide) · `npm run validate:week4` → 11/11 checks |
 | GeoJSON hash | `POST /api/stellar/geojson-hash` → `{canonicalJson, hash}` (deterministic pipeline) |
 | Transaction receipts | See [Transaction Receipts](#transaction-receipts) below |
 | Wallets used | See [Wallets](#wallets) below |
-| Latest local verification | Contract `15` tests (last recorded 15/15; source unchanged), backend `118 passed`, frontend `79 passed` (13 files), production build passed; active v3 production receipts below. |
+| Latest local verification | Contract `15` tests, backend `177 passed`, frontend `94 passed` (16 files), production build passed, Week 4 live validation `11/11` checks passed. |
 
 ## Current Testnet Contract
 
@@ -380,25 +382,30 @@ records below use the current v3 contract
 
 ### Active v3 production receipts (live)
 
-Six confirmed wallet-submitted attestations from the production dApp across six
-distinct wallets. Each was verified through Horizon before persistence, stores
-the canonical report payload off-chain (`meta.canonical_payload`), and is the
-first attested version (`prev_hash: null`).
+Nine confirmed wallet-submitted attestations from the production dApp across
+eight distinct wallets. Each was verified through Horizon before persistence,
+stores the canonical report payload off-chain (`meta.canonical_payload`), and
+is the first attested version (`prev_hash: null`).
 
 | # | Report ref | Title | Attested (UTC) | Wallet | Digest prefix | `prev_hash` | Ledger | Transaction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [`17`](https://www.initai.site/verify?hash=d76000068965c6917c244459a2440288619d1de6340500421119d1b18103ff3b&network=testnet) | TestReport1 | 2026-12-15 12:02:56 | `GDJ24SBS...WGQL22` | `d7600006...` | `None` | 6262504 | [`3e302409...591801`](https://stellar.expert/explorer/testnet/tx/3e302409a4a5200ed49500b615559c1a9371912d1f59f5e9a9a4b1bdf7591801) |
-| 2 | [`18`](https://www.initai.site/verify?hash=58852b13be3cf916e72e2e4ba55c8e8d81ee67a6baaa410231dd0e1371ca1e9e&network=testnet) | Baranggay Assessment | 2026-12-15 13:47:29 | `GACAKAKF...I35TW5` | `58852b13...` | `None` | 6263758 | [`575b271a...e01db7`](https://stellar.expert/explorer/testnet/tx/575b271a138a63360b11e7e23cf8647a6a5eb568bb9440a2e2a0b17521e01db7) |
-| 3 | [`19`](https://www.initai.site/verify?hash=957658ac652abd44b0a4046ace5d77465e4ab3d13e335f334670c61708681697&network=testnet) | QC HEAT | 2026-12-15 23:31:36 | `GDXGB62X...TIUQ3J` | `957658ac...` | `None` | 6270768 | [`4937e342...6e4637`](https://stellar.expert/explorer/testnet/tx/4937e34205d75ebaab52d60b2143c2183dc1ea709e2fce4b4d0e96158a6e4637) |
-| 4 | [`20`](https://www.initai.site/verify?hash=4fafa0e7ce3bcae34def8c30a4ef48143a8d4bdc501a48127a013a1d13091211&network=testnet) | Assessment Test INIT.AI | 2026-12-16 05:16:41 | `GAIQ4GYJ...KTQIJK` | `4fafa0e7...` | `None` | 6274907 | [`f29708c3...c2084d`](https://stellar.expert/explorer/testnet/tx/f29708c31753aada662f401a8af214046ce2549cf37c681ec29cddf47ec2084d) |
-| 5 | [`21`](https://www.initai.site/verify?hash=00f3fa09f795f92fdf469470e5fbea6e0bbaa319dc127ceed58a6cdea54b7184&network=testnet) | System (Testing) | 2026-12-16 11:15:33 | `GDPYC34K...77E4HZ` | `00f3fa09...` | `None` | 6279215 | [`d314bbdb...aa2e93`](https://stellar.expert/explorer/testnet/tx/d314bbdb760725875936dc0dbc1479bef1c3bcd032c48ac27324240de8aa2e93) |
-| 6 | [`22`](https://www.initai.site/verify?hash=1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b&network=testnet) | Q3 Urban Heat Assessment | 2026-12-17 00:23:01 | `GC4L7RVG...4KZ4XR` | `1779da39...` | `None` | 6288665 | [`4fcb2957...2fd532`](https://stellar.expert/explorer/testnet/tx/4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532) |
+| 1 | [`16`](https://www.initai.site/verify?hash=38505f45a8a3af1240f1910749121acf07d44c350c2a1d6e06dcade873fc5a21&network=testnet) | Baranggay Assessment | 2026-12-19 10:02:33 | `GDJ24SBS...WGQL22` | `38505f45...` | `None` | 6330179 | [`481bef14...e45dde`](https://stellar.expert/explorer/testnet/tx/481bef141eefbe8344e6b201dcbe6ee692c2d677518b2201baf85068dae45dde) |
+| 2 | [`17`](https://www.initai.site/verify?hash=d76000068965c6917c244459a2440288619d1de6340500421119d1b18103ff3b&network=testnet) | TestReport1 | 2026-12-15 12:02:56 | `GDJ24SBS...WGQL22` | `d7600006...` | `None` | 6262504 | [`3e302409...591801`](https://stellar.expert/explorer/testnet/tx/3e302409a4a5200ed49500b615559c1a9371912d1f59f5e9a9a4b1bdf7591801) |
+| 3 | [`18`](https://www.initai.site/verify?hash=58852b13be3cf916e72e2e4ba55c8e8d81ee67a6baaa410231dd0e1371ca1e9e&network=testnet) | Baranggay Assessment | 2026-12-15 13:47:29 | `GACAKAKF...I35TW5` | `58852b13...` | `None` | 6263758 | [`575b271a...e01db7`](https://stellar.expert/explorer/testnet/tx/575b271a138a63360b11e7e23cf8647a6a5eb568bb9440a2e2a0b17521e01db7) |
+| 4 | [`19`](https://www.initai.site/verify?hash=957658ac652abd44b0a4046ace5d77465e4ab3d13e335f334670c61708681697&network=testnet) | QC HEAT | 2026-12-15 23:31:36 | `GDXGB62X...TIUQ3J` | `957658ac...` | `None` | 6270768 | [`4937e342...6e4637`](https://stellar.expert/explorer/testnet/tx/4937e34205d75ebaab52d60b2143c2183dc1ea709e2fce4b4d0e96158a6e4637) |
+| 5 | [`20`](https://www.initai.site/verify?hash=4fafa0e7ce3bcae34def8c30a4ef48143a8d4bdc501a48127a013a1d13091211&network=testnet) | Assessment Test INIT.AI | 2026-12-16 05:16:41 | `GAIQ4GYJ...KTQIJK` | `4fafa0e7...` | `None` | 6274907 | [`f29708c3...c2084d`](https://stellar.expert/explorer/testnet/tx/f29708c31753aada662f401a8af214046ce2549cf37c681ec29cddf47ec2084d) |
+| 6 | [`21`](https://www.initai.site/verify?hash=00f3fa09f795f92fdf469470e5fbea6e0bbaa319dc127ceed58a6cdea54b7184&network=testnet) | System (Testing) | 2026-12-16 11:15:33 | `GDPYC34K...77E4HZ` | `00f3fa09...` | `None` | 6279215 | [`d314bbdb...aa2e93`](https://stellar.expert/explorer/testnet/tx/d314bbdb760725875936dc0dbc1479bef1c3bcd032c48ac27324240de8aa2e93) |
+| 7 | [`22`](https://www.initai.site/verify?hash=1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b&network=testnet) | Q3 Urban Heat Assessment | 2026-12-17 00:23:01 | `GC4L7RVG...4KZ4XR` | `1779da39...` | `None` | 6288665 | [`4fcb2957...2fd532`](https://stellar.expert/explorer/testnet/tx/4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532) |
+| 8 | [`23`](https://www.initai.site/verify?hash=0c585b660e84e315f21f371927b2fbf9c6f9f6413e06b49474c592c42f3bbe05&network=testnet) | Urban Area Beta | 2026-12-19 13:26:08 | `GCYPYKQL...2RWD3P` | `0c585b66...` | `None` | 6332622 | [`9a4e4c25...07fbc7`](https://stellar.expert/explorer/testnet/tx/9a4e4c2583f58b250df75db90917b54db35f0734c2a183c732438be64907fbc7) |
+| 9 | [`25`](https://www.initai.site/verify?hash=bd464183fba84259294f843fadacdfe32380737d9e92ab5517a9432b89ae4180&network=testnet) | TestReportOnINITAI | 2026-12-21 02:18:39 | `GC63S7CL...B4QQ2Y` | `bd464183...` | `None` | 6359172 | [`03ebf518...801046`](https://stellar.expert/explorer/testnet/tx/03ebf518f696838110bb415b5030abbf229295eb2135aaddcf2a38d494801046) |
 
 > **Validation:** `total_attestations` read from the v3
-> contract returns **9** (`3` v3 smoke-test attestations + `6` production
-> attestations above). The production API lists all six as confirmed,
-> `source: web`, `verified_via: horizon`, across six distinct wallets. Full QA
-> matrix: [`docs/qa-checklist.md`](docs/qa-checklist.md).
+> contract returns **13**. The production API exposes nine confirmed active-v3
+> production attestations across eight distinct wallets (`source: web`,
+> `verified_via: horizon`, `prev_hash: null`), plus documented v3 smoke tests
+> and historical on-chain records. Reproduce with `npm run validate:week4`
+> (11/11 checks; [`docs/week-4/validation-output.json`](docs/week-4/validation-output.json)).
+> Full QA matrix: [`docs/qa-checklist.md`](docs/qa-checklist.md).
 
 ### Active v3 contract smoke test and historical receipts
 
@@ -421,19 +428,21 @@ first attested version (`prev_hash: null`).
 
 ### Wallets
 
-Six distinct production wallets submitted the active v3 attestations
-(reports `#17`–`#22`; full addresses are in the production receipts table
-above). The deployer wallet is used only for contract deployment and Testnet
-smoke checks.
+Eight distinct production wallets submitted the nine active v3 attestations
+(reports `#16`–`#23` and `#25`; full addresses are in the production receipts
+table above). The deployer wallet is used only for contract deployment and
+Testnet smoke checks.
 
 | Wallet | Role | Address |
 | --- | --- | --- |
-| **Production user 1** | Report #17 | `GDJ24SBS6QRLRHU2ILDTBM3YHXMW6E6QSTHX6OHPFWAHQHPJOTWGQL22` |
+| **Production user 1** | Reports #16, #17 | `GDJ24SBS6QRLRHU2ILDTBM3YHXMW6E6QSTHX6OHPFWAHQHPJOTWGQL22` |
 | **Production user 2** | Report #18 | `GACAKAKFB7PKIG2I5EXSF3XKBPERW34DMXB6J4VCZYQWPVZV56I35TW5` |
 | **Production user 3** | Report #19 | `GDXGB62XADQBUEM5NAF7W6R4WKFX44F24R5FTKLL3PBMO5NBAJTIUQ3J` |
 | **Production user 4** | Report #20 | `GAIQ4GYJQVXTCFQYGPATRRBQORUFUH7LUV5C3PYVWO5JOTDCMKKTQIJK` |
 | **Production user 5** | Report #21 | `GDPYC34KMSUNTG6SA4PFFTN6X2DIM6S4IKUHBJ5IQZVGXFKBOC77E4HZ` |
 | **Production user 6** | Report #22 | `GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR` |
+| **Production user 7** | Report #23 | `GCYPYKQL62SGAXSOSFYJKPYJRQWTBTY7K3DAQ2JG3Q37XJKSF22RWD3P` |
+| **Production user 8** | Report #25 | `GC63S7CLUHGQE24FFH6E6AGWZWN2STAVZTGNBA4VESW5B5SNXVB4QQ2Y` |
 | **Ops / deployer** | Contract deployment + CLI smoke checks | `GBBU32EB3VNOIGDS6GUJ6JWWONQ6NP73BRG6IVE5D4BV3LCTYEJJFAHY` |
 | **Legacy QA second** | Earlier multi-wallet Testnet E2E | `GAORWFLY5DLFOW7GGGBVH6357XDJA2I3T67CXBCLP3PGML2HKZWHUZ5J` |
 
@@ -650,7 +659,7 @@ No `benchmarks/reports/*.json` is committed - the tables above are the verifiabl
 |   |   |-- jobs/                 # hotspots_ncr, wallet_tx_sync, ownership transfer
 |   |   `-- models/ + schemas/    # SQLAlchemy models + request/response schemas
 |   |-- alembic/versions/         # Database migrations
-|   `-- tests/                    # 118 tracked backend tests
+|   `-- tests/                    # 177 tracked backend tests
 |-- contracts/soroban/            # Rust + soroban-sdk SpatialAttestationRegistry
 |   |-- src/                      # lib.rs + test.rs (15 tests)
 |   |-- artifacts/                # Deployed WASM + SHA-256 checksum
@@ -659,7 +668,7 @@ No `benchmarks/reports/*.json` is committed - the tables above are the verifiabl
 |-- docs-site/                    # Astro Starlight user guide (docs.initai.site)
 |-- shared/                       # Shared canonical-v1 test vectors
 |-- scripts/                      # Week 2 production smoke script
-|-- tests/                        # Vitest frontend suites (79 tests, 13 files)
+|-- tests/                        # Vitest frontend suites (94 tests, 16 files)
 |-- public/assets/images/         # README screenshots + architecture diagram sources (SVG + PNG)
 |-- README.md                     # This file; evidence index
 `-- package.json / vite.config.ts # Frontend scripts and build configuration
@@ -708,8 +717,8 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 - Public verification at `/verify` by report digest or transaction hash, with direct Soroban `verify(hash)` readback and no login required.
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
 - Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, conversation memory for follow-ups, citation/number validation, explicit out-of-scope refusals, and per-user daily quotas.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 177 tracked backend tests, and 84 frontend tests across 14 files.
-- Production usage: 9 on-chain attestations on v3 (3 smoke-test records + 6 wallet-submitted attestations across 6 distinct wallets).
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 177 tracked backend tests, and 94 frontend tests across 16 files.
+- Production usage: 13 on-chain attestations on v3 (3 smoke-test records + 9 production wallet-submitted attestations across 8 distinct wallets).
 
 **In progress / not yet available**
 
