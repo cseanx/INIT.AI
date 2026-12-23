@@ -1,5 +1,6 @@
 import {
     gibsLstTileUrl,
+    latestPublishedLstDate,
     shiftLstDate,
     type LstMode,
     type LstSourceId,
@@ -226,8 +227,12 @@ export async function findLatestLstDate(
     const cached = latestDateCache.get(cacheKey);
     if (cached) return cached;
 
-    let date = maxDate;
-    let bestDate = maxDate;
+    // Start from the layer's real latest published date when GIBS reports
+    // it; probing an unpublished date only yields 404s for every tile.
+    const published = await latestPublishedLstDate(sourceId, mode, 'daily');
+    const startDate = published && published < maxDate ? published : maxDate;
+    let date = startDate;
+    let bestDate = startDate;
     let bestScore = -1;
 
     for (let index = 0; index < attempts; index += 1) {

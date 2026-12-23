@@ -143,10 +143,15 @@ export const LST_CADENCE_LABEL: Record<LstCadence, string> = {
     weekly: '8-day',
 };
 
-const DAILY_LATENCY_DAYS = 3;
+const DAILY_LATENCY_DAYS = 4;
 const PERIOD_DAYS = 8;
-/** The current GIBS 8-day product is typically one period behind. */
-const PERIODS_OF_LAG = 1;
+const GIBS_CAPABILITIES_URL = `${GIBS_ROOT}/1.0.0/WMTSCapabilities.xml`;
+/**
+ * The current GIBS 8-day product publishes after the following period has
+ * already begun, so keep two periods of lag: requesting the just-finished
+ * period returns missing tiles until processing catches up.
+ */
+const PERIODS_OF_LAG = 2;
 const ARCHIVE_DAYS = 90;
 
 function isoDate(date: Date): string {
@@ -209,6 +214,61 @@ export function gibsLstTileUrl(
     cadence: LstCadence,
 ): string {
     return `${getLstSource(sourceId).layers[cadence][mode]}/${date}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`;
+}
+
+let capabilitiesRequest: Promise<string | null> | null = null;
+
+/** GIBS publishes per-layer processing lags (Terra trails Aqua by days), so
+ *  ask the shared WMTS capabilities document for the latest actual date
+ *  instead of probing unpublished tiles and logging 404s. Fetched once and
+ *  cached for the session; any failure falls back to the local lag guess. */
+function loadGibsCapabilities(): Promise<string | null> {
+    if (!capabilitiesRequest) {
+        capabilitiesRequest = (async () => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            try {
+                const response = await fetch(GIBS_CAPABILITIES_URL, {
+                    signal: controller.signal,
+                });
+                if (!response.ok) return null;
+                return await response.text();
+            } catch {
+                return null;
+            } finally {
+                clearTimeout(timer);
+            }
+        })().then((text) => {
+            if (!text) capabilitiesRequest = null;
+            return text;
+        });
+    }
+    return capabilitiesRequest;
+}
+
+/** Latest date GIBS lists for a layer, or null when unavailable. */
+export async function latestPublishedLstDate(
+    sourceId: LstSourceId,
+    mode: LstMode,
+    cadence: LstCadence,
+): Promise<string | null> {
+    const layerUrl = getLstSource(sourceId).layers[cadence][mode];
+    const parts = layerUrl.split('/');
+    const layerId = parts[parts.length - 2] ?? '';
+    if (!layerId) return null;
+    const xml = await loadGibsCapabilities();
+    if (!xml) return null;
+    const marker = `<ows:Identifier>${layerId}</ows:Identifier>`;
+    const start = xml.indexOf(marker);
+    if (start < 0) return null;
+    const layerEnd = xml.indexOf('</Layer>', start);
+    const block = xml.slice(start, layerEnd > start ? layerEnd : start + 16000);
+    const dimension = block.indexOf('<Dimension>');
+    if (dimension < 0) return null;
+    const match = block
+        .slice(dimension)
+        .match(/<Default>\s*(\d{4}-\d{2}-\d{2})\s*<\/Default>/);
+    return match ? match[1] : null;
 }
 
 /** Whole UTC days between an ISO date and today. */
