@@ -59,8 +59,10 @@ docs/*
 !docs/rpc-errors.md
 !docs/qa-checklist.md
 !docs/lgu-quickstart.md
+!docs/integration-guide.md
 !docs/week-2/
 !docs/week-3/
+!docs/week-4/
 
 # large presentation exports
 docs/week-2/*.pptx
