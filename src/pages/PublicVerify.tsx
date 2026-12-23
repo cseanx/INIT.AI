@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Particles from '../components/common/Particles';
 import CopyButton from '../components/common/CopyButton';
@@ -15,8 +15,11 @@ import { fetchChainAttestation } from '../services/stellar/attestation';
 import { crossCheckProof } from '../services/stellar/proof';
 import {
     buildProofReceipt,
+    compareProofReceiptToLive,
     downloadJsonFile,
+    parseProofReceiptJson,
     receiptFilename,
+    type ProofReceipt,
 } from '../services/stellar/receipt';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import type {
@@ -159,6 +162,10 @@ export default function PublicVerify() {
     const [loadError, setLoadError] = useState<string | null>(null);
     const [reload, setReload] = useState(0);
     const [copiedLink, setCopiedLink] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const [loadedReceipt, setLoadedReceipt] = useState<ProofReceipt | null>(null);
+    const [loadedReceiptName, setLoadedReceiptName] = useState<string | null>(null);
+    const [receiptError, setReceiptError] = useState<string | null>(null);
 
     useEffect(() => {
         if (rawTx.trim().length > 0 && rawHash.trim().length === 0) {
@@ -189,6 +196,16 @@ export default function PublicVerify() {
     useEffect(() => {
         if (status === 'found' || status === 'not-found') setCopiedLink(false);
     }, [status, submittedHash, submittedTx, network]);
+
+    // Drop a loaded receipt if the URL navigates to a different digest.
+    useEffect(() => {
+        if (!loadedReceipt) return;
+        if (mode === 'hash' && submittedHash && submittedHash !== loadedReceipt.reportDigest.toLowerCase()) {
+            setLoadedReceipt(null);
+            setLoadedReceiptName(null);
+            setReceiptError(null);
+        }
+    }, [loadedReceipt, mode, submittedHash]);
 
     // Resolve ?tx= to its digest, then hand off to the normal digest flow.
     useEffect(() => {
@@ -357,6 +374,9 @@ export default function PublicVerify() {
             return;
         }
         setInputError(null);
+        setLoadedReceipt(null);
+        setLoadedReceiptName(null);
+        setReceiptError(null);
         const next = new URLSearchParams(params);
         next.delete('digest');
         next.delete('contract');
@@ -372,6 +392,64 @@ export default function PublicVerify() {
         setReload((value) => value + 1);
     }
 
+    function handleReceiptFile(event: ChangeEvent<HTMLInputElement>) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        setReceiptError(null);
+        if (file.size > 256 * 1024) {
+            setLoadedReceipt(null);
+            setLoadedReceiptName(null);
+            setReceiptError('Receipt file is too large (limit 256 KB).');
+            return;
+        }
+        void file
+            .text()
+            .then((raw) => {
+                const parsed = parseProofReceiptJson(raw);
+                if (!parsed.ok) {
+                    setLoadedReceipt(null);
+                    setLoadedReceiptName(file.name);
+                    setReceiptError(
+                        parsed.issues
+                            .slice(0, 4)
+                            .map((issue) => `${issue.field}: ${issue.message}`)
+                            .join(' · '),
+                    );
+                    return;
+                }
+                const receipt = parsed.receipt;
+                if (!available[receipt.network]) {
+                    setLoadedReceipt(null);
+                    setLoadedReceiptName(file.name);
+                    setReceiptError(
+                        `Receipt targets Stellar ${receipt.network === 'mainnet' ? 'Mainnet' : 'Testnet'}, which is not enabled in this deployment.`,
+                    );
+                    return;
+                }
+                setLoadedReceipt(receipt);
+                setLoadedReceiptName(file.name);
+                setReceiptError(null);
+                setMode('hash');
+                setInput(receipt.reportDigest.toLowerCase());
+                setInputError(null);
+                setStatus('loading');
+                setResult(null);
+                setLoadError(null);
+                const next = new URLSearchParams();
+                next.set('hash', receipt.reportDigest.toLowerCase());
+                next.set('network', receipt.network);
+                next.set('contract', receipt.contractId);
+                setParams(next);
+                setReload((value) => value + 1);
+            })
+            .catch(() => {
+                setLoadedReceipt(null);
+                setLoadedReceiptName(file.name);
+                setReceiptError('The selected receipt file could not be read.');
+            });
+    }
+
     function switchMode(nextMode: 'hash' | 'tx') {
         if (nextMode === mode) return;
         setMode(nextMode);
@@ -380,6 +458,9 @@ export default function PublicVerify() {
         setStatus('idle');
         setResult(null);
         setLoadError(null);
+        setLoadedReceipt(null);
+        setLoadedReceiptName(null);
+        setReceiptError(null);
         const nextParams = new URLSearchParams(params);
         nextParams.delete('hash');
         nextParams.delete('digest');
@@ -392,6 +473,9 @@ export default function PublicVerify() {
     function chooseNetwork(next: StellarNetwork) {
         if (next === network || !available[next]) return;
         if (!setNetwork(next)) return;
+        setLoadedReceipt(null);
+        setLoadedReceiptName(null);
+        setReceiptError(null);
         const nextParams = new URLSearchParams(params);
         nextParams.set('network', next);
         setParams(nextParams, { replace: true });
@@ -442,6 +526,28 @@ export default function PublicVerify() {
     const mismatched = chainFound && integrity.checked && !integrity.ok;
     const verifiedOnChain = chainFound && !mismatched;
     const notFoundValue = mode === 'tx' ? normalizeHash(rawTx) : submittedHash;
+    const receiptComparison =
+        loadedReceipt && status === 'found' && result
+            ? compareProofReceiptToLive(loadedReceipt, {
+                  network,
+                  contractId,
+                  reportDigest: digest,
+                  previousDigest: prevHash,
+                  transactionHash: txHash,
+                  submittingWallet: wallet ?? '',
+                  reportReference: reportRef,
+                  reportTitle: lookup?.reportTitle ?? null,
+                  ledgerSequence: chain?.ledgerSequence ?? null,
+                  recordedAt: chain
+                      ? new Date(chain.recordedAt * 1000).toISOString()
+                      : lookup?.createdAt
+                        ? String(lookup.createdAt)
+                        : null,
+                  matchesCurrentContent: lookup ? lookup.matchesCurrentContent : null,
+                  mirrorFound: !!lookup,
+                  contractVerified: !!chain,
+              })
+            : null;
 
     function handleDownloadReceipt() {
         const recordedAt = chain
@@ -602,6 +708,125 @@ export default function PublicVerify() {
                             </p>
                         )}
                     </form>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/6 pt-3">
+                        <input
+                            ref={fileInputRef}
+                            id="verify-receipt-file"
+                            type="file"
+                            accept="application/json,.json"
+                            className="hidden"
+                            onChange={handleReceiptFile}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className={ACTION_BTN_CLASSES}
+                        >
+                            <i
+                                className="fa-solid fa-file-import text-[11.5px] text-accent"
+                                aria-hidden="true"
+                            ></i>
+                            Verify a receipt file
+                        </button>
+                        <span className="text-[11.5px] leading-relaxed text-[#888]">
+                            Load a downloaded INIT.AI proof receipt JSON to prefill the digest and
+                            compare it against the live proof.
+                        </span>
+                    </div>
+
+                    {receiptError ? (
+                        <div
+                            role="alert"
+                            className="mt-3 rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]"
+                        >
+                            <p className="font-semibold">Receipt could not be loaded.</p>
+                            <p className="mt-1 break-words">{receiptError}</p>
+                        </div>
+                    ) : null}
+
+                    {loadedReceipt ? (
+                        <div
+                            className={`mt-3 rounded-[12px] border p-[10px_12px] text-[12px] leading-relaxed ${
+                                receiptComparison && !receiptComparison.ok
+                                    ? 'border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] text-[#ff7a94]'
+                                    : receiptComparison?.ok
+                                      ? 'border-mint/30 bg-mint/[.08] text-mint'
+                                      : 'border-white/10 bg-white/[.03] text-[#bbb]'
+                            }`}
+                        >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <p className="flex items-start gap-[7px]">
+                                    <i
+                                        className={`fa-solid mt-[2px] ${
+                                            receiptComparison && !receiptComparison.ok
+                                                ? 'fa-triangle-exclamation'
+                                                : receiptComparison?.ok
+                                                  ? 'fa-circle-check'
+                                                  : 'fa-file-shield'
+                                        }`}
+                                        aria-hidden="true"
+                                    ></i>
+                                    <span>
+                                        <strong className="font-semibold">
+                                            Receipt loaded
+                                        </strong>
+                                        {loadedReceiptName ? ` · ${loadedReceiptName}` : ''}
+                                        <span className="block font-mono text-[11px] opacity-80">
+                                            {loadedReceipt.reportDigest.slice(0, 12)}… ·{' '}
+                                            {loadedReceipt.network} · report{' '}
+                                            {loadedReceipt.reportReference ?? '—'}
+                                        </span>
+                                    </span>
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setLoadedReceipt(null);
+                                        setLoadedReceiptName(null);
+                                        setReceiptError(null);
+                                    }}
+                                    className="cursor-pointer border-none bg-transparent p-0 text-[11.5px] font-semibold underline decoration-current/40 underline-offset-2 hover:text-white"
+                                >
+                                    Clear receipt
+                                </button>
+                            </div>
+                            {status === 'loading' ? (
+                                <p className="mt-2 pl-[20px] text-[#bbb]">
+                                    Comparing this receipt with the live proof…
+                                </p>
+                            ) : receiptComparison ? (
+                                receiptComparison.ok ? (
+                                    <p className="mt-2 pl-[20px]">
+                                        The receipt matches the live public mirror and direct contract
+                                        readback.
+                                    </p>
+                                ) : (
+                                    <div className="mt-2 pl-[20px]">
+                                        <p className="font-semibold">
+                                            The receipt does not match the live proof:
+                                        </p>
+                                        <ul className="mt-1 list-disc space-y-1 pl-[18px]">
+                                            {receiptComparison.issues.map((issue) => (
+                                                <li key={`${issue.field}:${issue.message}`}>
+                                                    {issue.message}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                )
+                            ) : status === 'not-found' ? (
+                                <p className="mt-2 pl-[20px] text-[#ffb03a]">
+                                    No live proof was found for this receipt&apos;s digest.
+                                </p>
+                            ) : status === 'error' ? (
+                                <p className="mt-2 pl-[20px] text-[#ffb03a]">
+                                    The live proof could not be checked, so the receipt is not yet
+                                    confirmed.
+                                </p>
+                            ) : null}
+                        </div>
+                    ) : null}
 
                     <div className="mt-6" aria-live="polite" aria-busy={status === 'loading'}>
                         {status === 'idle' && !displayHashError ? (

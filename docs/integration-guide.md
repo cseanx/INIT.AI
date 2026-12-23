@@ -215,7 +215,8 @@ Open `https://www.initai.site/verify` and paste either:
 
 - a 64-character report SHA-256 digest, or
 - a Stellar transaction hash (switch **By transaction hash**), or
-- a deep link: `/verify?hash=<digest>&network=testnet` or `/verify?tx=<tx_hash>&network=testnet`.
+- a deep link: `/verify?hash=<digest>&network=testnet` or `/verify?tx=<tx_hash>&network=testnet`, or
+- a downloaded `initai-proof-receipt/v1` JSON file (**Verify a receipt file**) — it is validated structurally, prefilled into the verifier, and compared field-by-field with the live mirror/contract proof.
 
 The page combines INIT.AI's public lookup with a direct Soroban `verify(hash)` readback and displays:
 
