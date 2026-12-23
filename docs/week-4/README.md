@@ -34,6 +34,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | At least 3 confirmed Testnet attestations across at least 2 wallets | 9 confirmed active-v3 production attestations across 8 distinct wallets (below) |
 | Failure-path QA evidence | [`docs/qa-checklist.md`](../qa-checklist.md) §D and [`docs/rpc-errors.md`](../rpc-errors.md) |
 | Proof receipt download + file re-verification | Download `initai-proof-receipt/v1` from `/verify` or a verified report; **Verify a receipt file** validates schema/links/trust boundary and compares it with the live mirror + contract proof (`src/services/stellar/receipt.ts`, `src/pages/PublicVerify.tsx`, `tests/receipt.test.ts`) |
+| Receipt interoperability schema + fixtures | [`shared/proof-receipt-v1.schema.json`](../../shared/proof-receipt-v1.schema.json) + [`shared/proof-receipt-v1.fixtures.json`](../../shared/proof-receipt-v1.fixtures.json); browser/CLI parity against the schema and shared valid/tampered fixtures in `tests/receiptSchema.test.ts` |
 | Printable proof certificate | **Print proof** on `/verify` renders a clean print-only certificate with proof fields, links, truthful verification state, and trust boundary (`src/components/stellar/PrintableProofCertificate.tsx`, `src/services/stellar/certificate.ts`, `tests/certificate.test.ts`) |
 | Reproducible validation | `npm run validate:week4` → `validation-output.json` (16/16 checks, including all-receipt on-chain readback + failure probes) |
 
@@ -180,6 +181,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 - [LGU quickstart guide](../lgu-quickstart.md)
 - [Live validation output](validation-output.json)
 - [Sample proof receipt](sample-proof-receipt.json) · `npm run verify:proof`
+- [Proof receipt JSON Schema](../../shared/proof-receipt-v1.schema.json) · [shared valid/tampered fixtures](../../shared/proof-receipt-v1.fixtures.json)
 - [Contract source + README](../../contracts/soroban/README.md) · [Testnet deployment manifest](../../contracts/soroban/deployments/testnet.json)
 - [Week 1](../week-1/README.md) · [Week 2](../week-2/README.md) · [Week 3](../week-3/README.md) evidence indexes
 - [MIT License](../../LICENSE)

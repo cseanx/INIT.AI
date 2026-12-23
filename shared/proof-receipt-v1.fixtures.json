@@ -1,0 +1,102 @@
+{
+  "valid": {
+    "revision": {
+      "schema": "initai-proof-receipt/v1",
+      "generatedAt": "2026-12-15T10:00:00.000Z",
+      "network": "testnet",
+      "contractId": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "reportDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previousDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "transactionHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "submittingWallet": "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "reportReference": "7",
+      "reportTitle": "Q3 Urban Heat Island Summary",
+      "ledgerSequence": 4309716,
+      "recordedAt": "2026-08-24T11:39:59Z",
+      "matchesCurrentContent": true,
+      "verification": {
+        "mirrorLookup": "found",
+        "contractReadback": "verified",
+        "integrity": {
+          "checked": true,
+          "ok": true,
+          "issues": []
+        }
+      },
+      "explorer": {
+        "transaction": "https://stellar.expert/explorer/testnet/tx/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "contract": "https://stellar.expert/explorer/testnet/contract/CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "wallet": "https://stellar.expert/explorer/testnet/account/GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "publicVerifyPath": "/verify?hash=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&network=testnet",
+      "previousProofPath": "/verify?hash=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&network=testnet",
+      "trustBoundary": "This receipt records that a wallet submitted this SHA-256 digest to the INIT.AI SpatialAttestationRegistry contract on Stellar at the recorded ledger time. It proves existence and time, not the scientific accuracy of the heat data, the identity or LGU authorization of the signer, or government endorsement. Raw report content, place names, and coordinates remain off-chain with INIT.AI."
+    },
+    "chainOnly": {
+      "schema": "initai-proof-receipt/v1",
+      "generatedAt": "2026-12-15T10:00:00.000Z",
+      "network": "testnet",
+      "contractId": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "reportDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "previousDigest": null,
+      "transactionHash": null,
+      "submittingWallet": "GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "reportReference": "smoke-test",
+      "reportTitle": null,
+      "ledgerSequence": 10,
+      "recordedAt": null,
+      "matchesCurrentContent": null,
+      "verification": {
+        "mirrorLookup": "missing",
+        "contractReadback": "verified",
+        "integrity": {
+          "checked": false,
+          "ok": true,
+          "issues": []
+        }
+      },
+      "explorer": {
+        "transaction": null,
+        "contract": "https://stellar.expert/explorer/testnet/contract/CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "wallet": "https://stellar.expert/explorer/testnet/account/GBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "publicVerifyPath": "/verify?hash=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&network=testnet",
+      "previousProofPath": null,
+      "trustBoundary": "This receipt records that a wallet submitted this SHA-256 digest to the INIT.AI SpatialAttestationRegistry contract on Stellar at the recorded ledger time. It proves existence and time, not the scientific accuracy of the heat data, the identity or LGU authorization of the signer, or government endorsement. Raw report content, place names, and coordinates remain off-chain with INIT.AI."
+    }
+  },
+  "tampered": {
+    "schemaInvalid": {
+      "wrongSchema": {
+        "schema": "initai-proof-receipt/v2"
+      },
+      "invalidDigest": {
+        "reportDigest": "not-a-digest"
+      },
+      "wrongTrustBoundary": {
+        "trustBoundary": "Not the trust-boundary disclosure."
+      },
+      "missingVerification": {
+        "verification": null
+      },
+      "wrongLedgerType": {
+        "ledgerSequence": "4309716"
+      }
+    },
+    "semanticInvalid": {
+      "previousEqualsReport": {
+        "previousDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "wrongExplorerLinks": {
+        "explorer": {
+          "transaction": "https://example.test/tx",
+          "contract": "https://example.test/contract",
+          "wallet": "https://example.test/wallet"
+        }
+      },
+      "wrongPublicVerifyPath": {
+        "publicVerifyPath": "/verify?hash=wrong"
+      }
+    }
+  }
+}
