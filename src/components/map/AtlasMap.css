@@ -385,6 +385,33 @@
     color: var(--atlas-ink);
 }
 
+.atlas-breadcrumb .atlas-crumb-back {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 2px 0 -4px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--atlas-muted);
+    font-size: 10px;
+    line-height: 1;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.atlas-breadcrumb .atlas-crumb-back:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.11);
+    color: var(--atlas-ink);
+}
+
 .atlas-crumb-current {
     min-width: 0;
     overflow: hidden;

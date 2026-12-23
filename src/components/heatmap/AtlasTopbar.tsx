@@ -33,6 +33,12 @@ export default function AtlasTopbar({
     const cityStat = city
         ? overview.cities.find((item) => item.name === city) ?? null
         : null;
+    const backToCity = Boolean(city && barangayName && cityStat);
+    const backLabel = city
+        ? backToCity
+            ? `Back to ${cityStat?.name ?? city}`
+            : 'Back to NCR overview'
+        : null;
 
     return (
         <header className="atlas-topbar" id="atlas-topbar">
@@ -50,6 +56,23 @@ export default function AtlasTopbar({
                 className="atlas-breadcrumb atlas-glass bento-card bento-card--border-glow"
                 aria-label="Map location"
             >
+                {city ? (
+                    <button
+                        type="button"
+                        className="atlas-crumb-back"
+                        onClick={() => {
+                            if (backToCity && cityStat) onSelectCity(cityStat.slug);
+                            else onOverview();
+                        }}
+                        aria-label={backLabel ?? 'Back to NCR overview'}
+                        title={backLabel ?? 'Back to NCR overview'}
+                    >
+                        <i
+                            className="fa-solid fa-arrow-left"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+                ) : null}
                 <span className="atlas-crumb-dot" aria-hidden="true"></span>
                 {!city ? (
                     <span className="atlas-crumb-current" aria-current="page">

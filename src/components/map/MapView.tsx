@@ -178,6 +178,8 @@ export interface AtlasMapProps {
         name: string;
         slug: string;
     }) => void;
+    /** Back out one level: barangay → city → overview. */
+    onStepBack: () => void;
     onReady?: () => void;
     apiRef?: { current: AtlasMapHandle | null };
 }
@@ -352,6 +354,7 @@ export default function MapView({
     lstMode,
     onSelectCity,
     onSelectBarangay,
+    onStepBack,
     onReady,
     apiRef,
 }: AtlasMapProps) {
@@ -426,6 +429,7 @@ export default function MapView({
         lstMode,
         onSelectCity,
         onSelectBarangay,
+        onStepBack,
     });
     latestRef.current = {
         overview,
@@ -447,6 +451,7 @@ export default function MapView({
         lstMode,
         onSelectCity,
         onSelectBarangay,
+        onStepBack,
     };
 
     function clearBorderHover() {
@@ -899,6 +904,7 @@ export default function MapView({
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Escape') return;
             if (!popupRef.current) return;
+            event.preventDefault();
             popupRef.current.remove();
             popupRef.current = null;
             sampleTokenRef.current += 1;
@@ -990,12 +996,18 @@ export default function MapView({
         const handleClick = async (event: MapMouseEvent) => {
             const state = latestRef.current;
             if (!state.overview) return;
+            const selectedPsgc = state.selectedBarangay?.psgc ?? null;
 
             const hotspot = hotspotAt(event.point);
             if (hotspot) {
                 const props = (hotspot.properties ?? {}) as Record<string, unknown>;
+                const psgc = String(props.psgc ?? '');
+                if (selectedPsgc && psgc === selectedPsgc) {
+                    state.onStepBack();
+                    return;
+                }
                 state.onSelectBarangay({
-                    psgc: String(props.psgc ?? ''),
+                    psgc,
                     name: String(props.name ?? ''),
                     slug: String(props.slug ?? ''),
                 });
@@ -1012,8 +1024,13 @@ export default function MapView({
                     ? String(feature.properties.adm4_en)
                     : '';
                 if (feature && name) {
+                    const psgc = String(feature.properties.adm4_psgc ?? '');
+                    if (selectedPsgc && psgc === selectedPsgc) {
+                        state.onStepBack();
+                        return;
+                    }
                     state.onSelectBarangay({
-                        psgc: String(feature.properties.adm4_psgc ?? ''),
+                        psgc,
                         name,
                         slug: citySlugFor(state.city),
                     });
@@ -1027,9 +1044,14 @@ export default function MapView({
                     typeof cityFeature?.properties?.slug === 'string'
                         ? cityFeature.properties.slug
                         : null;
-                const selectedSlug = state.city ? citySlugFor(state.city) : null;
-                if (slug && slug !== selectedSlug) {
-                    state.onSelectCity(slug);
+                if (!state.city) {
+                    if (slug) state.onSelectCity(slug);
+                    return;
+                }
+                // In a city view, anything outside the selected city's
+                // borders — water or a neighbouring city — steps back.
+                if (!slug || slug !== citySlugFor(state.city)) {
+                    state.onStepBack();
                 }
                 return;
             }
@@ -1109,7 +1131,7 @@ export default function MapView({
         map.on('mouseout', handleMouseOut);
         map.on('dragstart', handleDragStart);
         map.on('dragend', handleDragEnd);
-        document.addEventListener('keydown', onKeyDown);
+        document.addEventListener('keydown', onKeyDown, true);
         document.addEventListener('page-visible', onPageVisible);
 
         return () => {
@@ -1124,7 +1146,7 @@ export default function MapView({
             );
             cancelAnimationFrame(labelsFrame);
             sampleTokenRef.current += 1;
-            document.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('keydown', onKeyDown, true);
             document.removeEventListener('page-visible', onPageVisible);
             popupRef.current?.remove();
             popupRef.current = null;

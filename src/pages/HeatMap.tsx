@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import MapView, {
     type AtlasMapHandle,
@@ -72,6 +72,7 @@ function buildAtlasQuery(
  */
 export default function HeatMap() {
     const [searchParams, setSearchParams] = useSearchParams();
+    const { pathname } = useLocation();
     const { setSelected } = useCity();
     const { railHidden, toggleRailHidden, openMobileNav } = useAtlasShell();
     const layer = parseAtlasLayer(searchParams.get('layer'));
@@ -267,6 +268,56 @@ export default function HeatMap() {
         setSearchParams(buildAtlasQuery(null, null, layer));
     }
 
+    // Step back one level: barangay → city → NCR overview.
+    const stepBack = useCallback(() => {
+        if (!city) return;
+        if (selectedPsgc || barangayParam) {
+            const slug = cityStat?.slug ?? citySlugFor(city);
+            if (!slug) return;
+            setSearchParams(buildAtlasQuery(slug, null, layer));
+            setSelected(city);
+            rememberAtlasRecent(slug);
+            return;
+        }
+        setSearchParams(buildAtlasQuery(null, null, layer));
+    }, [
+        city,
+        cityStat?.slug,
+        selectedPsgc,
+        barangayParam,
+        layer,
+        setSearchParams,
+        setSelected,
+    ]);
+
+    // Escape backs out one level once menus, popups, dialogs, and the
+    // temporary sidebar overlays have had their chance to close first.
+    useEffect(() => {
+        if (pathname !== '/heatmap') return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            if (
+                event.target instanceof Element &&
+                event.target.closest(
+                    'input, textarea, select, [contenteditable="true"]',
+                )
+            ) {
+                return;
+            }
+            if (
+                document.querySelector(
+                    '.atlas-rail-scrim, .sidebar.mobile-open, .atlas-search-results, .atlas-lst-popup-wrapper, [role="dialog"], .account-menu.open',
+                )
+            ) {
+                return;
+            }
+            if (!city) return;
+            stepBack();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [pathname, city, stepBack]);
+
     function changeLayer(next: AtlasLayer) {
         if (next === layer) return;
         if (next === 'lst-pass') {
@@ -403,6 +454,7 @@ export default function HeatMap() {
                 lstMode={lstMode}
                 onSelectCity={openCity}
                 onSelectBarangay={({ slug, psgc }) => openBarangay(slug, psgc)}
+                onStepBack={stepBack}
                 onReady={handleMapReady}
                 apiRef={mapApiRef}
             />
