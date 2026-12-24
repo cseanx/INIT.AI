@@ -13,6 +13,8 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | Public verifier | [https://www.initai.site/verify](https://www.initai.site/verify) |
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) |
 | User guide | [https://docs.initai.site](https://docs.initai.site) |
+| Evidence cut-off | 24 December 2026 |
+| Proof of Shipping | [PDF](INIT-AI-Week-4-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) |
 | Live validation output | [`validation-output.json`](validation-output.json) (16/16 checks passing) |
 | Stellar integration guide | [`docs/integration-guide.md`](../integration-guide.md) |
 | Canonicalization specification | [`docs/canonical-v1.md`](../canonical-v1.md) + [`shared/canonical-v1-vectors.json`](../../shared/canonical-v1-vectors.json) |
@@ -37,6 +39,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | Receipt interoperability schema + fixtures | [`shared/proof-receipt-v1.schema.json`](../../shared/proof-receipt-v1.schema.json) + [`shared/proof-receipt-v1.fixtures.json`](../../shared/proof-receipt-v1.fixtures.json); browser/CLI parity against the schema and shared valid/tampered fixtures in `tests/receiptSchema.test.ts` |
 | Printable proof certificate | **Print proof** on `/verify` renders a clean print-only certificate with proof fields, links, truthful verification state, and trust boundary (`src/components/stellar/PrintableProofCertificate.tsx`, `src/services/stellar/certificate.ts`, `tests/certificate.test.ts`) |
 | Reproducible validation | `npm run validate:week4` → `validation-output.json` (16/16 checks, including all-receipt on-chain readback + failure probes) |
+| Proof of Shipping | [PDF](INIT-AI-Week-4-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) — 7-page weekly proof aligned with the Week 1–3 format |
 
 ---
 
@@ -172,6 +175,10 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 
 ![INIT.AI Stellar report attestation data flow diagram](assets/data-flow.png)
 
+#### Pull request #8
+
+![GitHub PR #8 header showing open status, 18 feature/docs commits, and 37 files changed at capture time](assets/pr-checks.png)
+
 ---
 
 ## 7. Evidence links
@@ -184,6 +191,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 - [E2E QA checklist](../qa-checklist.md)
 - [LGU quickstart guide](../lgu-quickstart.md)
 - [Live validation output](validation-output.json)
+- [Proof of Shipping PDF](INIT-AI-Week-4-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html)
 - [Sample proof receipt](sample-proof-receipt.json) · `npm run verify:proof`
 - [Proof receipt JSON Schema](../../shared/proof-receipt-v1.schema.json) · [published schema URL](https://www.initai.site/schemas/proof-receipt-v1.schema.json) · [shared valid/tampered fixtures](../../shared/proof-receipt-v1.fixtures.json)
 - [Contract source + README](../../contracts/soroban/README.md) · [Testnet deployment manifest](../../contracts/soroban/deployments/testnet.json)
