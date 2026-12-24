@@ -300,8 +300,8 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><b>19</b><span>commits on PR #8</span><span class="small">18 feature/docs + proof package</span></div>
-    <div class="stat"><b>1</b><span>pull request open</span><span class="small">#8 · CI green · ready for review</span></div>
+    <div class="stat"><b>19</b><span>commits on PR #8</span><span class="small">final head b8b8797</span></div>
+    <div class="stat"><b>1</b><span>pull request merged</span><span class="small">#8 · merge 1096111</span></div>
     <div class="stat"><b>40</b><span>file changes</span><span class="small">frontend + backend + docs</span></div>
     <div class="stat"><b>+7,279 /<br>−90</b><span>lines added /<br>removed</span></div>
   </div>
@@ -319,8 +319,9 @@
     <b>9 confirmed attestations across 8 distinct wallets</b> (9/9 verified directly on-chain;
     13 total on-chain records). Validation passes <b>16/16 checks</b>; frontend
     <b>137 tests</b> across 20 files; backend <b>188 tests</b>; contract 15 tests unchanged;
-    production build and CI green. PR #8 is open and ready for review (19 commits, 40 files);
-    merge and production deployment remain pending.
+    production build and CI green. PR #8 merged into main on 24 Dec 2026 as merge commit
+    <code>1096111</code> (final head <code>b8b8797</code>); post-merge production checks confirmed
+    <code>/api/stellar/attestations</code> and the schema URL return HTTP 200.
   </p>
 
   <h2>What shipped</h2>
@@ -412,6 +413,11 @@
   <div class="flow-branch">
     <b>Reviewer path:</b> reproduce a digest from <code>docs/canonical-v1.md</code> and published vectors → verify the proof in the dApp or public <code>/verify</code> → confirm the same <code>attest</code> invocation on Stellar Expert without INIT.AI database access. “Legacy” and chain-only proofs remain verifiable against the contract recorded in each lookup.
   </div>
+
+  <div class="callout" style="margin-top:7pt">
+    <b>Published X ship post — 24 December 2026</b>
+    <p><a href="https://x.com/initaiproject/status/2135994912134803886">https://x.com/initaiproject/status/2135994912134803886</a> · @initaiproject · four shipped bullets + @riseinweb3 @StellarOrg @PHI_Stellar tags + initai.site.</p>
+  </div>
 </div>
 
 <!-- PAGE 3 -->
@@ -420,7 +426,7 @@
   <table class="verify-table compact-table tight-table">
     <tbody>
       <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · Stellar Testnet v3</td></tr>
-      <tr><td>PR #8</td><td><a href="https://github.com/cseanx/INIT.AI/pull/8">Week 4 pull request</a> · open · 19 commits · 40 files · CI green on feature/docs head · merge/deploy pending</td></tr>
+      <tr><td>PR #8</td><td><a href="https://github.com/cseanx/INIT.AI/pull/8">Week 4 pull request</a> · merged 24 Dec 2026 · <code>1096111</code> · 19 commits · 40 files · head <code>b8b8797</code> · CI green · live endpoints verified</td></tr>
       <tr><td>Tests + build</td><td><code>npm test</code> → <b>137 passed</b> (20 files) · <code>npm run build</code> → passed · backend <code>py -m pytest tests -q</code> → <b>188 passed</b> · contract 15 tests</td></tr>
       <tr><td>Active v3 production</td><td><b>9 confirmed</b> wallet attestations across <b>8 distinct wallets</b> (reports #16–#23, #25; ledgers 6262504–6359172; source web, Horizon-verified, canonical snapshots) — exceeds ≥3 / ≥2 adoption target</td></tr>
       <tr><td>On-chain total</td><td><code>total_attestations</code> → <b>13</b> records; API mirrors the 9 confirmed active-v3 production attestations; 9/9 match direct <code>verify(hash)</code> readback</td></tr>
@@ -530,7 +536,7 @@ npm run verify:proof -- --all --out docs/week-4/directory-audit.json</div>
     <div class="cmd">https://www.initai.site/verify?hash=1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b&amp;network=testnet
 https://www.initai.site/verify?tx=4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532&amp;network=testnet
 https://www.initai.site/schemas/proof-receipt-v1.schema.json</div>
-    <div class="note">The public verifier needs no account or wallet. It reads INIT.AI’s public lookup and the Soroban contract directly; contract readback is the source of truth. When verifying a proof whose mirror points at an older deployment, the contract recorded in that lookup is the one read. New directory, receipt, print, and schema surfaces are on PR #8 and become live after merge/deploy.</div>
+    <div class="note">The public verifier needs no account or wallet. It reads INIT.AI’s public lookup and the Soroban contract directly; contract readback is the source of truth. When verifying a proof whose mirror points at an older deployment, the contract recorded in that lookup is the one read. PR #8 is merged; the new directory, receipt, print, and schema surfaces are live and verified.</div>
   </div>
 </div>
 
@@ -542,7 +548,7 @@ https://www.initai.site/schemas/proof-receipt-v1.schema.json</div>
   <div class="figure plain">
     <img src="assets/pr-checks.png" alt="GitHub pull request #8 header at capture time before proof package commit, showing open status, 18 commits, 37 files changed, +6,656 / -90">
   </div>
-  <div class="cap"><b>Figure 4 — PR #8 pre-merge capture:</b> open, 18 commits, 37 files changed, +6,656 / −90, 7 checks visible. The proof package commit adds this PDF/HTML and the PR screenshot, bringing the branch to 19 commits, 40 files. CI is green on the feature/docs head; merge and production deploy are pending.</div>
+  <div class="cap"><b>Figure 4 — PR #8 pre-merge capture:</b> open, 18 commits, 37 files changed, +6,656 / −90, 7 checks visible. The proof package commit added this PDF/HTML and the PR screenshot, bringing the branch to 19 commits, 40 files. PR #8 merged into main as <code>1096111</code> on 24 Dec 2026; post-merge API/schema endpoints verified live.</div>
 
   <h2>Verification results</h2>
   <table class="checks-table">
@@ -568,7 +574,7 @@ https://www.initai.site/schemas/proof-receipt-v1.schema.json</div>
     <div class="callout">
       <b>Trust boundary &amp; status</b>
       <p>All Stellar operations remain Testnet by default; Mainnet is behind the explicit two-key opt-in and is not claimed as deployed. Attestations are wallet-submitted proofs of existence and time — not scientific certification, signer identity, or LGU authorization.</p>
-      <p>Raw report content, titles, place names, and coordinates stay off-chain. PR #8 is open and ready for review; merge and production deployment of the new API/UI/schema surfaces remain pending.</p>
+      <p>Raw report content, titles, place names, and coordinates stay off-chain. PR #8 merged as merge commit <code>1096111</code>; post-merge production checks confirmed the new API and schema surfaces.</p>
     </div>
   </div>
 </div>
@@ -602,9 +608,10 @@ https://www.initai.site/schemas/proof-receipt-v1.schema.json</div>
   </table>
   <p class="note">
     Commit hashes link to GitHub, where each change, its author, and its date can be checked.
-    These are the 18 feature/docs commits on PR #8; the Proof of Shipping HTML/PDF is the
-    19th commit on the branch. CI is green on <code>d008fec</code>; the proof package
-    commit is pushed to the same PR for review. Supporting evidence:
+    These are the 18 feature/docs commits plus the Proof of Shipping commit on PR #8
+    (final head <code>b8b8797</code>). PR #8 merged into <code>main</code> as merge commit
+    <code>1096111</code> on 2026-12-24; this post-merge evidence refresh links the published
+    X ship post. CI is green on the PR head and post-merge main. Supporting evidence:
     <code>docs/week-4/README.md</code>, <code>docs/week-4/validation-output.json</code>,
     <code>docs/week-4/sample-proof-receipt.json</code>, <code>docs/integration-guide.md</code>,
     <code>docs/qa-checklist.md</code>, and the public verifier links on page 5.

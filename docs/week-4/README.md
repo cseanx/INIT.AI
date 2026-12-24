@@ -5,7 +5,9 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | Item | Value |
 |---|---|
 | Weekly branch | `week-4/stellar-validation-package` |
-| Pull request | [#8 — docs(week-4): Stellar validation package and integration guide](https://github.com/cseanx/INIT.AI/pull/8) |
+| Pull request | [#8 — docs(week-4): Stellar validation package and integration guide](https://github.com/cseanx/INIT.AI/pull/8) — merged 24 December 2026 |
+| PR final state | Merge commit `1096111` · final head `b8b8797` · 19 commits · 40 files · +7,279 / −90 · CI green |
+| X weekly ship post | Published 24 December 2026 — [post](https://x.com/initaiproject/status/2135994912134803886) |
 | Contract | `CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3` |
 | Network | Stellar Testnet (deployed, default) · Mainnet-capable behind a two-key opt-in (not deployed) |
 | License | [MIT](../../LICENSE) |
@@ -192,6 +194,7 @@ The Week 4 SOW calls out specific failure states. Every required path has automa
 - [LGU quickstart guide](../lgu-quickstart.md)
 - [Live validation output](validation-output.json)
 - [Proof of Shipping PDF](INIT-AI-Week-4-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html)
+- [X weekly ship post](https://x.com/initaiproject/status/2135994912134803886) — published 24 December 2026
 - [Sample proof receipt](sample-proof-receipt.json) · `npm run verify:proof`
 - [Proof receipt JSON Schema](../../shared/proof-receipt-v1.schema.json) · [published schema URL](https://www.initai.site/schemas/proof-receipt-v1.schema.json) · [shared valid/tampered fixtures](../../shared/proof-receipt-v1.fixtures.json)
 - [Contract source + README](../../contracts/soroban/README.md) · [Testnet deployment manifest](../../contracts/soroban/deployments/testnet.json)
