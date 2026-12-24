@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>INIT.AI — Week 4 Proof of Shipping</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #1b1f24;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  a { color: #0b57d0; text-decoration: none; }
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 16mm 16mm 14mm;
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+  }
+  .page:last-child { page-break-after: auto; }
+  .kicker { color: #5b6470; font-size: 10.5pt; }
+  h1 {
+    font-size: 26pt;
+    line-height: 1.08;
+    letter-spacing: -0.4pt;
+    margin: 5pt 0 8pt;
+    font-weight: 700;
+  }
+  .meta { color: #5b6470; font-size: 10.5pt; margin-bottom: 18pt; }
+  .meta a { color: #0b57d0; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8pt;
+    margin: 0 0 12pt;
+  }
+  .stat {
+    border: 1px solid #e3e6ea;
+    border-radius: 7pt;
+    padding: 8pt 10pt 9pt;
+    min-height: 58pt;
+  }
+  .stat b {
+    display: block;
+    font-size: 16pt;
+    line-height: 1.15;
+    font-weight: 700;
+    margin-bottom: 4pt;
+    letter-spacing: -0.2pt;
+  }
+  .stat span { display: block; font-size: 10.5pt; line-height: 1.35; }
+  .stat .small { font-size: 9pt; color: #5b6470; }
+  h2 {
+    font-size: 15pt;
+    line-height: 1.2;
+    margin: 13pt 0 7pt;
+    padding-bottom: 4pt;
+    border-bottom: 1.4pt solid #1b1f24;
+    font-weight: 700;
+  }
+  h3 {
+    font-size: 12pt;
+    line-height: 1.25;
+    margin: 14pt 0 6pt;
+    font-weight: 700;
+  }
+  p { margin: 0 0 8pt; }
+  .summary { max-width: 100%; font-size: 9.7pt; line-height: 1.36; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 9.5pt;
+    line-height: 1.35;
+    margin: 0 0 6pt;
+  }
+  th {
+    background: #f2f4f6;
+    border: 1px solid #e3e6ea;
+    padding: 5pt 6pt;
+    text-align: left;
+    font-weight: 700;
+    font-size: 9.5pt;
+  }
+  td {
+    border: 1px solid #e3e6ea;
+    padding: 5pt 6pt;
+    vertical-align: top;
+  }
+  td.feature { font-weight: 700; }
+  .num { color: #8a94a1; font-weight: 400; }
+  .proof { font-size: 8.6pt; line-height: 1.55; }
+  .proof code, code.hash {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.6pt;
+    color: #0b57d0;
+  }
+  .muted { color: #5b6470; }
+  .note { color: #5b6470; font-size: 9pt; line-height: 1.45; margin-top: 8pt; }
+  .callout {
+    border: 1px solid #e3e6ea;
+    border-radius: 7pt;
+    padding: 10pt 12pt;
+    background: #f8fafb;
+    margin: 8pt 0;
+  }
+  .callout b { font-weight: 700; }
+  .callout p { margin: 0 0 5pt; }
+  .callout p:last-child { margin-bottom: 0; }
+  .cmd {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #0f1419;
+    color: #d7dde5;
+    border-radius: 6pt;
+    padding: 10pt 12pt;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    margin: 5pt 0 6pt;
+  }
+  .verify-table td:first-child { width: 24%; font-weight: 700; }
+  .verify-table td:last-child { width: 76%; }
+  .checks-table { font-size: 8.8pt; line-height: 1.27; }
+  .checks-table th { padding: 4pt 5pt; font-size: 8.9pt; }
+  .checks-table td { padding: 3.6pt 5pt; }
+  .checks-table td:first-child { width: 24%; font-weight: 700; }
+  .checks-table td:nth-child(2) { width: 20%; }
+  .checks-table td:last-child { width: 56%; }
+  .figure { margin: 0 0 10pt; }
+  .figure img {
+    display: block;
+    width: 100%;
+    border: 1px solid #dfe3e7;
+    border-radius: 4pt;
+  }
+  .figure.medium { width: 67%; margin-left: auto; margin-right: auto; }
+  .compact-table { font-size: 8.6pt; line-height: 1.27; }
+  .compact-table th { padding: 4pt 5pt; font-size: 8.9pt; }
+  .compact-table td { padding: 3.2pt 5pt; }
+  .compact-table .proof { font-size: 7.9pt; line-height: 1.4; }
+  .compact-table code { font-size: 7.9pt; }
+  .compact-table .proof code { font-size: 7.7pt; }
+  .figure.plain img { border-color: #1b1f24; }
+  .cap {
+    color: #5b6470;
+    font-size: 9pt;
+    line-height: 1.4;
+    margin: 5pt 0 11pt;
+  }
+  .cap b { color: #1b1f24; font-weight: 700; }
+  .hero {
+    border-radius: 8pt;
+    padding: 18pt 22pt 14pt;
+    background:
+      radial-gradient(900px 420px at 85% 15%, rgba(255, 77, 61, 0.28), transparent 55%),
+      linear-gradient(140deg, #0a1016 0%, #101820 55%, #2a0d0b 100%);
+    color: #fff;
+    margin-bottom: 10pt;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 8pt; font-weight: 700; font-size: 13pt; letter-spacing: 0.2pt; }
+  .brand img { height: 22pt; filter: brightness(0) invert(1); }
+  .hero-tag { color: #aab4c0; font-size: 8pt; letter-spacing: 1.2pt; text-transform: uppercase; }
+  .hero-main { display: grid; grid-template-columns: 1.05fr 1.2fr; gap: 24pt; align-items: center; margin-top: 14pt; }
+  .hero-kicker { color: #ff6b5e; font-size: 8pt; letter-spacing: 1.5pt; text-transform: uppercase; margin-bottom: 6pt; }
+  .hero h3 { font-size: 29pt; line-height: 0.98; letter-spacing: -0.8pt; margin: 0 0 8pt; font-weight: 700; }
+  .hero p { color: #aab4c0; font-size: 9.5pt; line-height: 1.45; margin: 0; max-width: 230pt; }
+  .hero-list { border-top: 1px solid rgba(255,255,255,0.14); }
+  .hero-item { display: flex; align-items: center; gap: 9pt; padding: 5.7pt 0; border-bottom: 1px solid rgba(255,255,255,0.14); font-size: 9pt; }
+  .hero-item .n { color: #ff6b5e; font-family: Consolas, monospace; font-size: 7.5pt; width: 15pt; }
+  .hero-item .dot { width: 11pt; height: 11pt; border-radius: 3pt; background: #ff4d3d; flex: none; position: relative; }
+  .hero-item .dot::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 6.5pt; color: #fff; }
+  .hero-item span:last-child { flex: 1; }
+  .hero-foot { display: flex; justify-content: space-between; color: #8f9ba8; font-size: 8pt; margin-top: 12pt; }
+  .hero-foot .live { color: #69d49a; }
+  .commit-table { font-size: 8.5pt; }
+  .commit-table th { font-size: 8.5pt; padding: 4pt 6pt; }
+  .commit-table td { padding: 3.4pt 6pt; }
+  .commit-table td:first-child { width: 15%; }
+  .commit-table td:nth-child(2) { width: 13%; }
+  .commit-table td:last-child { width: 72%; }
+  .commit-table code { font-size: 8.3pt; }
+  .page-title { display: flex; align-items: end; justify-content: space-between; gap: 12pt; }
+  .page-title h2 { flex: 1; margin-top: 0; }
+  .page-title .pageno { color: #8a94a1; font-size: 9pt; padding-bottom: 8pt; }
+  .rule { border-top: 1.4pt solid #1b1f24; margin: 6pt 0 12pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; }
+  .screenshot-grid { display: grid; grid-template-columns: 64mm 1fr; gap: 8mm; align-items: start; margin-bottom: 6pt; }
+  .screenshot-grid .figure { margin: 0; }
+  .screenshot-grid .cap { margin: 4pt 0 0; font-size: 8pt; }
+  .evidence-title { font-size: 10pt; font-weight: 700; margin: 0 0 5pt; color: #1b1f24; }
+  .mini-callout {
+    border: 1px solid #e3e6ea;
+    border-radius: 6pt;
+    padding: 7pt 9pt;
+    background: #f8fafb;
+    margin: 0 0 6pt;
+    font-size: 8.4pt;
+    line-height: 1.4;
+  }
+  .mini-callout b { display: block; font-size: 8.8pt; margin-bottom: 2pt; }
+  .mini-callout code { font-size: 8pt; color: #0b57d0; word-break: break-all; }
+  .evidence-cmd {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 7.8pt;
+    background: #0f1419;
+    color: #d7dde5;
+    border-radius: 5pt;
+    padding: 6pt 8pt;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 3pt 0 0;
+  }
+  .two-col-callouts { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; margin-top: 8pt; }
+  .two-col-callouts .callout { margin: 0; }
+  .flow-chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5pt; align-items: stretch; margin: 6pt 0 7pt; }
+  .flow-step {
+    position: relative;
+    border: 1px solid #e3e6ea;
+    border-radius: 6pt;
+    background: #f8fafb;
+    padding: 7pt 7pt 7pt;
+    font-size: 8pt;
+    line-height: 1.34;
+  }
+  .flow-step .flow-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 13pt;
+    height: 13pt;
+    border-radius: 4pt;
+    background: #1b1f24;
+    color: #fff;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 7pt;
+    margin-bottom: 4pt;
+  }
+  .flow-step b { display: block; font-size: 8.8pt; margin-bottom: 2pt; }
+  .flow-step .arrow {
+    position: absolute;
+    right: -8pt;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8a94a1;
+    font-size: 10pt;
+    z-index: 2;
+  }
+  .flow-step:last-child .arrow { display: none; }
+  .flow-branch {
+    border: 1px dashed #c8ced6;
+    border-radius: 6pt;
+    background: #fbfcfd;
+    padding: 7pt 10pt;
+    font-size: 8.4pt;
+    line-height: 1.42;
+    color: #3c4652;
+    margin: 0;
+  }
+  .flow-branch b { color: #1b1f24; }
+  .repo-table { font-size: 7.6pt; line-height: 1.2; margin-bottom: 0; }
+  .repo-table th { padding: 2.6pt 4pt; font-size: 8.1pt; }
+  .repo-table td { padding: 1.2pt 4pt; }
+  .repo-table code { font-size: 7.6pt; overflow-wrap: anywhere; word-break: break-word; }
+  .repo-table td:first-child { width: 20%; font-weight: 700; }
+  .repo-table td:nth-child(2) { width: 45%; }
+  .repo-table td:last-child { width: 35%; }
+</style>
+<style>
+  .tight-table { font-size: 8.25pt; line-height: 1.24; }
+  .tight-table td { padding: 2.1pt 4pt; }
+  .mini-callout { padding: 3.8pt 8pt; }
+  .mini-callout strong { font-weight: 700; }
+  .callout:last-child { margin-bottom: 0; }
+  .commit-table th { padding: 3pt 6pt; }
+  .commit-table td { padding: 2.3pt 6pt; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<div class="page">
+  <div class="kicker">INIT.AI — Stellar validation package, proven on Testnet</div>
+  <h1>Week 4 — Proof of Shipping</h1>
+  <div class="meta">
+    Dec 24, 2026 · Repository
+    <a href="https://github.com/cseanx/INIT.AI">https://github.com/cseanx/INIT.AI</a>
+    · Live app <a href="https://www.initai.site">www.initai.site</a>
+    · PR <a href="https://github.com/cseanx/INIT.AI/pull/8">#8</a>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>19</b><span>commits on PR #8</span><span class="small">18 feature/docs + proof package</span></div>
+    <div class="stat"><b>1</b><span>pull request open</span><span class="small">#8 · CI green · ready for review</span></div>
+    <div class="stat"><b>40</b><span>file changes</span><span class="small">frontend + backend + docs</span></div>
+    <div class="stat"><b>+7,279 /<br>−90</b><span>lines added /<br>removed</span></div>
+  </div>
+
+  <h2>Summary</h2>
+  <p class="summary">
+    Week 4 delivered the reviewer-facing Stellar validation package: public digest and
+    transaction lookup, report-panel <code>verify(hash)</code> readback through simulated
+    Soroban RPC, a searchable confirmed-proof directory with adoption snapshot, downloadable
+    JSON receipts and print-ready proof certificates, paste-aware proof links and receipt
+    upload with a side-by-side mismatch diff, and a keyless CLI with batch receipt validation
+    and full-registry audit artifacts. The week also publishes the <code>initai-proof-receipt/v1</code>
+    JSON Schema and shared fixtures, the Stellar integration guide, canonicalization spec and
+    vectors, trust-boundary disclosure, failure-path QA, and one evidence index covering
+    <b>9 confirmed attestations across 8 distinct wallets</b> (9/9 verified directly on-chain;
+    13 total on-chain records). Validation passes <b>16/16 checks</b>; frontend
+    <b>137 tests</b> across 20 files; backend <b>188 tests</b>; contract 15 tests unchanged;
+    production build and CI green. PR #8 is open and ready for review (19 commits, 40 files);
+    merge and production deployment remain pending.
+  </p>
+
+  <h2>What shipped</h2>
+  <table class="compact-table">
+    <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
+    <thead><tr><th>Feature</th><th>What it does</th><th>Proof (commit / PR)</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="feature"><span class="num">01.</span> Public directory + adoption</td>
+        <td>No-login <code>/verify</code> shows a searchable, filterable, paginated confirmed-proof directory with global Testnet adoption counts. Public <code>GET /api/stellar/attestations</code> returns only proof metadata — no owner names, emails, or report bodies.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/e492485"><code>e492485</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/dfe4fff"><code>dfe4fff</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/8">#8</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">02.</span> Receipt verify + mismatch diff</td>
+        <td><b>Verify a receipt file</b> validates schema, fixed links, and trust boundary, prefills the digest, and compares every field with the live mirror + contract proof. Mismatches render a side-by-side <b>Receipt vs Live proof</b> table; pasted Stellar Expert, API, and share links auto-detect mode/network.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/a6a5f13"><code>a6a5f13</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/8d5c4e9"><code>8d5c4e9</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/9507ff7"><code>9507ff7</code></a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">03.</span> Printable proof certificate</td>
+        <td><b>Print proof</b> hides the interactive verifier and renders a clean archival certificate with proof fields, explorer/verifier URLs, truthful verification state, integrity issues, and trust-boundary disclosure.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/16d5274"><code>16d5274</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/8">#8</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">04.</span> Keyless CLI + batch/audit</td>
+        <td><code>npm run verify:proof</code> verifies a digest, transaction hash, receipt, or whole receipt folder. <code>--offline</code>, <code>--json</code>, <code>--all</code> registry audit, batch <code>--receipt-dir</code>, and <code>--out</code> artifacts make independent review repeatable.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/5394178"><code>5394178</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/ae8704d"><code>ae8704d</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/8">#8</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">05.</span> Receipt schema + fixtures</td>
+        <td>Published <code>initai-proof-receipt/v1</code> JSON Schema at the stable URL <code>/schemas/proof-receipt-v1.schema.json</code>, with shared valid/tampered fixtures. JSON Schema, browser validator, and CLI validator are tested against the same fixtures.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/5856f44"><code>5856f44</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/2f1ddce"><code>2f1ddce</code></a><br><a href="https://github.com/cseanx/INIT.AI/pull/8">#8</a></td>
+      </tr>
+      <tr>
+        <td class="feature"><span class="num">06.</span> Validation + failure probes + docs</td>
+        <td><code>npm run validate:week4</code> checks APIs, adoption, all-receipt Soroban readback, artifact checksum, and four live read-only failure probes. OpenAPI examples and the integration guide/evidence/QA package make the deliverable reviewer-ready.</td>
+        <td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d9a223a"><code>d9a223a</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/5fba6e0"><code>5fba6e0</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/42915e1"><code>42915e1</code></a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page">
+  <div class="page-title"><h2>Also shipped</h2><div class="pageno">2 / 7</div></div>
+  <table class="compact-table">
+    <colgroup><col style="width:24%"><col style="width:51%"><col style="width:25%"></colgroup>
+    <thead><tr><th>Also shipped</th><th>Details</th><th>Proof</th></tr></thead>
+    <tbody>
+      <tr><td class="feature">Reproducible validation script</td><td><code>scripts/week4-validate.mjs</code> checks API health, receipt fields, public digest/tx lookup, <code>xdr-prepare</code>, deterministic GeoJSON hash, Soroban <code>verify(hash)</code> for every active-v3 receipt, <code>total_attestations</code>, verifier page, contract artifact SHA-256, and failure probes; snapshot in <code>docs/week-4/validation-output.json</code>.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/d9a223a"><code>d9a223a</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/5fba6e0"><code>5fba6e0</code></a></td></tr>
+      <tr><td class="feature">Live read-only failure probes</td><td>Unknown digest → 404; invalid digest → 422; malformed XDR → 422 <code>INVALID_XDR</code>; duplicate attestation simulation rejected with no signature or transaction submission.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/5fba6e0"><code>5fba6e0</code></a></td></tr>
+      <tr><td class="feature">Directory pagination/search/filter</td><td>API and UI support <code>q</code> search over title/ID/digest/wallet/tx, <code>matchesCurrentContent</code> filter, <code>offset</code>/<code>limit</code>, page metadata, and global adoption counts independent of filters.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/dfe4fff"><code>dfe4fff</code></a></td></tr>
+      <tr><td class="feature">OpenAPI public examples</td><td>Summaries and response examples for <code>/attestations</code>, digest lookup, tx-hash lookup, and <code>/simulate</code> appear in interactive API docs.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/42915e1"><code>42915e1</code></a></td></tr>
+      <tr><td class="feature">Batch receipt folder + audit artifact</td><td><code>--receipt-dir</code> validates or live-verifies every JSON receipt in a folder; <code>--all --out</code> writes a machine-readable registry audit artifact.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/ae8704d"><code>ae8704d</code></a></td></tr>
+      <tr><td class="feature">Schema + fixture parity tests</td><td><code>tests/receiptSchema.test.ts</code> validates valid/tampered fixtures and the committed sample receipt with Ajv, the browser validator, and the CLI validator.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/5856f44"><code>5856f44</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/2f1ddce"><code>2f1ddce</code></a></td></tr>
+      <tr><td class="feature">Paste-aware links + print cert</td><td><code>/verify</code> accepts raw hashes, share links, Stellar Expert tx URLs, and public API URLs; print media renders the certificate while hiding the interactive page.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/8d5c4e9"><code>8d5c4e9</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/16d5274"><code>16d5274</code></a></td></tr>
+      <tr><td class="feature">Integration guide + evidence index</td><td>Architecture, contract, canonicalization, wallet flow, APIs, failure recovery, independent verification, reviewer commands, QA failure-path matrix, sample receipt, and schema links.</td><td class="proof"><a href="https://github.com/cseanx/INIT.AI/commit/675dde5"><code>675dde5</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/4068f9e"><code>4068f9e</code></a><br><a href="https://github.com/cseanx/INIT.AI/commit/d008fec"><code>d008fec</code></a></td></tr>
+    </tbody>
+  </table>
+  <p class="note">Commit hashes and PR numbers link to GitHub, where each change, its author, and its date can be checked. Verification results, live check transcript, and reviewer commands follow on page 3; the full commit list is on page 7; screenshots and live checks are on pages 4–5. Evidence index: <code>docs/week-4/README.md</code>.</p>
+
+  <h2>How the pieces fit together</h2>
+  <div class="flow-chain">
+    <div class="flow-step">
+      <span class="flow-no">1</span><span class="arrow">→</span>
+      <b>Finder / link</b>
+      Digest, tx hash, <code>/verify</code> link, Stellar Expert URL, API URL, or receipt file.
+    </div>
+    <div class="flow-step">
+      <span class="flow-no">2</span><span class="arrow">→</span>
+      <b>Resolve</b>
+      Public mirror lookup resolves report metadata, title, current-content status, and tx hash.
+    </div>
+    <div class="flow-step">
+      <span class="flow-no">3</span><span class="arrow">→</span>
+      <b>Read chain</b>
+      Simulated Soroban <code>verify(hash)</code> returns digest, submitter, report ref, ledger time, <code>prev_hash</code>.
+    </div>
+    <div class="flow-step">
+      <span class="flow-no">4</span><span class="arrow">→</span>
+      <b>Compare</b>
+      On-chain values are authoritative; mirror/receipt comparisons surface mismatches and stale content.
+    </div>
+    <div class="flow-step">
+      <span class="flow-no">5</span>
+      <b>Share / audit</b>
+      /verify links, JSON receipt, print certificate, CLI digest/tx/receipt, batch folder, or registry audit.
+    </div>
+  </div>
+  <div class="flow-branch">
+    <b>Reviewer path:</b> reproduce a digest from <code>docs/canonical-v1.md</code> and published vectors → verify the proof in the dApp or public <code>/verify</code> → confirm the same <code>attest</code> invocation on Stellar Expert without INIT.AI database access. “Legacy” and chain-only proofs remain verifiable against the contract recorded in each lookup.
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div class="page">
+  <div class="page-title"><h2>Verification &amp; reviewer commands</h2><div class="pageno">3 / 7</div></div>
+  <table class="verify-table compact-table tight-table">
+    <tbody>
+      <tr><td>Contract</td><td><a href="https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"><code class="hash">CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3</code></a> · Stellar Testnet v3</td></tr>
+      <tr><td>PR #8</td><td><a href="https://github.com/cseanx/INIT.AI/pull/8">Week 4 pull request</a> · open · 19 commits · 40 files · CI green on feature/docs head · merge/deploy pending</td></tr>
+      <tr><td>Tests + build</td><td><code>npm test</code> → <b>137 passed</b> (20 files) · <code>npm run build</code> → passed · backend <code>py -m pytest tests -q</code> → <b>188 passed</b> · contract 15 tests</td></tr>
+      <tr><td>Active v3 production</td><td><b>9 confirmed</b> wallet attestations across <b>8 distinct wallets</b> (reports #16–#23, #25; ledgers 6262504–6359172; source web, Horizon-verified, canonical snapshots) — exceeds ≥3 / ≥2 adoption target</td></tr>
+      <tr><td>On-chain total</td><td><code>total_attestations</code> → <b>13</b> records; API mirrors the 9 confirmed active-v3 production attestations; 9/9 match direct <code>verify(hash)</code> readback</td></tr>
+      <tr><td>Live validation</td><td><code>npm run validate:week4</code> → <b>16/16 checks</b>; failure probes: unknown digest 404, invalid digest 422, malformed XDR 422 <code>INVALID_XDR</code>, duplicate simulation rejected with nothing signed/submitted</td></tr>
+      <tr><td>Digest / tx check</td><td>Report #22 digest <code class="hash">1779da39…ba142b</code> → <b>Proof verified on Stellar Testnet</b>, ledger 6288665, stored record matches chain, current content matches; tx <code>4fcb2957…2fd532</code> resolves to the same proof</td></tr>
+      <tr><td>Schema + CLI</td><td>Schema URL <a href="https://www.initai.site/schemas/proof-receipt-v1.schema.json"><code>/schemas/proof-receipt-v1.schema.json</code></a>; CLI verifies digest, tx, receipt, <code>--receipt-dir</code> batch, and <code>--all --out</code> registry audit (9/9 in local branch check)</td></tr>
+      <tr><td>Evidence + QA</td><td><code>docs/week-4/README.md</code> · <code>docs/integration-guide.md</code> · <code>docs/canonical-v1.md</code> · <code>shared/canonical-v1-vectors.json</code> · <code>shared/proof-receipt-v1.{schema,fixtures}.json</code> · failure matrix in <code>docs/qa-checklist.md</code> §D and <code>docs/rpc-errors.md</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <b>Reviewer commands</b>
+    <div class="cmd">npm run validate:week4
+# 16/16 checks · all 9 receipts verified on-chain
+
+npm test && npm run build
+# 20 files · 137 tests passed
+
+cd backend &amp;&amp; py -m pytest tests -q
+# 188 passed
+
+npm run verify:proof -- --hash 1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b
+npm run verify:proof -- --receipt docs/week-4/sample-proof-receipt.json
+npm run verify:proof -- --all --out docs/week-4/directory-audit.json</div>
+    <div class="note">Run from the repository root on the Week 4 branch (or after merge). The public verifier needs no account or wallet; contract readback via simulated Soroban RPC is the source of truth. Public links follow on page 5.</div>
+  </div>
+
+  <h2>Where to look in the repo</h2>
+  <table class="compact-table repo-table">
+    <colgroup><col style="width:20%"><col style="width:45%"><col style="width:35%"></colgroup>
+    <thead><tr><th>Area</th><th>Source files</th><th>Tests / docs</th></tr></thead>
+    <tbody>
+      <tr><td>Public verifier + directory</td><td><code>src/pages/PublicVerify.tsx</code>, <code>src/components/stellar/{PublicProofDirectory,PrintableProofCertificate}.tsx</code>, <code>src/services/stellar/{receipt,certificate,verifyInput}.ts</code></td><td><code>tests/{receipt,certificate,verifyInput}.test.ts</code></td></tr>
+      <tr><td>CLI + schema + validation</td><td><code>scripts/{week4-validate,verify-proof}.mjs</code>, <code>shared/proof-receipt-v1.*</code>, <code>public/schemas/proof-receipt-v1.schema.json</code></td><td><code>tests/{verifyProof,receiptSchema}.test.ts</code>, <code>docs/week-4/validation-output.json</code></td></tr>
+      <tr><td>Backend public APIs</td><td><code>backend/app/api/stellar.py</code> (directory search/filter/pagination + OpenAPI examples)</td><td><code>backend/tests/test_stellar_directory.py</code>, <code>test_openapi_examples.py</code>, <code>test_stellar_lookup.py</code></td></tr>
+      <tr><td>Integration + evidence</td><td><code>docs/integration-guide.md</code>, <code>docs/week-4/README.md</code>, <code>docs/week-4/sample-proof-receipt.json</code></td><td><code>docs/canonical-v1.md</code>, <code>docs/qa-checklist.md</code>, <code>docs/rpc-errors.md</code>, <code>docs/lgu-quickstart.md</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE 4 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots</h2><div class="pageno">4 / 7</div></div>
+  <div class="rule"></div>
+
+  <div class="hero">
+    <div class="hero-top">
+      <div class="brand"><img src="../../public/assets/images/logo.svg" alt=""> INIT.AI</div>
+      <div class="hero-tag">Week 04 / 04</div>
+    </div>
+    <div class="hero-main">
+      <div>
+        <div class="hero-kicker">Proof of shipping</div>
+        <h3>What we<br>shipped</h3>
+        <p>Stellar validation package · 9 proofs / 8 wallets<br>137 frontend tests · 188 backend tests<br>public /verify + keyless CLI</p>
+      </div>
+      <div class="hero-list">
+        <div class="hero-item"><span class="n">01</span><span class="dot"></span><span>Searchable proof directory + adoption</span></div>
+        <div class="hero-item"><span class="n">02</span><span class="dot"></span><span>Receipt upload + mismatch diff</span></div>
+        <div class="hero-item"><span class="n">03</span><span class="dot"></span><span>Paste-aware links + print certificate</span></div>
+        <div class="hero-item"><span class="n">04</span><span class="dot"></span><span>Keyless CLI + batch/registry audit</span></div>
+        <div class="hero-item"><span class="n">05</span><span class="dot"></span><span>Receipt schema v1 + shared fixtures</span></div>
+        <div class="hero-item"><span class="n">06</span><span class="dot"></span><span>16/16 validation + failure probes</span></div>
+      </div>
+    </div>
+    <div class="hero-foot"><span>www.initai.site/verify</span><span class="live">● on Stellar Testnet</span></div>
+  </div>
+  <div class="cap"><b>Figure 1 — Week 4 build-log summary:</b> the six headline items from the Dec 23–24, 2026 submission window.</div>
+
+  <div class="figure medium plain">
+    <img src="assets/public-verify.png" alt="Public proof verifier showing report 22 verified on Stellar Testnet">
+  </div>
+  <div class="cap"><b>Figure 2 — Public proof verifier (<code>/verify</code>):</b> report #22 digest <code>1779da39…ba142b</code> verified against the Soroban contract at ledger 6288665; stored record matches on-chain fields and current report content still matches. The page now also links receipts, printable certificates, a searchable directory, and a side-by-side receipt diff.</div>
+</div>
+
+<!-- PAGE 5 -->
+<div class="page">
+  <div class="page-title"><h2>Screenshots &amp; live checks</h2><div class="pageno">5 / 7</div></div>
+  <div class="rule"></div>
+
+  <div class="figure medium plain">
+    <img src="assets/transactions.png" alt="INIT.AI Transactions page with linked wallet summary, filters, and attestation history">
+  </div>
+  <div class="cap"><b>Figure 3 — Transactions and wallet history:</b> linked wallet summary, filters, search, and wallet-submitted attestation history alongside the developer Testnet adoption snapshot.</div>
+
+  <div class="two-col-callouts">
+    <div class="mini-callout">
+      <b>Live validation — 16/16 checks</b>
+      All 9 active-v3 production receipts verified directly via simulated Soroban <code>verify(hash)</code>; <code>total_attestations</code> returns <b>13</b>; committed contract artifact SHA-256 matches deployment manifest.
+    </div>
+    <div class="mini-callout">
+      <b>Failure probes — read-only</b>
+      Unknown digest → <b>404</b>; invalid digest → <b>422</b>; malformed XDR → <b>422 INVALID_XDR</b>; duplicate attestation simulation rejected with <b>no signature and no transaction submission</b>.
+    </div>
+    <div class="mini-callout">
+      <b>CLI + schema — reproducible</b>
+      <code>verify:proof</code> passes digest, tx, live/offline receipt, batch folder, and <code>--all --out</code> registry audit (9/9). Schema URL returns HTTP 200 with stable <code>$id</code>; Ajv/browser/CLI validators agree on shared fixtures.
+    </div>
+    <div class="mini-callout">
+      <b>Browser runtime checks</b>
+      <code>/verify</code> directory search + pagination work; pasted Stellar Expert tx URL auto-detects tx mode; tampered receipt shows the side-by-side mismatch table; print media shows the certificate and hides the interactive page.
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>Public links a reviewer can open</b>
+    <div class="cmd">https://www.initai.site/verify?hash=1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b&amp;network=testnet
+https://www.initai.site/verify?tx=4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532&amp;network=testnet
+https://www.initai.site/schemas/proof-receipt-v1.schema.json</div>
+    <div class="note">The public verifier needs no account or wallet. It reads INIT.AI’s public lookup and the Soroban contract directly; contract readback is the source of truth. When verifying a proof whose mirror points at an older deployment, the contract recorded in that lookup is the one read. New directory, receipt, print, and schema surfaces are on PR #8 and become live after merge/deploy.</div>
+  </div>
+</div>
+
+<!-- PAGE 6 -->
+<div class="page">
+  <div class="page-title"><h2>Pull request &amp; checks</h2><div class="pageno">6 / 7</div></div>
+  <div class="rule"></div>
+
+  <div class="figure plain">
+    <img src="assets/pr-checks.png" alt="GitHub pull request #8 header at capture time before proof package commit, showing open status, 18 commits, 37 files changed, +6,656 / -90">
+  </div>
+  <div class="cap"><b>Figure 4 — PR #8 pre-merge capture:</b> open, 18 commits, 37 files changed, +6,656 / −90, 7 checks visible. The proof package commit adds this PDF/HTML and the PR screenshot, bringing the branch to 19 commits, 40 files. CI is green on the feature/docs head; merge and production deploy are pending.</div>
+
+  <h2>Verification results</h2>
+  <table class="checks-table">
+    <colgroup><col style="width:24%"><col style="width:20%"><col style="width:56%"></colgroup>
+    <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td class="feature">Frontend tests</td><td><b>137 passed</b> · 20 files</td><td>Vitest: verifier receipt/schema/input/certificate, proof/CLI helpers, flow, errors, pending recovery, canonicalization, atlas/geo, adoption, plus existing suites.</td></tr>
+      <tr><td class="feature">Frontend build</td><td><b>Passed</b></td><td><code>tsc -b &amp;&amp; vite build</code> succeeds on the PR head.</td></tr>
+      <tr><td class="feature">Backend regression</td><td><b>188 passed</b></td><td>Tracked suite, including public directory search/pagination/filter, tx/digest lookup, directory privacy, OpenAPI examples, simulation/error mapping, and attestation persistence.</td></tr>
+      <tr><td class="feature">Contract tests</td><td><b>15 passed</b></td><td><code>cargo test --release --manifest-path contracts/soroban/Cargo.toml</code>; active v3 artifact unchanged.</td></tr>
+      <tr><td class="feature">Live validation</td><td><b>16/16 checks</b></td><td><code>npm run validate:week4</code> → 9/9 on-chain receipt matches, 13 total on-chain records, four failure probes, contract artifact SHA match.</td></tr>
+      <tr><td class="feature">Adoption evidence</td><td><b>9 · 8 wallets</b></td><td>9 confirmed active-v3 production attestations across 8 distinct wallets (reports #16–#23, #25); exceeds ≥3 attestations / ≥2 wallets target.</td></tr>
+      <tr><td class="feature">GitHub Actions</td><td><b>Green</b></td><td>PR head checks: Contract tests, Canonicalization and RPC tests, Vite production build, Verify the deployed artifact, Vercel Preview Comments all succeeded.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="two-col-callouts">
+    <div class="callout">
+      <b>What this proves</b>
+      <p>A reviewer can reproduce a digest from the published canonicalization spec and vectors, verify the proof in the dApp or public <code>/verify</code>, and confirm the same Soroban <code>attest</code> invocation on Stellar Expert without INIT.AI database access.</p>
+      <p>The report view and public verifier both run simulated <code>verify(hash)</code> readback, surface wallet, ledger time, <code>prev_hash</code>, content-match status, and Stellar Expert links, and let reviewers archive/compare receipts independently.</p>
+    </div>
+    <div class="callout">
+      <b>Trust boundary &amp; status</b>
+      <p>All Stellar operations remain Testnet by default; Mainnet is behind the explicit two-key opt-in and is not claimed as deployed. Attestations are wallet-submitted proofs of existence and time — not scientific certification, signer identity, or LGU authorization.</p>
+      <p>Raw report content, titles, place names, and coordinates stay off-chain. PR #8 is open and ready for review; merge and production deployment of the new API/UI/schema surfaces remain pending.</p>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 7 -->
+<div class="page">
+  <div class="page-title"><h2>Commit log (Dec 23–24, 2026)</h2><div class="pageno">7 / 7</div></div>
+  <div class="rule"></div>
+  <table class="commit-table">
+    <thead><tr><th>Commit</th><th>Date</th><th>Message</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/675dde5"><code>675dde5</code></a></td><td>2026-12-23</td><td>docs(stellar): add Stellar integration guide</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/d9a223a"><code>d9a223a</code></a></td><td>2026-12-23</td><td>feat(validation): add Week 4 live validation script and snapshot</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/4068f9e"><code>4068f9e</code></a></td><td>2026-12-23</td><td>docs(week-4): add validation package, QA sign-off, and final receipts</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/e492485"><code>e492485</code></a></td><td>2026-12-23</td><td>feat(stellar): add public confirmed-proof directory and adoption summary</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/a6a5f13"><code>a6a5f13</code></a></td><td>2026-12-23</td><td>feat(verify): validate and compare downloaded proof receipts</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/5394178"><code>5394178</code></a></td><td>2026-12-23</td><td>feat(verify): add standalone proof and receipt verifier CLI</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/5fba6e0"><code>5fba6e0</code></a></td><td>2026-12-23</td><td>feat(validation): verify every receipt on-chain and probe live failures</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/1214532"><code>1214532</code></a></td><td>2026-12-23</td><td>docs(week-4): document reviewer tools and refreshed test counts</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/16d5274"><code>16d5274</code></a></td><td>2026-12-23</td><td>feat(verify): add printable proof certificate</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/dfe4fff"><code>dfe4fff</code></a></td><td>2026-12-23</td><td>feat(stellar): add directory search, pagination, and verify-all audit</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/5856f44"><code>5856f44</code></a></td><td>2026-12-23</td><td>feat(receipt): publish v1 JSON Schema and shared validation fixtures</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/00225d9"><code>00225d9</code></a></td><td>2026-12-23</td><td>docs(week-4): document print, audit, and receipt schema features</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/2f1ddce"><code>2f1ddce</code></a></td><td>2026-12-23</td><td>feat(schema): publish receipt schema at stable public URL</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/8d5c4e9"><code>8d5c4e9</code></a></td><td>2026-12-23</td><td>feat(verify): parse pasted proof links and auto-detect lookup type</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/9507ff7"><code>9507ff7</code></a></td><td>2026-12-23</td><td>feat(verify): show side-by-side receipt vs live mismatch table</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/ae8704d"><code>ae8704d</code></a></td><td>2026-12-24</td><td>feat(cli): add audit output artifacts and receipt folder batch mode</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/42915e1"><code>42915e1</code></a></td><td>2026-12-24</td><td>docs(api): add OpenAPI response examples for public Stellar endpoints</td></tr>
+      <tr><td><a href="https://github.com/cseanx/INIT.AI/commit/d008fec"><code>d008fec</code></a></td><td>2026-12-24</td><td>docs(week-4): document stable schema, link parsing, and batch verification</td></tr>
+    </tbody>
+  </table>
+  <p class="note">
+    Commit hashes link to GitHub, where each change, its author, and its date can be checked.
+    These are the 18 feature/docs commits on PR #8; the Proof of Shipping HTML/PDF is the
+    19th commit on the branch. CI is green on <code>d008fec</code>; the proof package
+    commit is pushed to the same PR for review. Supporting evidence:
+    <code>docs/week-4/README.md</code>, <code>docs/week-4/validation-output.json</code>,
+    <code>docs/week-4/sample-proof-receipt.json</code>, <code>docs/integration-guide.md</code>,
+    <code>docs/qa-checklist.md</code>, and the public verifier links on page 5.
+  </p>
+</div>
+
+</body>
+</html>

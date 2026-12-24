@@ -161,21 +161,21 @@ Run from `backend/`:
 python -m pytest tests/test_stellar_simulate.py -q   # 14 passed
 ```
 
-The complete tracked backend suite is **118 passed**. The
-frontend suite is **79 passed** across 13 files.
+The complete tracked backend suite is **188 passed**. The
+frontend suite is **137 passed** across 20 files.
 
 ### Live Testnet
 
-The active v3 contract records **9 attestations**: **3 smoke-test
-attestations** plus **6 production wallet attestations** (reports `#17`–`#22`)
-across six distinct wallets. A simulated read of `total_attestations` returned
-`9`. The prior contract's
-historical receipts remain documented in the README; the contract read is
-authoritative.
+A simulated read of `total_attestations` on the active v3 contract returns
+**13**. The production API exposes **9 confirmed active-v3 production wallet
+attestations** across **8 distinct wallets** (reports `#16`–`#23` and `#25`),
+in addition to the documented v3 smoke-test and historical on-chain records.
+The prior contract's historical receipts remain documented in the README; the
+contract read is authoritative.
 
 ```bash
 # Read total_attestations through Soroban RPC simulateTransaction (no keys)
-# → 9
+# → 13
 
 curl "https://api.initai.site/api/reports/22/xdr-prepare?network=testnet"
 # → 200 {"reportId":"22","hash":"1779da39…ba142b","prevHash":null,
@@ -200,10 +200,11 @@ The production smoke snapshot is preserved in
 ## 6. Reviewer checklist
 
 1. Run `python -m pytest tests/test_stellar_simulate.py -q` and confirm 14 passes.
-2. Run the full backend suite and confirm 118 passes.
-3. Run `npm test` and confirm 79 passes across 13 files.
+2. Run the full backend suite and confirm 177 passes.
+3. Run `npm test` and confirm 137 passes across 20 files.
 4. Confirm the current contract ID on Stellar Expert and that
-   `total_attestations` returns `9`.
+   `total_attestations` returns `13`; run `npm run validate:week4` for the
+   live validation snapshot.
 5. Open the dApp and inspect the "Verify on Stellar" review/failure states;
    open `/verify` for independent public verification.
 6. Compare the failure copy in the UI with the codes above and the matrices in

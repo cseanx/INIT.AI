@@ -1,0 +1,350 @@
+{
+  "tool": "scripts/week4-validate.mjs",
+  "network": "testnet",
+  "contractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
+  "api": "https://api.initai.site",
+  "web": "https://www.initai.site",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "summary": {
+    "ok": true,
+    "checksPassed": 16,
+    "checksTotal": 16
+  },
+  "adoption": {
+    "activeV3ProductionAttestations": 9,
+    "uniqueWallets": 8,
+    "walletAddresses": [
+      "GACAKAKFB7PKIG2I5EXSF3XKBPERW34DMXB6J4VCZYQWPVZV56I35TW5",
+      "GAIQ4GYJQVXTCFQYGPATRRBQORUFUH7LUV5C3PYVWO5JOTDCMKKTQIJK",
+      "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR",
+      "GC63S7CLUHGQE24FFH6E6AGWZWN2STAVZTGNBA4VESW5B5SNXVB4QQ2Y",
+      "GCYPYKQL62SGAXSOSFYJKPYJRQWTBTY7K3DAQ2JG3Q37XJKSF22RWD3P",
+      "GDJ24SBS6QRLRHU2ILDTBM3YHXMW6E6QSTHX6OHPFWAHQHPJOTWGQL22",
+      "GDPYC34KMSUNTG6SA4PFFTN6X2DIM6S4IKUHBJ5IQZVGXFKBOC77E4HZ",
+      "GDXGB62XADQBUEM5NAF7W6R4WKFX44F24R5FTKLL3PBMO5NBAJTIUQ3J"
+    ],
+    "onChainVerifiedReceipts": 9,
+    "onChainTotalAttestations": 13,
+    "targetMet": true
+  },
+  "sampleProof": {
+    "reportId": 22,
+    "title": "Q3 Urban Heat Assessment",
+    "digest": "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b",
+    "previousHash": null,
+    "txHash": "4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532",
+    "wallet": "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR",
+    "ledger": 6288665,
+    "matchesCurrentContent": true,
+    "chainRecord": {
+      "hash": "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b",
+      "reportId": "22",
+      "submitter": "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR",
+      "ledgerSequence": 6288665,
+      "recordedAt": 1797466979,
+      "prevHash": null
+    }
+  },
+  "canonicalization": {
+    "version": "initai-canonical-v1",
+    "geojsonExample": {
+      "canonicalJson": "{\"features\":[],\"type\":\"FeatureCollection\"}",
+      "hash": "ad37fe6278e0c7caf3b77c1c5068a56e18a6c87b78ed5a840ee22a0f961ea7a8"
+    }
+  },
+  "contractArtifact": {
+    "manifestContractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
+    "wasmBytes": 28853,
+    "sha256": "83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5"
+  },
+  "failureProbes": {
+    "unknownDigest": {
+      "status": 404
+    },
+    "invalidDigest": {
+      "status": 422
+    },
+    "invalidXdr": {
+      "status": 422,
+      "code": "INVALID_XDR"
+    },
+    "duplicateSimulation": {
+      "status": 200,
+      "ok": false,
+      "code": "CONTRACT_ERROR",
+      "signedOrSubmitted": false
+    }
+  },
+  "checks": [
+    {
+      "name": "api-health",
+      "ok": true,
+      "detail": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "adoption-target",
+      "ok": true,
+      "detail": {
+        "activeV3ProductionAttestations": 9,
+        "uniqueWallets": 8,
+        "target": ">= 3 attestations across >= 2 wallets"
+      }
+    },
+    {
+      "name": "receipt-fields",
+      "ok": true,
+      "detail": "9 confirmed active-v3 receipt(s) have digest, tx hash, and wallet"
+    },
+    {
+      "name": "public-lookup-by-digest",
+      "ok": true,
+      "detail": {
+        "reportId": 22,
+        "reportTitle": "Q3 Urban Heat Assessment",
+        "matchesCurrentContent": true
+      }
+    },
+    {
+      "name": "public-lookup-by-tx-hash",
+      "ok": true,
+      "detail": {
+        "source": "mirror",
+        "resolvedDigest": "1779da39...ba142b"
+      }
+    },
+    {
+      "name": "xdr-prepare-contract",
+      "ok": true,
+      "detail": {
+        "reportId": "22",
+        "hash": "1779da39...ba142b",
+        "prevHash": null,
+        "contractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"
+      }
+    },
+    {
+      "name": "geojson-hash-deterministic",
+      "ok": true,
+      "detail": {
+        "canonicalJson": "{\"features\":[],\"type\":\"FeatureCollection\"}",
+        "hash": "ad37fe6278e0c7caf3b77c1c5068a56e18a6c87b78ed5a840ee22a0f961ea7a8"
+      }
+    },
+    {
+      "name": "soroban-verify-readback",
+      "ok": true,
+      "detail": {
+        "hash": "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b",
+        "reportId": "22",
+        "submitter": "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR",
+        "ledgerSequence": 6288665,
+        "recordedAt": 1797466979,
+        "prevHash": null
+      }
+    },
+    {
+      "name": "soroban-verify-all-receipts",
+      "ok": true,
+      "detail": {
+        "verifiedReceipts": 9,
+        "totalReceipts": 9,
+        "mismatches": []
+      }
+    },
+    {
+      "name": "soroban-total-attestations",
+      "ok": true,
+      "detail": {
+        "totalAttestations": 13,
+        "activeV3ProductionReceipts": 9
+      }
+    },
+    {
+      "name": "public-verify-page",
+      "ok": true,
+      "detail": "https://www.initai.site/verify?hash=1779da39...ba142b&network=testnet -> HTTP 200"
+    },
+    {
+      "name": "failure-unknown-digest-404",
+      "ok": true,
+      "detail": {
+        "status": 404,
+        "detail": "No attestation exists for this hash."
+      }
+    },
+    {
+      "name": "failure-invalid-digest-422",
+      "ok": true,
+      "detail": {
+        "status": 422,
+        "detail": "reportHash must be 64 hex characters."
+      }
+    },
+    {
+      "name": "failure-invalid-xdr-422",
+      "ok": true,
+      "detail": {
+        "status": 422,
+        "code": "INVALID_XDR"
+      }
+    },
+    {
+      "name": "failure-duplicate-simulation",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ok": false,
+        "code": "CONTRACT_ERROR",
+        "signedOrSubmitted": false
+      }
+    },
+    {
+      "name": "committed-contract-artifact",
+      "ok": true,
+      "detail": {
+        "contractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
+        "artifactBytes": 28853,
+        "artifactSha256": "83f8ce7b35c32867d6fb697a3f891a105b6924dc3e23814ea4a5b5c584766bf5"
+      }
+    }
+  ],
+  "receipts": [
+    {
+      "reportId": 16,
+      "title": "Baranggay Assessment",
+      "digest": "38505f45a8a3af1240f1910749121acf07d44c350c2a1d6e06dcade873fc5a21",
+      "prevHash": null,
+      "txHash": "481bef141eefbe8344e6b201dcbe6ee692c2d677518b2201baf85068dae45dde",
+      "wallet": "GDJ24SBS6QRLRHU2ILDTBM3YHXMW6E6QSTHX6OHPFWAHQHPJOTWGQL22",
+      "ledger": 6330179,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-19T10:02:33.108877Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/481bef141eefbe8344e6b201dcbe6ee692c2d677518b2201baf85068dae45dde",
+      "verifyUrl": "https://www.initai.site/verify?hash=38505f45a8a3af1240f1910749121acf07d44c350c2a1d6e06dcade873fc5a21&network=testnet"
+    },
+    {
+      "reportId": 17,
+      "title": "TestReport1",
+      "digest": "d76000068965c6917c244459a2440288619d1de6340500421119d1b18103ff3b",
+      "prevHash": null,
+      "txHash": "3e302409a4a5200ed49500b615559c1a9371912d1f59f5e9a9a4b1bdf7591801",
+      "wallet": "GDJ24SBS6QRLRHU2ILDTBM3YHXMW6E6QSTHX6OHPFWAHQHPJOTWGQL22",
+      "ledger": 6262504,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-15T12:02:56.157281Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/3e302409a4a5200ed49500b615559c1a9371912d1f59f5e9a9a4b1bdf7591801",
+      "verifyUrl": "https://www.initai.site/verify?hash=d76000068965c6917c244459a2440288619d1de6340500421119d1b18103ff3b&network=testnet"
+    },
+    {
+      "reportId": 18,
+      "title": "Baranggay Assessment",
+      "digest": "58852b13be3cf916e72e2e4ba55c8e8d81ee67a6baaa410231dd0e1371ca1e9e",
+      "prevHash": null,
+      "txHash": "575b271a138a63360b11e7e23cf8647a6a5eb568bb9440a2e2a0b17521e01db7",
+      "wallet": "GACAKAKFB7PKIG2I5EXSF3XKBPERW34DMXB6J4VCZYQWPVZV56I35TW5",
+      "ledger": 6263758,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-15T13:47:29.382305Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/575b271a138a63360b11e7e23cf8647a6a5eb568bb9440a2e2a0b17521e01db7",
+      "verifyUrl": "https://www.initai.site/verify?hash=58852b13be3cf916e72e2e4ba55c8e8d81ee67a6baaa410231dd0e1371ca1e9e&network=testnet"
+    },
+    {
+      "reportId": 19,
+      "title": "QC HEAT",
+      "digest": "957658ac652abd44b0a4046ace5d77465e4ab3d13e335f334670c61708681697",
+      "prevHash": null,
+      "txHash": "4937e34205d75ebaab52d60b2143c2183dc1ea709e2fce4b4d0e96158a6e4637",
+      "wallet": "GDXGB62XADQBUEM5NAF7W6R4WKFX44F24R5FTKLL3PBMO5NBAJTIUQ3J",
+      "ledger": 6270768,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-15T23:31:36.231626Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/4937e34205d75ebaab52d60b2143c2183dc1ea709e2fce4b4d0e96158a6e4637",
+      "verifyUrl": "https://www.initai.site/verify?hash=957658ac652abd44b0a4046ace5d77465e4ab3d13e335f334670c61708681697&network=testnet"
+    },
+    {
+      "reportId": 20,
+      "title": "Assessment Test INIT.AI",
+      "digest": "4fafa0e7ce3bcae34def8c30a4ef48143a8d4bdc501a48127a013a1d13091211",
+      "prevHash": null,
+      "txHash": "f29708c31753aada662f401a8af214046ce2549cf37c681ec29cddf47ec2084d",
+      "wallet": "GAIQ4GYJQVXTCFQYGPATRRBQORUFUH7LUV5C3PYVWO5JOTDCMKKTQIJK",
+      "ledger": 6274907,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-16T05:16:41.949515Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/f29708c31753aada662f401a8af214046ce2549cf37c681ec29cddf47ec2084d",
+      "verifyUrl": "https://www.initai.site/verify?hash=4fafa0e7ce3bcae34def8c30a4ef48143a8d4bdc501a48127a013a1d13091211&network=testnet"
+    },
+    {
+      "reportId": 21,
+      "title": "System (Testing)",
+      "digest": "00f3fa09f795f92fdf469470e5fbea6e0bbaa319dc127ceed58a6cdea54b7184",
+      "prevHash": null,
+      "txHash": "d314bbdb760725875936dc0dbc1479bef1c3bcd032c48ac27324240de8aa2e93",
+      "wallet": "GDPYC34KMSUNTG6SA4PFFTN6X2DIM6S4IKUHBJ5IQZVGXFKBOC77E4HZ",
+      "ledger": 6279215,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-16T11:15:33.082269Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/d314bbdb760725875936dc0dbc1479bef1c3bcd032c48ac27324240de8aa2e93",
+      "verifyUrl": "https://www.initai.site/verify?hash=00f3fa09f795f92fdf469470e5fbea6e0bbaa319dc127ceed58a6cdea54b7184&network=testnet"
+    },
+    {
+      "reportId": 22,
+      "title": "Q3 Urban Heat Assessment",
+      "digest": "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b",
+      "prevHash": null,
+      "txHash": "4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532",
+      "wallet": "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR",
+      "ledger": 6288665,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-17T00:23:01.984474Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532",
+      "verifyUrl": "https://www.initai.site/verify?hash=1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b&network=testnet"
+    },
+    {
+      "reportId": 23,
+      "title": "Urban Area Beta",
+      "digest": "0c585b660e84e315f21f371927b2fbf9c6f9f6413e06b49474c592c42f3bbe05",
+      "prevHash": null,
+      "txHash": "9a4e4c2583f58b250df75db90917b54db35f0734c2a183c732438be64907fbc7",
+      "wallet": "GCYPYKQL62SGAXSOSFYJKPYJRQWTBTY7K3DAQ2JG3Q37XJKSF22RWD3P",
+      "ledger": 6332622,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-19T13:26:08.160681Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/9a4e4c2583f58b250df75db90917b54db35f0734c2a183c732438be64907fbc7",
+      "verifyUrl": "https://www.initai.site/verify?hash=0c585b660e84e315f21f371927b2fbf9c6f9f6413e06b49474c592c42f3bbe05&network=testnet"
+    },
+    {
+      "reportId": 25,
+      "title": "TestReportOnINITAI",
+      "digest": "bd464183fba84259294f843fadacdfe32380737d9e92ab5517a9432b89ae4180",
+      "prevHash": null,
+      "txHash": "03ebf518f696838110bb415b5030abbf229295eb2135aaddcf2a38d494801046",
+      "wallet": "GC63S7CLUHGQE24FFH6E6AGWZWN2STAVZTGNBA4VESW5B5SNXVB4QQ2Y",
+      "ledger": 6359172,
+      "status": "confirmed",
+      "source": "web",
+      "verifiedVia": "horizon",
+      "createdAt": "2026-12-21T02:18:39.248454Z",
+      "explorerTx": "https://stellar.expert/explorer/testnet/tx/03ebf518f696838110bb415b5030abbf229295eb2135aaddcf2a38d494801046",
+      "verifyUrl": "https://www.initai.site/verify?hash=bd464183fba84259294f843fadacdfe32380737d9e92ab5517a9432b89ae4180&network=testnet"
+    }
+  ]
+}

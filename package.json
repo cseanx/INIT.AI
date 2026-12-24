@@ -12,6 +12,8 @@
     "docs:build": "npm --prefix docs-site run build",
     "docs:preview": "npm --prefix docs-site run preview",
     "smoke:week2": "node scripts/week2-smoke.mjs",
+    "validate:week4": "node scripts/week4-validate.mjs",
+    "verify:proof": "node scripts/verify-proof.mjs",
     "test": "vitest run"
   },
   "dependencies": {
@@ -31,6 +33,8 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^5.0.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.2",
     "vite": "^7.0.0",

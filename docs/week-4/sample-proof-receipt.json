@@ -1,0 +1,32 @@
+{
+  "schema": "initai-proof-receipt/v1",
+  "generatedAt": "2026-12-23T18:00:00.000Z",
+  "network": "testnet",
+  "contractId": "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
+  "reportDigest": "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b",
+  "previousDigest": null,
+  "transactionHash": "4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532",
+  "submittingWallet": "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR",
+  "reportReference": "22",
+  "reportTitle": "Q3 Urban Heat Assessment",
+  "ledgerSequence": 6288665,
+  "recordedAt": "2026-12-17T00:22:59.000Z",
+  "matchesCurrentContent": true,
+  "verification": {
+    "mirrorLookup": "found",
+    "contractReadback": "verified",
+    "integrity": {
+      "checked": true,
+      "ok": true,
+      "issues": []
+    }
+  },
+  "explorer": {
+    "transaction": "https://stellar.expert/explorer/testnet/tx/4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532",
+    "contract": "https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3",
+    "wallet": "https://stellar.expert/explorer/testnet/account/GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR"
+  },
+  "publicVerifyPath": "/verify?hash=1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b&network=testnet",
+  "previousProofPath": null,
+  "trustBoundary": "This receipt records that a wallet submitted this SHA-256 digest to the INIT.AI SpatialAttestationRegistry contract on Stellar at the recorded ledger time. It proves existence and time, not the scientific accuracy of the heat data, the identity or LGU authorization of the signer, or government endorsement. Raw report content, place names, and coordinates remain off-chain with INIT.AI."
+}

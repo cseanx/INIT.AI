@@ -11,6 +11,7 @@ import type {
     AttestationLookup,
     AttestationMessage,
     GeoJsonHashResult,
+    PublicAttestationDirectory,
     RecordAttestationBody,
     ReportAttestationRecord,
     SimulateResult,
@@ -563,6 +564,32 @@ export const api = {
                     network ? `?network=${encodeURIComponent(network)}` : ''
                 }`,
             ),
+
+        /** Week 4: public confirmed-proof directory + adoption snapshot. */
+        listPublicAttestations: (
+            network?: string,
+            opts?: {
+                contractId?: string;
+                limit?: number;
+                offset?: number;
+                q?: string;
+                matchesCurrentContent?: boolean;
+            },
+        ): Promise<PublicAttestationDirectory> => {
+            const params = new URLSearchParams();
+            if (network) params.set('network', network);
+            if (opts?.contractId) params.set('contractId', opts.contractId);
+            if (opts?.limit) params.set('limit', String(opts.limit));
+            if (opts?.offset) params.set('offset', String(opts.offset));
+            if (opts?.q?.trim()) params.set('q', opts.q.trim());
+            if (typeof opts?.matchesCurrentContent === 'boolean') {
+                params.set('matchesCurrentContent', String(opts.matchesCurrentContent));
+            }
+            const qs = params.toString();
+            return authFetch<PublicAttestationDirectory>(
+                `/api/stellar/attestations${qs ? `?${qs}` : ''}`,
+            );
+        },
 
         /** Week 3: resolve a Stellar transaction hash to its attestation digest. */
         lookupAttestationByTx: (

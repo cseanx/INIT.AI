@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.initai.site/schemas/proof-receipt-v1.schema.json",
+  "title": "INIT.AI proof receipt v1",
+  "description": "Portable evidence for one INIT.AI report attestation on Stellar. Structural schema only; live mirror-vs-contract consistency is verified by INIT.AI's browser/CLI validators.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "generatedAt",
+    "network",
+    "contractId",
+    "reportDigest",
+    "previousDigest",
+    "transactionHash",
+    "submittingWallet",
+    "reportReference",
+    "reportTitle",
+    "ledgerSequence",
+    "recordedAt",
+    "matchesCurrentContent",
+    "verification",
+    "explorer",
+    "publicVerifyPath",
+    "previousProofPath",
+    "trustBoundary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "initai-proof-receipt/v1"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "network": {
+      "enum": ["testnet", "mainnet"]
+    },
+    "contractId": {
+      "type": "string",
+      "pattern": "^C[A-Z2-7]{55}$"
+    },
+    "reportDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "previousDigest": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }
+      ]
+    },
+    "transactionHash": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }
+      ]
+    },
+    "submittingWallet": {
+      "type": "string",
+      "pattern": "^G[A-Z2-7]{55}$"
+    },
+    "reportReference": {
+      "type": ["string", "null"]
+    },
+    "reportTitle": {
+      "type": ["string", "null"]
+    },
+    "ledgerSequence": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "integer", "minimum": 0 }
+      ]
+    },
+    "recordedAt": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string", "format": "date-time" }
+      ]
+    },
+    "matchesCurrentContent": {
+      "type": ["boolean", "null"]
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mirrorLookup", "contractReadback", "integrity"],
+      "properties": {
+        "mirrorLookup": {
+          "enum": ["found", "missing", "unavailable"]
+        },
+        "contractReadback": {
+          "enum": ["verified", "missing", "unavailable"]
+        },
+        "integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["checked", "ok", "issues"],
+          "properties": {
+            "checked": {
+              "type": "boolean"
+            },
+            "ok": {
+              "type": "boolean"
+            },
+            "issues": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "explorer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transaction", "contract", "wallet"],
+      "properties": {
+        "transaction": {
+          "anyOf": [
+            { "type": "null" },
+            { "type": "string", "format": "uri" }
+          ]
+        },
+        "contract": {
+          "type": "string",
+          "format": "uri"
+        },
+        "wallet": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "publicVerifyPath": {
+      "type": "string",
+      "pattern": "^/verify[?]hash=[0-9a-fA-F]{64}&network=(testnet|mainnet)$"
+    },
+    "previousProofPath": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "string",
+          "pattern": "^/verify[?]hash=[0-9a-fA-F]{64}&network=(testnet|mainnet)$"
+        }
+      ]
+    },
+    "trustBoundary": {
+      "const": "This receipt records that a wallet submitted this SHA-256 digest to the INIT.AI SpatialAttestationRegistry contract on Stellar at the recorded ledger time. It proves existence and time, not the scientific accuracy of the heat data, the identity or LGU authorization of the signer, or government endorsement. Raw report content, place names, and coordinates remain off-chain with INIT.AI."
+    }
+  }
+}

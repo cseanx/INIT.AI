@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic.alias_generators import to_camel
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
 from app.db.session import get_db
@@ -31,6 +31,80 @@ from app.services.stellar_verify import (
 router = APIRouter(prefix="/stellar", tags=["stellar"])
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
+_CONTRACT_ID = re.compile(r"^C[A-Z2-7]{55}$")
+
+_EXAMPLE_CONTRACT = "CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3"
+_EXAMPLE_DIGEST = "1779da39a1e586d084044616438a9e18b8f6437ed232e46106b6281946ba142b"
+_EXAMPLE_TX = "4fcb2957ab824b2863e53fd94f5fcd7dffdf07195a9fb7a82d409ad0ac2fd532"
+_EXAMPLE_WALLET = "GC4L7RVGONPWCAE7SUT2M4RPUDFZ7TAOUTJ62A26U4KIVUG4IQ4KZ4XR"
+_LOOKUP_EXAMPLE = {
+    "stellarHash": _EXAMPLE_DIGEST,
+    "prevHash": None,
+    "txHash": _EXAMPLE_TX,
+    "contractId": _EXAMPLE_CONTRACT,
+    "network": "testnet",
+    "wallet": _EXAMPLE_WALLET,
+    "status": "confirmed",
+    "createdAt": "2026-12-17T00:23:01Z",
+    "reportId": 22,
+    "reportTitle": "Q3 Urban Heat Assessment",
+    "matchesCurrentContent": True,
+}
+_DIRECTORY_EXAMPLE = {
+    "network": "testnet",
+    "contractId": _EXAMPLE_CONTRACT,
+    "total": 9,
+    "offset": 0,
+    "limit": 20,
+    "hasMore": False,
+    "nextOffset": None,
+    "adoption": {
+        "network": "testnet",
+        "targetAttestations": 3,
+        "targetWallets": 2,
+        "confirmedAttestations": 9,
+        "uniqueWallets": 8,
+        "attestationsMet": True,
+        "walletsMet": True,
+        "latestConfirmedAt": "2026-12-21T02:18:39.108877Z",
+    },
+    "attestations": [
+        {
+            "stellarHash": _EXAMPLE_DIGEST,
+            "prevHash": None,
+            "txHash": _EXAMPLE_TX,
+            "contractId": _EXAMPLE_CONTRACT,
+            "network": "testnet",
+            "wallet": _EXAMPLE_WALLET,
+            "reportId": 22,
+            "reportTitle": "Q3 Urban Heat Assessment",
+            "ledger": 6288665,
+            "createdAt": "2026-12-17T00:23:01Z",
+            "matchesCurrentContent": True,
+            "publicVerifyPath": f"/verify?hash={_EXAMPLE_DIGEST}&network=testnet",
+            "explorerTxUrl": f"https://stellar.expert/explorer/testnet/tx/{_EXAMPLE_TX}",
+        }
+    ],
+}
+_TX_LOOKUP_EXAMPLE = {
+    "txHash": _EXAMPLE_TX,
+    "network": "testnet",
+    "stellarHash": _EXAMPLE_DIGEST,
+    "prevHash": None,
+    "contractId": _EXAMPLE_CONTRACT,
+    "wallet": _EXAMPLE_WALLET,
+    "reportRef": "22",
+    "ledger": 6288665,
+    "recordedAt": "2026-12-17T00:23:01Z",
+    "source": "mirror",
+    "mirror": _LOOKUP_EXAMPLE,
+}
+_SIMULATE_EXAMPLE = {
+    "ok": True,
+    "code": "OK",
+    "message": "Simulation succeeded — the transaction is ready to sign.",
+    "data": {"rpcResult": {"minResourceFee": "100", "latestLedger": 6405235}},
+}
 
 
 class GeoJsonHashRequest(BaseModel):
@@ -113,6 +187,57 @@ class TxAttestationLookup(BaseModel):
     mirror: AttestationLookup | None = None
 
 
+class PublicAttestationEntry(BaseModel):
+    """One confirmed proof in the public directory (no owner/account details)."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    stellar_hash: str
+    prev_hash: str | None = None
+    tx_hash: str
+    contract_id: str
+    network: str
+    wallet: str
+    report_id: int
+    report_title: str
+    ledger: int | None = None
+    created_at: object
+    matches_current_content: bool
+    public_verify_path: str
+    explorer_tx_url: str
+
+
+class PublicAdoptionSummary(BaseModel):
+    """Public sprint adoption counts for the selected network + contract."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    network: str
+    target_attestations: int = 3
+    target_wallets: int = 2
+    confirmed_attestations: int = 0
+    unique_wallets: int = 0
+    attestations_met: bool = False
+    wallets_met: bool = False
+    latest_confirmed_at: object | None = None
+
+
+class PublicAttestationDirectory(BaseModel):
+    """Public confirmed-proof directory + adoption snapshot."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    network: str
+    contract_id: str
+    total: int
+    offset: int = 0
+    limit: int = 20
+    has_more: bool = False
+    next_offset: int | None = None
+    adoption: PublicAdoptionSummary
+    attestations: list[PublicAttestationEntry]
+
+
 def _attestation_lookup_from_record(record: ReportAttestation) -> AttestationLookup:
     matches = False
     if record.report is not None:
@@ -152,7 +277,17 @@ def hash_geojson(body: GeoJsonHashRequest) -> GeoJsonHashResponse:
     return GeoJsonHashResponse(canonical_json=canonical, hash=geojson_hash(body.geojson))
 
 
-@router.post("/simulate", response_model=SimulateResponse)
+@router.post(
+    "/simulate",
+    response_model=SimulateResponse,
+    summary="Simulate a Soroban attestation transaction",
+    responses={
+        200: {
+            "description": "Structured simulation result with a stable code.",
+            "content": {"application/json": {"example": _SIMULATE_EXAMPLE}},
+        }
+    },
+)
 def simulate(body: SimulateRequest) -> SimulateResponse:
     """Week 2: Soroban RPC simulation proxy with structured errors.
 
@@ -187,7 +322,173 @@ def simulate(body: SimulateRequest) -> SimulateResponse:
     return SimulateResponse(ok=result.ok, code=result.code, message=result.message, data=result.data)
 
 
-@router.get("/attestation/{report_hash}", response_model=AttestationLookup)
+@router.get(
+    "/attestations",
+    response_model=PublicAttestationDirectory,
+    summary="List confirmed public attestations",
+    responses={
+        200: {
+            "description": "Confirmed proofs for the contract plus the global adoption snapshot.",
+            "content": {"application/json": {"example": _DIRECTORY_EXAMPLE}},
+        }
+    },
+)
+def list_public_attestations(
+    network: str | None = Query(None, description="testnet or mainnet"),
+    contract_id: str | None = Query(
+        None,
+        alias="contractId",
+        description="Optional Stellar contract id (defaults to this deployment's network contract).",
+    ),
+    q: str | None = Query(
+        None,
+        max_length=120,
+        description="Case-insensitive search across report title, report reference, digest, wallet, and tx hash.",
+    ),
+    matches_current_content: bool | None = Query(
+        None,
+        alias="matchesCurrentContent",
+        description="Filter by whether the report's current content still matches the attested digest.",
+    ),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+) -> PublicAttestationDirectory:
+    """Public, login-free directory of confirmed attestations for a contract.
+
+    Only proof metadata is returned (digest, tx hash, wallet, ledger, report
+    reference/title and current-content status). No owner names, emails, or
+    report bodies are exposed. The adoption snapshot uses the same Testnet
+    target as the developer card: >= 3 attestations across >= 2 wallets, and
+    remains global to the contract regardless of search/filter/pagination.
+    """
+    selected = _select_network(network)
+    network_cfg = settings.stellar_config(selected)
+    contract = (contract_id or network_cfg.contract_id or "").strip()
+    if not contract:
+        raise HTTPException(
+            status_code=422,
+            detail=f"No Stellar {network_cfg.label} contract is configured for this deployment.",
+        )
+    if not _CONTRACT_ID.match(contract):
+        raise HTTPException(status_code=422, detail="contractId must be a valid 56-character Stellar contract id.")
+    if not network_cfg.enabled:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Stellar {network_cfg.label} is not enabled on this deployment.",
+        )
+
+    filters = (
+        ReportAttestation.network == selected,
+        ReportAttestation.contract_id == contract,
+        ReportAttestation.status == "confirmed",
+    )
+    adoption_rows = db.execute(
+        select(ReportAttestation.wallet, ReportAttestation.created_at).where(*filters)
+    ).all()
+    unique_wallets = len({row[0] for row in adoption_rows if row[0]})
+    latest_confirmed = max(
+        (row[1] for row in adoption_rows if row[1] is not None),
+        default=None,
+    )
+    confirmed_count = len(adoption_rows)
+    adoption = PublicAdoptionSummary(
+        network=selected,
+        target_attestations=3,
+        target_wallets=2,
+        confirmed_attestations=confirmed_count,
+        unique_wallets=unique_wallets,
+        attestations_met=confirmed_count >= 3,
+        wallets_met=unique_wallets >= 2,
+        latest_confirmed_at=latest_confirmed,
+    )
+
+    records = list(
+        db.scalars(
+            select(ReportAttestation)
+            .options(joinedload(ReportAttestation.report))
+            .where(*filters)
+            .order_by(ReportAttestation.created_at.desc(), ReportAttestation.id.desc())
+        ).unique()
+    )
+    explorer_path = "public" if selected == "mainnet" else "testnet"
+    entries: list[PublicAttestationEntry] = []
+    for record in records:
+        meta = record.meta if isinstance(record.meta, dict) else {}
+        ledger = meta.get("ledger")
+        matches = bool(
+            record.report is not None
+            and attestation_hash(record.report) == record.stellar_hash
+        )
+        entries.append(
+            PublicAttestationEntry(
+                stellar_hash=record.stellar_hash,
+                prev_hash=record.prev_hash,
+                tx_hash=record.tx_hash,
+                contract_id=record.contract_id,
+                network=record.network,
+                wallet=record.wallet,
+                report_id=record.report_id,
+                report_title=record.report.title if record.report else "",
+                ledger=ledger if isinstance(ledger, int) else None,
+                created_at=record.created_at,
+                matches_current_content=matches,
+                public_verify_path=f"/verify?hash={record.stellar_hash}&network={selected}",
+                explorer_tx_url=f"https://stellar.expert/explorer/{explorer_path}/tx/{record.tx_hash}",
+            )
+        )
+
+    query = (q or "").strip().lower()
+    if query:
+        entries = [
+            entry
+            for entry in entries
+            if query in entry.report_title.lower()
+            or str(entry.report_id) == query
+            or (
+                len(query) >= 4
+                and (
+                    query in entry.stellar_hash.lower()
+                    or query in entry.tx_hash.lower()
+                    or query in entry.wallet.lower()
+                )
+            )
+        ]
+    if matches_current_content is not None:
+        entries = [
+            entry
+            for entry in entries
+            if entry.matches_current_content is matches_current_content
+        ]
+
+    filtered_total = len(entries)
+    page = entries[offset : offset + limit]
+    next_offset = offset + limit if offset + limit < filtered_total else None
+
+    return PublicAttestationDirectory(
+        network=selected,
+        contract_id=contract,
+        total=filtered_total,
+        offset=offset,
+        limit=limit,
+        has_more=next_offset is not None,
+        next_offset=next_offset,
+        adoption=adoption,
+        attestations=page,
+    )
+
+
+@router.get(
+    "/attestation/{report_hash}",
+    response_model=AttestationLookup,
+    summary="Look up an attestation by report digest",
+    responses={
+        200: {
+            "description": "Stored proof record with current-content comparison.",
+            "content": {"application/json": {"example": _LOOKUP_EXAMPLE}},
+        }
+    },
+)
 def lookup_attestation(
     report_hash: str,
     network: str | None = Query(None, description="testnet or mainnet"),
@@ -216,7 +517,17 @@ def lookup_attestation(
     return _attestation_lookup_from_record(record)
 
 
-@router.get("/attestation/tx/{tx_hash}", response_model=TxAttestationLookup)
+@router.get(
+    "/attestation/tx/{tx_hash}",
+    response_model=TxAttestationLookup,
+    summary="Look up an attestation by transaction hash",
+    responses={
+        200: {
+            "description": "Mirror or Horizon-resolved proof for the transaction hash.",
+            "content": {"application/json": {"example": _TX_LOOKUP_EXAMPLE}},
+        }
+    },
+)
 def lookup_attestation_by_tx(
     tx_hash: str,
     network: str | None = Query(None, description="testnet or mainnet"),
