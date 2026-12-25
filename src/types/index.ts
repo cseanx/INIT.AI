@@ -50,6 +50,10 @@ export interface Barangay {
     valid_pixels?: number;
     built_pct?: number;
     tree_cover_pct?: number;
+    tree_cover_2020_pct?: number | null;
+    canopy_years?: Record<string, number | null>;
+    canopy_proxy_latest_pct?: number | null;
+    canopy_proxy_change_pp?: number | null;
     population?: number | null;
     sample_confidence?: 'low' | 'medium' | 'high';
 }
@@ -64,9 +68,13 @@ export interface SnapshotBarangay {
     p90_lst: number | null;
     canopy: number;
     tree_cover_pct: number;
+    tree_cover_2020_pct?: number | null;
+    canopy_years?: Record<string, number | null>;
+    canopy_proxy_latest_pct?: number | null;
+    canopy_proxy_change_pp?: number | null;
     built_pct: number;
     population?: number | null;
-    canopyChange: number | null;
+    canopyChange?: number | null;
     trend: number | null;
     area: number;
     valid_pixel_pct: number;
@@ -95,6 +103,61 @@ export interface ExposureSummary {
     note: string;
 }
 
+export interface CanopySeriesYearDetail {
+    year: number;
+    source: string;
+    kind: 'proxy';
+    label: string;
+    season: string;
+    scenes: number;
+    tiles: Record<string, number>;
+    valid_barangays: number;
+}
+
+export interface CanopySeriesValidation {
+    valid_barangays?: number;
+    correlation?: number | null;
+    mae_pp?: number;
+    bias_pp?: number;
+    reference_year?: number;
+    reference_source?: string;
+    note?: string;
+    f1?: number;
+    precision?: number;
+    recall?: number;
+    threshold?: number;
+}
+
+export interface CanopySeriesSummary {
+    source: string;
+    method: string;
+    method_version: string;
+    threshold: number;
+    resolution_m: number;
+    season: string;
+    years: number[];
+    baseline_year: number;
+    latest_year: number;
+    latest_epoch_label: string;
+    reference: {
+        year: number;
+        source: string;
+        tree_class: string;
+    };
+    validation: CanopySeriesValidation;
+    year_details: CanopySeriesYearDetail[];
+    note: string;
+    latest_mean_pct: number | null;
+    baseline_mean_pct: number | null;
+    change_mean_pp: number | null;
+    latest_valid_barangays: number;
+    baseline_valid_barangays: number;
+    total_barangays: number;
+    losing_count: number;
+    gaining_count: number;
+    stable_count: number;
+}
+
 export interface HotspotSummary {
     summary_version: string;
     barangay_count: number;
@@ -105,6 +168,19 @@ export interface HotspotSummary {
     mean_p90_c: number;
     median_p90_c: number;
     canopy_mean_pct: number;
+    /** @deprecated WorldCover 2020→2021 change fields remain only on older pinned snapshots. */
+    canopy_baseline_mean_pct?: number | null;
+    /** @deprecated */
+    canopy_change_mean_pp?: number | null;
+    /** @deprecated */
+    canopy_loss_count?: number | null;
+    /** @deprecated */
+    canopy_gain_count?: number | null;
+    /** @deprecated */
+    canopy_stable_count?: number | null;
+    /** @deprecated */
+    canopy_change_note?: string | null;
+    canopy_series?: CanopySeriesSummary | null;
     built_mean_pct: number;
     tree_area_ha: number;
     severity_counts: {
@@ -159,6 +235,15 @@ export interface HotspotMeta {
     source: string;
     source_url?: string;
     canopy_source: string;
+    canopy_reference_year?: number;
+    canopy_proxy_source?: string;
+    canopy_proxy_method_version?: string;
+    canopy_proxy_years?: number[];
+    canopy_proxy_baseline_year?: number;
+    canopy_proxy_latest_year?: number;
+    canopy_proxy_resolution_m?: number;
+    canopy_baseline_source?: string;
+    canopy_baseline_year?: number;
     population_source?: string;
     population_source_url?: string;
     population_year?: number;
@@ -354,21 +439,47 @@ export interface ReportSummaryData {
     mitigationProjects: number;
 }
 
-export type MitigationStatus = 'Proposed' | 'In Progress' | 'Planned';
+export type TrackedMitigationStatus = 'planned' | 'in_progress' | 'completed';
+export type TrackedMitigationCategory = 'tree-canopy' | 'cool-surfaces';
 
-export interface MitigationProject {
-    id: string;
-    icon: string;
-    status: MitigationStatus;
+/** A budgeted, tracked intervention linked to a city and optional report. */
+export interface TrackedMitigationProject {
+    id: number;
     title: string;
-    description: string;
-    impact: string;
-    impactLabel: string;
-    metric: string;
-    metricSuffix?: string;
-    metricLabel: string;
-    progress: number;
+    city: string;
+    barangay: string;
+    psgc: string | null;
+    category: TrackedMitigationCategory;
+    status: TrackedMitigationStatus;
+    budgetPhp: number;
+    notes: string;
+    reportId: number | null;
+    reportTitle: string | null;
+    reportStatus: ReportStatus | null;
+    reportPeriodStart: string | null;
+    reportPeriodEnd: string | null;
+    ownerId: number | null;
+    ownerName: string | null;
+    createdAt: string;
+    updatedAt: string;
 }
+
+export interface TrackedMitigationProjectInput {
+    title: string;
+    city: string;
+    barangay: string;
+    psgc?: string | null;
+    category: TrackedMitigationCategory;
+    status: TrackedMitigationStatus;
+    budgetPhp: number;
+    notes?: string;
+    reportId?: number | null;
+}
+
+export type TrackedMitigationProjectPatch =
+    Partial<Omit<TrackedMitigationProjectInput, 'city'>> & {
+        reportId?: number | null;
+    };
 
 export interface StatCardData {
     icon: string;

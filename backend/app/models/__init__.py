@@ -2,6 +2,7 @@ from app.models.climate_usage import ClimateUsage
 from app.models.email_change_token import EmailChangeToken
 from app.models.hotspot_snapshot import HotspotSnapshot
 from app.models.login_attempt import LoginAttempt
+from app.models.mitigation_project import MitigationProject
 from app.models.password_reset_token import PasswordResetToken
 from app.models.preference import UserPreference
 from app.models.project_transaction import ProjectTransaction
@@ -18,6 +19,7 @@ __all__ = [
     "EmailChangeToken",
     "HotspotSnapshot",
     "LoginAttempt",
+    "MitigationProject",
     "PasswordResetToken",
     "ProjectTransaction",
     "Report",

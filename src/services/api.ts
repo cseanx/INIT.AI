@@ -5,6 +5,9 @@ import type {
     HotspotSnapshot,
     Report,
     ReportPayload,
+    TrackedMitigationProject,
+    TrackedMitigationProjectInput,
+    TrackedMitigationProjectPatch,
     UserPreferences,
 } from '../types';
 import type {
@@ -301,6 +304,48 @@ export const api = {
                 `/api/reports/${id}${network ? `?network=${encodeURIComponent(network)}` : ''}`,
             ),
         ),
+
+    mitigation: {
+        projects: {
+            list: (
+                opts?: { city?: string; reportId?: number },
+            ): Promise<TrackedMitigationProject[]> => {
+                const params = new URLSearchParams();
+                if (opts?.city) params.set('city', opts.city);
+                if (opts?.reportId) params.set('report_id', String(opts.reportId));
+                const qs = params.toString();
+                return authFetch<unknown>(
+                    `/api/mitigation/projects${qs ? `?${qs}` : ''}`,
+                ).then((data) =>
+                    Array.isArray(data)
+                        ? (data as TrackedMitigationProject[])
+                        : [],
+                );
+            },
+            create: (
+                payload: TrackedMitigationProjectInput,
+            ): Promise<TrackedMitigationProject> =>
+                authFetch<TrackedMitigationProject>('/api/mitigation/projects', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                }),
+            update: (
+                id: number,
+                patch: TrackedMitigationProjectPatch,
+            ): Promise<TrackedMitigationProject> =>
+                authFetch<TrackedMitigationProject>(
+                    `/api/mitigation/projects/${id}`,
+                    {
+                        method: 'PATCH',
+                        body: JSON.stringify(patch),
+                    },
+                ),
+            remove: (id: number): Promise<void> =>
+                authFetch<void>(`/api/mitigation/projects/${id}`, {
+                    method: 'DELETE',
+                }),
+        },
+    },
 
     reports: {
         create: async (payload: ReportPayload): Promise<Report> =>

@@ -6,7 +6,7 @@ Administrator. Legacy rows without an owner are administrator-managed only.
 """
 
 from app.core.config import settings
-from app.models import Report, User
+from app.models import MitigationProject, Report, User
 
 ADMIN_ROLE = "LGU Administrator"
 DEVELOPER_ROLE = "Developer"
@@ -31,3 +31,10 @@ def can_manage_report(user: User, report: Report) -> bool:
     if is_lgu_admin(user):
         return True
     return report.created_by_id is not None and report.created_by_id == user.id
+
+
+def can_manage_mitigation_project(user: User, project: MitigationProject) -> bool:
+    """Owner or LGU Administrator may edit or delete a tracked intervention."""
+    if is_lgu_admin(user):
+        return True
+    return project.created_by_id is not None and project.created_by_id == user.id
