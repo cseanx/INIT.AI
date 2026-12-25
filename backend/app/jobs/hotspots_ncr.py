@@ -23,12 +23,12 @@ import planetary_computer
 import rasterio
 from affine import Affine
 from pystac_client import Client
-from rasterio.enums import Resampling
 from rasterio.features import bounds as geom_bounds
 from rasterio.features import rasterize
 from rasterio.warp import transform_bounds, transform_geom
 from rasterio.windows import from_bounds
 
+from app.jobs import decision_layers as layers
 from app.jobs import hotspots_qc as qc
 from app.services.ncr_cities import (
     CITY_SLUGS,
@@ -46,8 +46,8 @@ STAC_URL = qc.STAC_URL
 NCR_BBOX = (120.895, 14.345, 121.145, 14.795)
 BOUNDARY_PATH = DATA_DIR / "barangays_ncr.geojson"
 MIN_VALID_PCT = 30.0
-METHOD_VERSION = "ncr-8day-v1"
-SUMMARY_VERSION = "ncr-summary-v1"
+METHOD_VERSION = "ncr-8day-v2"
+SUMMARY_VERSION = "ncr-summary-v2"
 
 
 def _open_client() -> Client:
@@ -69,14 +69,52 @@ def _latest_lst_items(limit: int = 8) -> list[Any]:
     return items[:limit]
 
 
-def _latest_worldcover_item() -> Any:
-    client = _open_client()
-    search = client.search(collections=["esa-worldcover"], bbox=NCR_BBOX, limit=20)
-    items = [item for item in search.items() if "2021" in item.id]
-    if not items:
-        raise RuntimeError("No ESA WorldCover 2021 item intersects NCR")
-    items.sort(key=lambda item: item.id, reverse=True)
-    return items[0]
+def _item_covers_every_city(
+    item: Any, features: list[dict[str, Any]]
+) -> bool:
+    """True when every NCR city has at least one barangay with enough clear-sky
+    pixels in this 8-day composite. Cloudy coastal composites (e.g. a pass that
+    misses Navotas) are skipped so a snapshot never has to invent a city."""
+    lst_c, valid, transform, crs = _read_lst_grid(item)
+    covered: set[str] = set()
+    for feature in features:
+        city = str((feature.get("properties") or {}).get("city") or "")
+        if not city or city in covered:
+            continue
+        rs, re, cs, ce, mask = _feature_window_mask(
+            feature, lst_c.shape, transform, crs
+        )
+        total_pixels = int(mask.sum())
+        if total_pixels == 0:
+            continue
+        valid_count = int((mask & valid[rs:re, cs:ce]).sum())
+        if valid_count > 0 and valid_count / total_pixels * 100 >= MIN_VALID_PCT:
+            covered.add(city)
+            if len(covered) == len(NCR_CITIES):
+                return True
+    return len(covered) == len(NCR_CITIES)
+
+
+def _usable_lst_items(
+    features: list[dict[str, Any]] | None = None,
+    *,
+    limit: int = 8,
+    needed: int = 2,
+) -> tuple[list[Any], list[dict[str, Any]]]:
+    """Newest MODIS composites that cover every NCR LGU with valid pixels."""
+    if features is None:
+        if not BOUNDARY_PATH.exists():
+            raise RuntimeError(f"NCR boundary file missing: {BOUNDARY_PATH}")
+        features = json.loads(BOUNDARY_PATH.read_text(encoding="utf-8"))[
+            "features"
+        ]
+    usable: list[Any] = []
+    for item in _latest_lst_items(limit=limit):
+        if _item_covers_every_city(item, features):
+            usable.append(item)
+            if len(usable) >= needed:
+                break
+    return usable, features
 
 
 def _read_lst_grid(item: Any) -> tuple[np.ndarray, np.ndarray, Affine, Any]:
@@ -94,23 +132,6 @@ def _read_lst_grid(item: Any) -> tuple[np.ndarray, np.ndarray, Affine, Any]:
     lst_c = lst_raw.astype("float32") * 0.02 - 273.15
     valid = qc._qc_valid_mask(lst_raw, qc_raw)
     return lst_c, valid, transform, crs
-
-
-def _read_worldcover_grid() -> tuple[np.ndarray, Affine]:
-    item = _latest_worldcover_item()
-    signed = planetary_computer.sign_item(item)
-    with rasterio.open(signed.assets["map"].href) as src:
-        window = from_bounds(*NCR_BBOX, transform=src.transform).round_offsets().round_lengths()
-        # 10 m source -> sample at 50 m for fast, stable zonal fractions.
-        out_shape = (max(1, int(window.height) // 5), max(1, int(window.width) // 5))
-        data = src.read(
-            1,
-            window=window,
-            out_shape=out_shape,
-            resampling=Resampling.nearest,
-        )
-        transform = src.window_transform(window) * Affine.scale(5, 5)
-    return data, transform
 
 
 def _feature_window_mask(
@@ -151,6 +172,10 @@ def _records_for_features(
     lst_crs: Any,
     wc_data: np.ndarray,
     wc_transform: Affine,
+    pop_data: np.ndarray,
+    pop_transform: Affine,
+    pop_crs: Any,
+    pop_nodata: float | None,
     previous_stats: dict[str, dict[str, float]],
 ) -> tuple[list[dict[str, Any]], list[str]]:
     records: list[dict[str, Any]] = []
@@ -177,6 +202,18 @@ def _records_for_features(
         tree_pct = float((wc_values == 10).mean() * 100) if wc_values.size else 0.0
         built_pct = float((wc_values == 50).mean() * 100) if wc_values.size else 0.0
 
+        population = int(
+            round(
+                layers.population_for_feature(
+                    feature,
+                    pop_data,
+                    pop_transform,
+                    pop_crs,
+                    pop_nodata,
+                )
+            )
+        )
+
         record: dict[str, Any] = {
             "psgc": psgc,
             "name": name,
@@ -186,7 +223,7 @@ def _records_for_features(
             "canopy": round(tree_pct),
             "tree_cover_pct": round(tree_pct, 1),
             "built_pct": round(built_pct, 1),
-            "canopyChange": None,
+            "population": population,
             "trend": None,
             "area": round(qc._area_ha(feature)),
             "valid_pixel_pct": round(valid_pct, 1),
@@ -326,6 +363,10 @@ def _city_payload(
             "source": "NASA MODIS Aqua MYD11A2 8-day LST (LST_Day_1km), QC_Day",
             "source_url": "https://planetarycomputer.microsoft.com/dataset/modis-11A2-061",
             "canopy_source": "ESA WorldCover 2021 v200",
+            "population_source": layers.WORLDPOP_SOURCE,
+            "population_source_url": layers.WORLDPOP_URL,
+            "population_year": layers.WORLDPOP_YEAR,
+            "population_resolution_m": layers.WORLDPOP_RESOLUTION_M,
             "boundary_source": "PSA/NAMRIA via faeldon/philippines-json-maps (PSGC 3Q 2026, indicative)",
             "method_version": METHOD_VERSION,
             "summary_version": SUMMARY_VERSION,
@@ -352,9 +393,7 @@ def _city_payload(
 
 
 def build_snapshots() -> dict[str, dict[str, Any]]:
-    if not BOUNDARY_PATH.exists():
-        raise RuntimeError(f"NCR boundary file missing: {BOUNDARY_PATH}")
-    all_features = json.loads(BOUNDARY_PATH.read_text(encoding="utf-8"))["features"]
+    items, all_features = _usable_lst_items()
     by_city: dict[str, list[dict[str, Any]]] = {city: [] for city in NCR_CITIES}
     for feature in all_features:
         city = str((feature.get("properties") or {}).get("city") or "")
@@ -364,9 +403,10 @@ def build_snapshots() -> dict[str, dict[str, Any]]:
     if missing:
         raise RuntimeError(f"NCR boundary file is missing cities: {missing}")
 
-    items = _latest_lst_items()
     if not items:
-        raise RuntimeError("No Aqua MYD11A2 items found for NCR")
+        raise RuntimeError(
+            "No Aqua MYD11A2 item covered every NCR city with enough clear-sky pixels"
+        )
     latest = items[0]
     previous = items[1] if len(items) > 1 else None
     lst_c, valid, lst_transform, lst_crs = _read_lst_grid(latest)
@@ -377,10 +417,15 @@ def build_snapshots() -> dict[str, dict[str, Any]]:
             previous, all_features
         )
 
-    wc_data, wc_transform = _read_worldcover_grid()
+    wc_data, wc_transform, _wc_item_id = layers.read_worldcover_grid(
+        NCR_BBOX, year=2021
+    )
+    pop_data, pop_transform, pop_crs, pop_nodata = layers.read_population_grid(
+        NCR_BBOX
+    )
     records_by_city: dict[str, tuple[list[dict[str, Any]], list[str]]] = {}
     for city in NCR_CITIES:
-        records_by_city[city] = _records_for_features(
+        records, no_data = _records_for_features(
             by_city[city],
             lst_c,
             valid,
@@ -388,8 +433,13 @@ def build_snapshots() -> dict[str, dict[str, Any]]:
             lst_crs,
             wc_data,
             wc_transform,
+            pop_data,
+            pop_transform,
+            pop_crs,
+            pop_nodata,
             previous_stats,
         )
+        records_by_city[city] = (records, no_data)
 
     period_start = str(latest.properties["start_datetime"])[:10]
     period_end = str(latest.properties["end_datetime"])[:10]
@@ -514,10 +564,10 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.if_newer:
-        latest = _latest_lst_items(limit=1)
+        latest, _ = _usable_lst_items(limit=4, needed=1)
         if latest and _already_current(latest[0]):
             print(
-                "All NCR snapshots already cover the latest period "
+                "All NCR snapshots already cover the latest usable period "
                 f"({str(latest[0].properties['start_datetime'])[:10]} to "
                 f"{str(latest[0].properties['end_datetime'])[:10]}); nothing to do."
             )

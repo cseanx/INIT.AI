@@ -3,13 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useCity } from '../../contexts/CityContext';
+import { formatPopulation } from '../../utils/decisionData';
 import { SEVERITY_DOTS } from '../../utils/toneClasses';
 
 /* ==========================
    INSPECTOR PANEL — real barangay dossier beside the heat map.
    Every environmental number comes from the latest hotspot snapshot.
-   Values the pilot does not have (air temperature, humidity, hourly LST,
-   population exposure) are shown as unavailable, never invented.
+   Values the pilot does not have (air temperature, humidity, hourly LST)
+   are shown as unavailable, never invented.
 ========================== */
 
 function SectionTitle({
@@ -340,10 +341,15 @@ export default function InspectorPanel({
                                             className="fa-solid fa-people-group text-[11px] text-sky"
                                             aria-hidden="true"
                                         ></i>
-                                        Population exposure
+                                        Residents exposed
                                     </span>
-                                    <span className="shrink-0 text-[12px] font-medium text-[#888]">
-                                        Not available
+                                    <span
+                                        className="shrink-0 text-[12px] font-medium tabular-nums text-[#ccc]"
+                                        title="WorldPop 2020 estimate; area-based, not a health-risk estimate"
+                                    >
+                                        {selectedBarangay.population != null
+                                            ? formatPopulation(selectedBarangay.population)
+                                            : 'Unavailable'}
                                     </span>
                                 </div>
                             </div>

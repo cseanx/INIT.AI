@@ -35,12 +35,20 @@ from rasterio.features import rasterize
 from rasterio.warp import transform_bounds, transform_geom
 from rasterio.windows import from_bounds
 
+from app.jobs.decision_layers import (
+    WORLDPOP_NOTE,
+    WORLDPOP_RESOLUTION_M,
+    WORLDPOP_SOURCE,
+    WORLDPOP_URL,
+    WORLDPOP_YEAR,
+)
+
 STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 CITY = "Quezon City"
 QC_BBOX = (120.90, 14.50, 121.20, 14.85)
 MIN_VALID_PCT = 30.0
 METHOD_VERSION = "qc-8day-v2"
-SUMMARY_VERSION = "qc-summary-v1"
+SUMMARY_VERSION = "qc-summary-v2"
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "app" / "data"
@@ -371,6 +379,62 @@ def _summary(
         else 0.0
     )
 
+    # Population exposure: only present when every record carries a numeric
+    # WorldPop zonal estimate. Residents are grouped by their barangay's
+    # p90 LST severity class; this is an area-based exposure count, not a
+    # health-risk estimate.
+    has_population = any(
+        isinstance(record.get("population"), (int, float)) for record in records
+    )
+    exposure: dict[str, Any] | None = None
+    exposure_note = "Population exposure is unavailable for this snapshot."
+    if has_population:
+        def population_of(record: dict[str, Any]) -> int:
+            value = record.get("population")
+            if isinstance(value, (int, float)) and value > 0:
+                return int(round(value))
+            return 0
+
+        critical_pop = sum(
+            population_of(r) for r in records if r.get("severity") == "critical"
+        )
+        high_pop = sum(population_of(r) for r in records if r.get("severity") == "high")
+        moderate_pop = sum(
+            population_of(r) for r in records if r.get("severity") == "moderate"
+        )
+        low_pop = sum(
+            population_of(r)
+            for r in records
+            if r.get("p90_lst") is not None and r.get("severity") is None
+        )
+        no_data_pop = sum(
+            population_of(r) for r in records if r.get("p90_lst") is None
+        )
+        priority_pop = sum(
+            population_of(r) for r in records if r.get("priority") is True
+        )
+        total_pop = critical_pop + high_pop + moderate_pop + low_pop + no_data_pop
+        exposed_pop = critical_pop + high_pop + moderate_pop
+        exposure = {
+            "source": WORLDPOP_SOURCE,
+            "source_url": WORLDPOP_URL,
+            "year": WORLDPOP_YEAR,
+            "resolution_m": WORLDPOP_RESOLUTION_M,
+            "population_total": total_pop,
+            "exposed_population": exposed_pop,
+            "exposed_share_pct": round(exposed_pop / total_pop * 100, 1)
+            if total_pop
+            else 0.0,
+            "critical_population": critical_pop,
+            "high_population": high_pop,
+            "moderate_population": moderate_pop,
+            "below_threshold_population": low_pop,
+            "no_data_population": no_data_pop,
+            "priority_population": priority_pop,
+            "note": WORLDPOP_NOTE,
+        }
+        exposure_note = WORLDPOP_NOTE
+
     return {
         "summary_version": SUMMARY_VERSION,
         "barangay_count": len(records),
@@ -394,8 +458,8 @@ def _summary(
         "land_cover": land_cover,
         "thresholds": thresholds,
         "previous": previous,
-        "exposure": None,
-        "exposure_note": "Population exposure is not part of this pilot yet.",
+        "exposure": exposure,
+        "exposure_note": exposure_note,
     }
 
 
@@ -417,6 +481,12 @@ def _recommendations(
         tree = float(record["tree_cover_pct"])
         built = float(record["built_pct"])
         p90 = float(record["p90_lst"])
+        raw_population = record.get("population")
+        population_exposed = (
+            int(round(raw_population))
+            if isinstance(raw_population, (int, float)) and raw_population >= 0
+            else None
+        )
         rationale = (
             f"{p90:.1f}°C p90 surface temperature with "
             f"{tree:.0f}% tree cover and {built:.0f}% built-up surface."
@@ -436,6 +506,7 @@ def _recommendations(
                     "built_pct": built,
                     "p90_lst": p90,
                     "area_ha": record["area"],
+                    "population_exposed": population_exposed,
                     "estimated_effect": None,
                     "note": "No verified cooling estimate for this site yet.",
                 }
@@ -455,6 +526,7 @@ def _recommendations(
                     "built_pct": built,
                     "p90_lst": p90,
                     "area_ha": record["area"],
+                    "population_exposed": population_exposed,
                     "estimated_effect": None,
                     "note": "No verified cooling estimate for this site yet.",
                 }
@@ -463,6 +535,7 @@ def _recommendations(
     candidates.sort(
         key=lambda entry: (
             SEVERITY_RANK.get(entry["priority"], 0),
+            entry.get("population_exposed") or 0,
             entry["p90_lst"],
             -entry["tree_cover_pct"],
         ),
@@ -539,7 +612,6 @@ def build_snapshot() -> dict[str, Any]:
             "canopy": round(tree_pct),
             "tree_cover_pct": round(tree_pct, 1),
             "built_pct": round(built_pct, 1),
-            "canopyChange": None,
             "trend": None,
             "area": round(_area_ha(feature)),
             "valid_pixel_pct": round(valid_pct, 1),

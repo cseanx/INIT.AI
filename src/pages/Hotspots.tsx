@@ -8,7 +8,11 @@ import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
 import HotspotList from '../components/hotspots/HotspotList';
 import HotspotRail from '../components/hotspots/HotspotRail';
-import HotspotFilter, { type HotspotFilterValue } from '../components/hotspots/HotspotFilter';
+import HotspotFilter, {
+    type HotspotFilterValue,
+    type HotspotSortKey,
+} from '../components/hotspots/HotspotFilter';
+import { formatPopulation } from '../utils/decisionData';
 import type { Barangay } from '../types';
 
 /* The search field mirrors the reports filter rail's input so both list
@@ -77,6 +81,7 @@ export default function Hotspots() {
     const [search, setSearch] = useState(urlQuery);
     const query = search.trim();
     const [filter, setFilter] = useState<HotspotFilterValue>('all');
+    const [sortBy, setSortBy] = useState<HotspotSortKey>('temperature');
     const [order, setOrder] = useState<'asc' | 'desc'>('desc');
     const [selected, setSelected] = useState<string | null>(null);
 
@@ -99,17 +104,32 @@ export default function Hotspots() {
             ),
         [pool, filter, query],
     );
-    const rows = useMemo(
-        () => [...visible].sort((a, b) => (order === 'desc' ? b.temp - a.temp : a.temp - b.temp)),
-        [visible, order],
-    );
+    const rows = useMemo(() => {
+        return [...visible].sort((a, b) => {
+            if (sortBy === 'population') {
+                const popDiff =
+                    (b.population ?? -1) - (a.population ?? -1);
+                const cmp = popDiff !== 0 ? popDiff : b.temp - a.temp;
+                return order === 'desc' ? cmp : -cmp;
+            }
+            return order === 'desc' ? b.temp - a.temp : a.temp - b.temp;
+        });
+    }, [visible, order, sortBy]);
 
-    // Thermal neighbours and true ranks come from the full city ranking,
-    // not the severity filter or the search.
+    // Thermal ranking drives default selection, neighbours, and true heat
+    // ranks. Residents ranking is used for rank labels when that sort is on.
     const cityRanking = useMemo(
         () => (pool ? [...pool].sort((a, b) => b.temp - a.temp) : []),
         [pool],
     );
+    const rankOrder = useMemo(() => {
+        if (!pool || sortBy !== 'population') return cityRanking;
+        return [...pool].sort(
+            (a, b) =>
+                (b.population ?? -1) - (a.population ?? -1) ||
+                b.temp - a.temp,
+        );
+    }, [pool, sortBy, cityRanking]);
 
     // Deep links and back/forward navigation drive the search box.
     useEffect(() => {
@@ -147,12 +167,15 @@ export default function Hotspots() {
     const selectedBarangay = pool?.find((b) => b.name === selected) ?? null;
 
     const rankIndex = selectedBarangay
+        ? rankOrder.findIndex((b) => b.name === selectedBarangay.name)
+        : -1;
+    const heatIndex = selectedBarangay
         ? cityRanking.findIndex((b) => b.name === selectedBarangay.name)
         : -1;
-    const hotter = rankIndex > 0 ? cityRanking[rankIndex - 1] : null;
+    const hotter = heatIndex > 0 ? cityRanking[heatIndex - 1] : null;
     const cooler =
-        rankIndex >= 0 && rankIndex < cityRanking.length - 1
-            ? cityRanking[rankIndex + 1]
+        heatIndex >= 0 && heatIndex < cityRanking.length - 1
+            ? cityRanking[heatIndex + 1]
             : null;
 
     if (snapshotResource.error) {
@@ -183,6 +206,8 @@ export default function Hotspots() {
                         <HotspotFilter
                             filter={filter}
                             onFilterChange={setFilter}
+                            sortBy={sortBy}
+                            onSortByChange={setSortBy}
                             order={order}
                             onOrderChange={setOrder}
                             counts={counts}
@@ -219,7 +244,12 @@ export default function Hotspots() {
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_372px] lg:gap-7">
                         <HotspotList
                             rows={rows}
-                            cityRanking={cityRanking}
+                            cityRanking={rankOrder}
+                            rankedBy={
+                                sortBy === 'population'
+                                    ? 'residents exposed (WorldPop 2020 estimate)'
+                                    : 'p90 surface temperature'
+                            }
                             selected={selected}
                             onSelect={setSelected}
                         />
@@ -228,7 +258,8 @@ export default function Hotspots() {
                                 <HotspotRail
                                     hotspot={selectedBarangay}
                                     rank={rankIndex + 1}
-                                    total={cityRanking.length}
+                                    total={rankOrder.length}
+                                    rankBasis={sortBy === 'population' ? 'population' : 'temperature'}
                                     hotter={hotter}
                                     cooler={cooler}
                                     onSelect={setSelected}
@@ -243,6 +274,15 @@ export default function Hotspots() {
                 ) : (
                     <ListSkeleton />
                 )}
+
+                {snapshot?.summary.exposure ? (
+                    <p className="mt-3 text-[11.5px] leading-relaxed text-[#777]">
+                        Residents exposed: {formatPopulation(snapshot.summary.exposure.exposed_population)} of{' '}
+                        {formatPopulation(snapshot.summary.exposure.population_total)} residents
+                        live in hotspot barangays (WorldPop 2020 estimate, area-based; not a
+                        health-risk estimate).
+                    </p>
+                ) : null}
 
                 <p className="mt-5 flex items-center gap-2 border-t border-white/6 pt-4 text-[12px] text-[#888]">
                     <i className="fa-solid fa-satellite text-[11.5px] text-mint"></i>

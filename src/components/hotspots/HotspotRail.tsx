@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Barangay } from '../../types';
+import { formatPopulation } from '../../utils/decisionData';
 import SeverityBadge from './SeverityBadge';
 
 /* ==========================
@@ -13,6 +14,7 @@ interface HotspotRailProps {
     hotspot: Barangay;
     rank: number;
     total: number;
+    rankBasis?: 'temperature' | 'population';
     hotter: Barangay | null;
     cooler: Barangay | null;
     onSelect: (name: string) => void;
@@ -35,6 +37,7 @@ export default function HotspotRail({
     hotspot,
     rank,
     total,
+    rankBasis = 'temperature',
     hotter,
     cooler,
     onSelect,
@@ -65,7 +68,9 @@ export default function HotspotRail({
                     </span>
                 </p>
                 <p className="mt-2 text-[12.5px] text-[#999]">
-                    p90 surface reading · rank {rank} of {total} shown
+                    p90 surface reading ·{' '}
+                    {rankBasis === 'population' ? 'residents rank' : 'rank'} {rank} of{' '}
+                    {total} shown
                 </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-white/8 py-4">
@@ -116,6 +121,22 @@ export default function HotspotRail({
                         <SectionLabel>Area</SectionLabel>
                         <strong className="mt-1 block text-[15px] font-semibold tabular-nums">
                             {hotspot.area} ha
+                        </strong>
+                    </div>
+                    <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-white/6 pt-3">
+                        <span>
+                            <SectionLabel>Residents exposed</SectionLabel>
+                            <span className="mt-0.5 block text-[11px] text-[#888]">
+                                {hotspot.population != null
+                                    ? 'WorldPop 2020 · area-based estimate'
+                                    : 'Unavailable for this snapshot'}
+                            </span>
+                        </span>
+                        <strong
+                            className="text-[18px] font-semibold tabular-nums"
+                            title="Residents living in this barangay; not a health-risk estimate"
+                        >
+                            {formatPopulation(hotspot.population)}
                         </strong>
                     </div>
                 </div>

@@ -21,6 +21,7 @@ import {
     formatAtlasPeriod,
     type AtlasSeverityKey,
 } from '../../utils/atlas';
+import { formatPopulation } from '../../utils/decisionData';
 
 interface AtlasInspectorProps {
     overview: NcrOverview;
@@ -192,6 +193,17 @@ function OverviewInspector({
     );
     const gaps = stats.gaps.slice(0, 4);
     const gapCount = stats.gaps.length;
+    const exposureTotals = overview.cities.reduce(
+        (totals, item) => {
+            const exposure = item.summary.exposure;
+            if (!exposure) return totals;
+            return {
+                population: totals.population + exposure.population_total,
+                exposed: totals.exposed + exposure.exposed_population,
+            };
+        },
+        { population: 0, exposed: 0 },
+    );
     const gapText = gaps
         .map((gap) => `${gap.name} ${formatAtlasInt(gap.noData)} of ${formatAtlasInt(gap.total)}`)
         .join(' · ');
@@ -258,6 +270,22 @@ function OverviewInspector({
                         </>
                     }
                 />
+                {exposureTotals.population > 0 ? (
+                    <MetricCell
+                        wide
+                        label="Residents in hotspot barangays"
+                        value={
+                            <>
+                                {formatPopulation(exposureTotals.exposed)}
+                                <small>
+                                    {' '}
+                                    of {formatPopulation(exposureTotals.population)} ·
+                                    WorldPop 2020 estimate
+                                </small>
+                            </>
+                        }
+                    />
+                ) : null}
             </div>
 
             <p className="atlas-insp-note">
@@ -461,6 +489,26 @@ function CityInspector({
                     }
                 />
                 <MetricCell
+                    label="Residents exposed"
+                    value={
+                        summary.exposure ? (
+                            <>
+                                {formatPopulation(summary.exposure.exposed_population, {
+                                    compact: true,
+                                })}{' '}
+                                <small>
+                                    of{' '}
+                                    {formatPopulation(summary.exposure.population_total, {
+                                        compact: true,
+                                    })}
+                                </small>
+                            </>
+                        ) : (
+                            '—'
+                        )
+                    }
+                />
+                <MetricCell
                     wide
                     label="Valid readings"
                     value={
@@ -491,6 +539,13 @@ function CityInspector({
                     </>
                 )}
             </p>
+            {summary.exposure ? (
+                <p className="atlas-insp-note-soft is-tight">
+                    <strong>Exposure.</strong> Residents use the{' '}
+                    {summary.exposure.source} grouped by barangay severity (area-based,
+                    not a health-risk estimate).
+                </p>
+            ) : null}
 
             <section className="atlas-insp-section">
                 <div className="atlas-insp-section-head">
@@ -563,6 +618,9 @@ function CityInspector({
                                         <small>
                                             {ATLAS_SEVERITY_SHORT[key]} ·{' '}
                                             {hotspot.driver}
+                                            {hotspot.population != null
+                                                ? ` · ${formatPopulation(hotspot.population, { compact: true })} residents`
+                                                : ''}
                                         </small>
                                     </span>
                                     <span className="atlas-rank-val">
@@ -749,6 +807,16 @@ function BarangayInspector({
                     }
                 />
                 <MetricCell
+                    label="Residents exposed"
+                    value={
+                        barangay.population != null ? (
+                            formatPopulation(barangay.population)
+                        ) : (
+                            '—'
+                        )
+                    }
+                />
+                <MetricCell
                     wide
                     label="Sample confidence"
                     value={
@@ -835,6 +903,8 @@ function BarangayInspector({
                 <strong>Read with care.</strong> 1 km satellite pixels can span
                 multiple barangays and measure land surface temperature, not air
                 temperature. Tree cover is 2021 land cover, not a field survey.
+                Population is a WorldPop 2020 100 m estimate, not a census count
+                or health-risk estimate.
             </p>
 
             <div className="atlas-insp-foot">

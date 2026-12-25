@@ -22,6 +22,8 @@ def _record(
     area: float = 100.0,
     mean: float | None = None,
     pixels: int = 5,
+    population: int | None = None,
+    priority: bool | None = None,
 ) -> dict:
     return {
         "psgc": f"psgc-{name}",
@@ -32,14 +34,14 @@ def _record(
         "canopy": round(tree),
         "tree_cover_pct": tree,
         "built_pct": built,
-        "canopyChange": None,
+        "population": population,
         "trend": None,
         "area": area,
         "valid_pixel_pct": 100.0,
         "valid_pixels": pixels,
         "sample_confidence": job._sample_confidence(pixels),
         "driver": "test",
-        "priority": severity in ("critical", "high"),
+        "priority": severity in ("critical", "high") if priority is None else priority,
         "severity": severity,
     }
 
@@ -93,6 +95,47 @@ def test_summary_uses_all_barangays_and_area_weighted_canopy():
     # Area-weighted canopy: (0*100 + 20*100 + 50*200) / 400
     assert summary["canopy_mean_pct"] == 30.0
     assert summary["tree_area_ha"] == 120
+    assert summary["exposure"] is None
+    assert "canopy_change_mean_pp" not in summary
+    assert "canopy_baseline_mean_pct" not in summary
+
+
+def test_summary_groups_population_by_severity():
+    records = [
+        _record(
+            "Critical", 34.0, severity="critical", tree=2,
+            area=100, population=10_000, priority=True,
+        ),
+        _record(
+            "High", 33.2, severity="high", tree=10,
+            area=100, population=4_000, priority=True,
+        ),
+        _record(
+            "Low", 31.0, severity=None, tree=40,
+            area=200, population=6_000, priority=False,
+        ),
+        _record(
+            "NoData", None, severity=None, tree=20,
+            area=50, population=1_000, priority=False,
+        ),
+    ]
+    thresholds = {"moderate_p90_c": 32.0, "high_p90_c": 33.0, "critical_p90_c": 33.8}
+    summary = job._summary(
+        records, [records[0], records[1]], thresholds, [], None
+    )
+
+    exposure = summary["exposure"]
+    assert exposure["population_total"] == 21_000
+    assert exposure["critical_population"] == 10_000
+    assert exposure["high_population"] == 4_000
+    assert exposure["moderate_population"] == 0
+    assert exposure["below_threshold_population"] == 6_000
+    assert exposure["no_data_population"] == 1_000
+    assert exposure["priority_population"] == 14_000
+    assert exposure["exposed_population"] == 14_000
+    assert exposure["exposed_share_pct"] == 66.7
+    assert "canopy_change_mean_pp" not in summary
+    assert "canopy_change_note" not in summary
 
 
 def test_recommendations_are_derived_and_have_no_invented_cooling():
@@ -109,6 +152,23 @@ def test_recommendations_are_derived_and_have_no_invented_cooling():
     }
     assert all(rec["estimated_effect"] is None for rec in recommendations)
     assert all(rec["barangay"] == "Hot" for rec in recommendations)
+    assert all(rec["population_exposed"] is None for rec in recommendations)
+
+
+def test_recommendation_priority_uses_residents_after_severity():
+    records = [
+        _record("SmallHot", 35.0, severity="critical", tree=5, built=90, population=2_000),
+        _record("ManyPeople", 34.6, severity="critical", tree=5, built=90, population=40_000),
+        _record("HighSpot", 34.0, severity="high", tree=5, built=90, population=90_000),
+    ]
+    recommendations = job._recommendations(
+        [records[0], records[1], records[2]], records
+    )
+    names = [rec["barangay"] for rec in recommendations]
+    # Both critical actions for the higher-population barangay come first.
+    assert names[:2] == ["ManyPeople", "ManyPeople"]
+    assert recommendations[0]["population_exposed"] == 40_000
+    assert names[2:] == ["SmallHot", "SmallHot", "HighSpot", "HighSpot"]
 
 
 def test_report_metrics_and_freshness_come_from_the_snapshot():

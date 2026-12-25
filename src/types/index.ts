@@ -50,6 +50,7 @@ export interface Barangay {
     valid_pixels?: number;
     built_pct?: number;
     tree_cover_pct?: number;
+    population?: number | null;
     sample_confidence?: 'low' | 'medium' | 'high';
 }
 
@@ -64,6 +65,7 @@ export interface SnapshotBarangay {
     canopy: number;
     tree_cover_pct: number;
     built_pct: number;
+    population?: number | null;
     canopyChange: number | null;
     trend: number | null;
     area: number;
@@ -73,6 +75,24 @@ export interface SnapshotBarangay {
     driver: string;
     priority: boolean;
     severity: Severity | null;
+}
+
+/** WorldPop 2020 population grouped by each barangay's p90 LST severity. */
+export interface ExposureSummary {
+    source: string;
+    source_url?: string;
+    year: number;
+    resolution_m: number;
+    population_total: number;
+    exposed_population: number;
+    exposed_share_pct: number;
+    critical_population: number;
+    high_population: number;
+    moderate_population: number;
+    below_threshold_population: number;
+    no_data_population: number;
+    priority_population: number;
+    note: string;
 }
 
 export interface HotspotSummary {
@@ -110,7 +130,7 @@ export interface HotspotSummary {
         };
         thresholds_used: string;
     } | null;
-    exposure: null;
+    exposure: ExposureSummary | null;
     exposure_note: string;
 }
 
@@ -126,6 +146,7 @@ export interface MitigationRecommendation {
     built_pct: number;
     p90_lst: number;
     area_ha: number;
+    population_exposed?: number | null;
     estimated_effect: number | null;
     note: string;
 }
@@ -138,6 +159,10 @@ export interface HotspotMeta {
     source: string;
     source_url?: string;
     canopy_source: string;
+    population_source?: string;
+    population_source_url?: string;
+    population_year?: number;
+    population_resolution_m?: number;
     boundary_source: string;
     method_version: string;
     summary_version?: string;

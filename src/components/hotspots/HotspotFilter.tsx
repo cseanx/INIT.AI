@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Severity } from '../../types';
 
 export type HotspotFilterValue = 'all' | Severity;
+export type HotspotSortKey = 'temperature' | 'population';
 
 const CHIP_CLASSES =
     'cursor-pointer rounded-full border border-white/10 bg-white/[.04] px-3 py-[6px] text-[12px] text-[#aaa] transition duration-200 hover:bg-white/8 hover:text-white';
@@ -9,15 +10,19 @@ const CHIP_CLASSES =
 export interface HotspotFilterProps {
     filter: HotspotFilterValue;
     onFilterChange: (value: HotspotFilterValue) => void;
+    sortBy: HotspotSortKey;
+    onSortByChange: (value: HotspotSortKey) => void;
     order: 'asc' | 'desc';
     onOrderChange: (order: 'asc' | 'desc') => void;
     counts: Record<HotspotFilterValue, number>;
 }
 
-/** Filter + sort popover for the hotspots table (severity + temperature order). */
+/** Filter + sort popover for the hotspots table (severity, metric, order). */
 export default function HotspotFilter({
     filter,
     onFilterChange,
+    sortBy,
+    onSortByChange,
     order,
     onOrderChange,
     counts,
@@ -44,8 +49,10 @@ export default function HotspotFilter({
         };
     }, []);
 
-    const active = filter !== 'all' || order !== 'desc';
+    const active = filter !== 'all' || order !== 'desc' || sortBy !== 'temperature';
     const filterLabel = filter === 'all' ? 'All' : filter[0].toUpperCase() + filter.slice(1);
+    const triggerLabel =
+        sortBy === 'population' ? `${filterLabel} · Residents` : filterLabel;
 
     const options: { value: HotspotFilterValue; label: string }[] = [
         { value: 'all', label: 'All' },
@@ -76,7 +83,7 @@ export default function HotspotFilter({
                 }`}
             >
                 <i className="fa-solid fa-filter mr-[7px] text-[12px]"></i>
-                {filterLabel}
+                {triggerLabel}
                 <i className="fa-solid fa-chevron-down ml-[8px] text-[11.5px] text-[#888]"></i>
             </button>
 
@@ -105,7 +112,28 @@ export default function HotspotFilter({
 
                     <div className="my-[4px] border-t border-white/8" />
 
-                    <SectionLabel>Sort by Peak Temp</SectionLabel>
+                    <SectionLabel>Sort by</SectionLabel>
+                    <div className="mb-[8px] grid grid-cols-2 gap-[6px]">
+                        {(
+                            [
+                                { value: 'temperature', label: 'Temperature' },
+                                { value: 'population', label: 'Residents' },
+                            ] as const
+                        ).map((option) => (
+                            <button
+                                key={option.value}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={sortBy === option.value}
+                                onClick={() => onSortByChange(option.value)}
+                                className={`${CHIP_CLASSES} ${
+                                    sortBy === option.value ? 'chip-btn active' : ''
+                                }`}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
                     <button
                         type="button"
                         role="menuitem"

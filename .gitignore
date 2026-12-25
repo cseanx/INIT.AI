@@ -41,6 +41,8 @@ backend/.env
 *.db-journal
 *.db-wal
 *.db-shm
+# cached external rasters used by snapshot jobs
+backend/.cache/
 
 # Openchamber
 *.openchamber

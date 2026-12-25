@@ -1,5 +1,6 @@
 import { useMemo, useRef, type KeyboardEvent } from 'react';
 import type { Barangay } from '../../types';
+import { formatPopulation } from '../../utils/decisionData';
 import { SEVERITY_DOTS, SEVERITY_TEXT } from '../../utils/toneClasses';
 
 /* ==========================
@@ -14,8 +15,9 @@ import { SEVERITY_DOTS, SEVERITY_TEXT } from '../../utils/toneClasses';
 interface HotspotListProps {
     /** Visible rows in display order (already filtered and sorted). */
     rows: Barangay[];
-    /** Full city ranking, hottest first — the source of true ranks. */
+    /** Full city ranking in the active metric — the source of true ranks. */
     cityRanking: Barangay[];
+    rankedBy?: string;
     selected: string | null;
     onSelect: (name: string) => void;
 }
@@ -23,6 +25,7 @@ interface HotspotListProps {
 export default function HotspotList({
     rows,
     cityRanking,
+    rankedBy = 'p90 surface temperature',
     selected,
     onSelect,
 }: HotspotListProps) {
@@ -50,7 +53,7 @@ export default function HotspotList({
     return (
         <div
             role="group"
-            aria-label="Hotspots ranked by p90 surface temperature"
+            aria-label={`Hotspots ranked by ${rankedBy}`}
             // The full detected set is long, so the ranked list scrolls
             // internally at every width (the inspector rail's scrollbar).
             className="inspector-scroll flex max-h-[560px] min-w-0 flex-col overflow-y-auto pr-1"
@@ -92,10 +95,20 @@ export default function HotspotList({
                                     {barangay.driver}
                                 </span>
                             </span>
-                            <span
-                                className={`shrink-0 text-[14.5px] font-semibold tabular-nums ${SEVERITY_TEXT[barangay.severity]}`}
-                            >
-                                {barangay.temp.toFixed(1)}°
+                            <span className="shrink-0 text-right">
+                                <span
+                                    className={`block text-[14.5px] font-semibold leading-tight tabular-nums ${SEVERITY_TEXT[barangay.severity]}`}
+                                >
+                                    {barangay.temp.toFixed(1)}°
+                                </span>
+                                {barangay.population != null ? (
+                                    <span
+                                        className="mt-0.5 block text-[10.5px] leading-tight tabular-nums text-[#888]"
+                                        title="Residents in this barangay (WorldPop 2020 estimate)"
+                                    >
+                                        {formatPopulation(barangay.population, { compact: true })} residents
+                                    </span>
+                                ) : null}
                             </span>
                         </button>
                     );

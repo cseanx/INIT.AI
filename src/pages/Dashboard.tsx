@@ -13,6 +13,7 @@ import HeatScale from '../components/common/HeatScale';
 import { api } from '../services/api';
 import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
+import { formatPopulation } from '../utils/decisionData';
 import type { StatCardData } from '../types';
 
 const PRIMARY_BTN_CLASSES =
@@ -252,6 +253,15 @@ export default function Dashboard() {
                     Both periods use this snapshot&rsquo;s severity thresholds. Hotspot
                     counts are relative to the current city distribution, not an absolute
                     danger standard.
+                </p>
+            ) : null}
+
+            {summary?.exposure ? (
+                <p className="mt-2 text-[11px] leading-[1.5] text-[#777]">
+                    {formatPopulation(summary.exposure.exposed_population)} of{' '}
+                    {formatPopulation(summary.exposure.population_total)} residents live in
+                    hotspot barangays (WorldPop 2020 estimate; area-based, not a health-risk
+                    estimate).
                 </p>
             ) : null}
 
