@@ -1564,6 +1564,15 @@ p {
         min-height: 44px;
         min-width: 44px;
     }
+
+    .reports-shell button,
+    .reports-shell select {
+        min-height: 44px;
+    }
+
+    .reports-shell button {
+        min-width: 44px;
+    }
 }
 
 /* Dark chrome that must stay dark in light mode (e.g. the anomaly panel).
@@ -1620,7 +1629,14 @@ p {
 }
 
 [data-theme='light'] ::placeholder {
-    color: #6b707a;
+    color: #5a5f69;
+}
+
+/* Reports primary actions use a deeper thermal red so white labels clear
+   WCAG AA (4.5:1) in both themes while keeping the red-glow shadow. */
+.report-cta {
+    background-image: linear-gradient(120deg, #b01239 0%, #c21b44 100%);
+    color: #fff;
 }
 
 [data-theme='light'] ::selection {
@@ -1792,8 +1808,9 @@ html[data-theme='light'] {
 }
 
 [data-theme='light'] .text-\[\#999\],
-[data-theme='light'] .text-\[\#9f9f9f\] {
-    color: #565b66;
+[data-theme='light'] .text-\[\#9f9f9f\],
+[data-theme='light'] .text-\[\#bbb\] {
+    color: #4a4f59;
 }
 
 [data-theme='light'] .text-\[\#888\],
