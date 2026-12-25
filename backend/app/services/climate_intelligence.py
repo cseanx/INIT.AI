@@ -12,6 +12,7 @@ import json
 import logging
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -20,11 +21,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
-from app.models import Report
-from app.schemas.climate import ClimateAnswer, ClimateCitation
+from app.models import Report, ReportAttestation
+from app.schemas.climate import ClimateAnswer, ClimateCitation, ClimateMention
 from app.services.gemini_client import GeminiClient, GeminiError
 from app.services.hotspot_data import PILOT_CITY, add_freshness, load_latest_snapshot
 from app.services.ncr_cities import NCR_CITIES
+from app.services.report_hash import attestation_hash
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +53,8 @@ Rules:
 - Do not claim cooling amounts, intervention costs, health outcomes, legal conclusions, weather forecasts, hourly/real-time readings, or data for other LGUs/cities. If asked for any of those, set refused=true and give a short refusalReason.
 - If the question cannot be answered from DATA or is unrelated, set refused=true with a short refusalReason and a brief helpful answer.
 - Cite supporting DATA ids exactly as written in square brackets (for example: snapshot, barangay:1381300054, report:7, mitigation:...). Put them in citationIds. Include "snapshot" whenever the answer uses snapshot metrics.
+- @ mentions selected from the UI are canonical barangay/report references. Use the matching DATA entries supplied for those references, not similarly named entries.
+- Stored reports are not automatically Stellar-attested. Say a report has a confirmed Stellar attestation only when its DATA entry says attestation=confirmed for the current version. Never imply LGU endorsement, certification, or accuracy.
 - CONVERSATION HISTORY may be used only to understand follow-up references (for example "the second one" or "that barangay"). All facts and numbers must still come from DATA, never from history.
 - Keep the answer concise (under ~180 words), plain text with short paragraphs or "- " bullet lines. No HTML, markdown tables, or links.
 - When ranking barangays, list at most five and include each one's p90 temperature, severity, and tree cover from DATA.
@@ -67,6 +71,7 @@ class GroundingData:
     hotspots: list[dict[str, Any]]
     recommendations: list[dict[str, Any]]
     reports: list[Report] = field(default_factory=list)
+    report_attestations: dict[int, ReportAttestation] = field(default_factory=dict)
 
 
 @dataclass
@@ -83,6 +88,16 @@ class ClimateResult:
     gemini_attempted: bool = False
 
 
+class ClimateMentionError(ValueError):
+    """A structured @ mention did not resolve within the active city scope."""
+
+
+@dataclass
+class ResolvedMentions:
+    barangays: list[dict[str, Any]] = field(default_factory=list)
+    reports: list[Report] = field(default_factory=list)
+
+
 class _GeminiPayload(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
@@ -92,7 +107,12 @@ class _GeminiPayload(BaseModel):
     refusal_reason: str | None = Field(default=None, alias="refusalReason")
 
 
-def load_grounding(db: Session, city: str = PILOT_CITY) -> GroundingData | None:
+def load_grounding(
+    db: Session,
+    city: str = PILOT_CITY,
+    *,
+    extra_report_ids: Sequence[int] | None = None,
+) -> GroundingData | None:
     payload = load_latest_snapshot(db, city)
     if payload is None:
         return None
@@ -106,6 +126,41 @@ def load_grounding(db: Session, city: str = PILOT_CITY) -> GroundingData | None:
             .limit(8)
         )
     )
+    extra_ids = {
+        int(report_id)
+        for report_id in (extra_report_ids or [])
+        if int(report_id) > 0
+    } - {report.id for report in reports}
+    if extra_ids:
+        extra_reports = list(
+            db.scalars(
+                select(Report)
+                .options(joinedload(Report.owner))
+                .where(Report.city == city, Report.id.in_(extra_ids))
+                .order_by(Report.created_at.desc())
+            )
+        )
+        reports.extend(extra_reports)
+    # A report counts as attested only when a confirmed Stellar proof matches
+    # its CURRENT canonical content hash; an older version's proof must not
+    # masquerade as proof of the report shown now.
+    report_attestations: dict[int, ReportAttestation] = {}
+    if reports:
+        current_hashes = {report.id: attestation_hash(report) for report in reports}
+        confirmed = db.scalars(
+            select(ReportAttestation)
+            .where(
+                ReportAttestation.report_id.in_(list(current_hashes)),
+                ReportAttestation.status == "confirmed",
+            )
+            .order_by(ReportAttestation.created_at.desc())
+        )
+        for attestation in confirmed:
+            if (
+                attestation.stellar_hash == current_hashes.get(attestation.report_id)
+                and attestation.report_id not in report_attestations
+            ):
+                report_attestations[attestation.report_id] = attestation
     return GroundingData(
         payload=payload,
         meta=payload.get("meta") or {},
@@ -114,7 +169,103 @@ def load_grounding(db: Session, city: str = PILOT_CITY) -> GroundingData | None:
         hotspots=list(payload.get("items") or []),
         recommendations=list(payload.get("recommendations") or []),
         reports=reports,
+        report_attestations=report_attestations,
     )
+
+
+def normalize_climate_mentions(
+    db: Session,
+    city: str,
+    mentions: Sequence[ClimateMention],
+) -> list[tuple[str, str]]:
+    """Validate @ mentions against the active city's snapshot and reports."""
+    if not mentions:
+        return []
+    payload = load_latest_snapshot(db, city)
+    valid_psgcs = {
+        str(row.get("psgc"))
+        for row in (payload or {}).get("barangays") or []
+        if row.get("psgc")
+    }
+    normalized: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    report_ids: set[int] = set()
+    for mention in mentions:
+        identifier = mention.id.strip()
+        if mention.kind == "barangay":
+            if identifier not in valid_psgcs:
+                raise ClimateMentionError(
+                    f"That barangay is not in the {city} snapshot."
+                )
+            key = ("barangay", identifier)
+        else:
+            try:
+                report_id = int(identifier)
+            except ValueError as exc:
+                raise ClimateMentionError(
+                    "Mentioned report id must be numeric."
+                ) from exc
+            if report_id <= 0:
+                raise ClimateMentionError(
+                    "Mentioned report id must be positive."
+                )
+            key = ("report", str(report_id))
+            report_ids.add(report_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        normalized.append(key)
+    if report_ids:
+        found = set(
+            db.scalars(
+                select(Report.id).where(
+                    Report.city == city,
+                    Report.id.in_(report_ids),
+                )
+            )
+        )
+        if report_ids - found:
+            raise ClimateMentionError(
+                "One or more mentioned reports are not stored for this city."
+            )
+    return normalized
+
+
+def resolve_climate_mentions(
+    grounding: GroundingData,
+    mentions: Sequence[tuple[str, str]] | None,
+) -> ResolvedMentions:
+    resolved = ResolvedMentions()
+    if not mentions:
+        return resolved
+    seen_reports: set[int] = set()
+    seen_barangays: set[str] = set()
+    for kind, identifier in mentions:
+        if kind == "barangay":
+            row = next(
+                (
+                    candidate
+                    for candidate in grounding.barangays
+                    if str(candidate.get("psgc")) == identifier
+                ),
+                None,
+            )
+            if row is not None and identifier not in seen_barangays:
+                seen_barangays.add(identifier)
+                resolved.barangays.append(row)
+        elif kind == "report":
+            report = next(
+                (
+                    candidate
+                    for candidate in grounding.reports
+                    if str(candidate.id) == identifier
+                ),
+                None,
+            )
+            if report is not None and report.id not in seen_reports:
+                seen_reports.add(report.id)
+                resolved.reports.append(report)
+    return resolved
 
 
 # ---------------------------------------------------------------------------
@@ -163,25 +314,38 @@ def _mitigation_citation(rec: dict[str, Any]) -> ClimateCitation:
     )
 
 
-def _report_citation(report: Report) -> ClimateCitation:
+def _report_citation(
+    report: Report, attestation: ReportAttestation | None = None
+) -> ClimateCitation:
     period = (
         f"{report.period_start} to {report.period_end}"
         if report.period_start and report.period_end
         else "period not set"
     )
     owner = report.prepared_by or (report.owner.name if report.owner else None) or "unassigned"
+    network = attestation.network if attestation is not None else None
+    tx_hash = attestation.tx_hash if attestation is not None else None
+    explorer_url = None
+    if attestation is not None and tx_hash:
+        explorer_path = "public" if network == "mainnet" else "testnet"
+        explorer_url = f"https://stellar.expert/explorer/{explorer_path}/tx/{tx_hash}"
     return ClimateCitation(
         kind="report",
         label=report.title,
         detail=f"{report.type} · {period} · {owner}",
+        report_id=report.id,
+        attested=attestation is not None,
+        tx_hash=tx_hash,
+        network=network,
+        explorer_url=explorer_url,
     )
 
 
 def _dedupe_citations(citations: list[ClimateCitation], limit: int = 8) -> list[ClimateCitation]:
-    seen: set[tuple[str, str, str | None]] = set()
+    seen: set[tuple[str, str, str | None, int | None]] = set()
     out: list[ClimateCitation] = []
     for citation in citations:
-        key = (citation.kind, citation.label, citation.detail)
+        key = (citation.kind, citation.label, citation.detail, citation.report_id)
         if key in seen:
             continue
         seen.add(key)
@@ -671,10 +835,25 @@ def _followup_answer(
     return _barangay_answer(grounding, selected, snapshot_cite, question)
 
 
+def _merge_barangay_rows(
+    primary: list[dict[str, Any]], secondary: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in [*primary, *secondary]:
+        key = str(row.get("psgc") or row.get("name"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(row)
+    return out
+
+
 def answer_with_rules(
     grounding: GroundingData,
     question: str,
     history: list[dict[str, str]] | None = None,
+    resolved_mentions: ResolvedMentions | None = None,
 ) -> ClimateAnswer:
     meta = grounding.meta
     city = str(meta.get("city") or PILOT_CITY)
@@ -690,8 +869,19 @@ def answer_with_rules(
         )
 
     q = question.strip()
-    mentioned = find_mentioned_barangays(question, grounding.barangays)
-    report_question = bool(_REPORT_QUESTION_RE.search(question))
+    explicit_barangays = (
+        resolved_mentions.barangays if resolved_mentions is not None else []
+    )
+    explicit_reports = (
+        resolved_mentions.reports if resolved_mentions is not None else []
+    )
+    mentioned = _merge_barangay_rows(
+        explicit_barangays,
+        find_mentioned_barangays(question, grounding.barangays),
+    )
+    report_question = bool(_REPORT_QUESTION_RE.search(question)) or bool(
+        explicit_reports
+    )
 
     if _HELP_RE.search(q) and not mentioned:
         text = (
@@ -710,7 +900,12 @@ def answer_with_rules(
         return _make_answer(grounding, text=text, citations=[snapshot_cite])
 
     if report_question:
-        return _report_answer(grounding, question, snapshot_cite)
+        return _report_answer(
+            grounding,
+            question,
+            snapshot_cite,
+            explicit_reports,
+        )
 
     if mentioned:
         return _barangay_answer(grounding, mentioned, snapshot_cite, question)
@@ -1158,7 +1353,10 @@ def _barangay_answer(
 
 
 def _report_answer(
-    grounding: GroundingData, question: str, snapshot_cite: ClimateCitation
+    grounding: GroundingData,
+    question: str,
+    snapshot_cite: ClimateCitation,
+    mentioned_reports: list[Report] | None = None,
 ) -> ClimateAnswer:
     reports = grounding.reports
     if not reports:
@@ -1171,9 +1369,12 @@ def _report_answer(
             refusal_reason=reason,
         )
     lowered = question.lower()
-    selected = [r for r in reports if r.title.lower() in lowered]
-    if not selected:
-        selected = reports[:3]
+    if mentioned_reports:
+        selected = mentioned_reports[:3]
+    else:
+        selected = [r for r in reports if r.title.lower() in lowered]
+        if not selected:
+            selected = reports[:3]
     lines = ["Stored report details:" if len(selected) == 1 else f"Most recent stored reports ({len(selected)}):"]
     citations: list[ClimateCitation] = [snapshot_cite]
     for report in selected:
@@ -1199,8 +1400,20 @@ def _report_answer(
             line += f" Recommendations: {recommendation}"
         if report.snapshot_hash:
             line += f" Pinned to snapshot {report.snapshot_period_start} to {report.snapshot_period_end}."
+        attestation = grounding.report_attestations.get(report.id)
+        if attestation is not None:
+            network_label = "Mainnet" if attestation.network == "mainnet" else "Testnet"
+            line += (
+                f" Stellar {network_label} attestation is confirmed for the "
+                "current version of this report."
+            )
+        else:
+            line += (
+                " No confirmed Stellar attestation is recorded for the current "
+                "version of this report."
+            )
         lines.append(line)
-        citations.append(_report_citation(report))
+        citations.append(_report_citation(report, attestation))
     return _make_answer(grounding, text="\n".join(lines), citations=citations)
 
 
@@ -1287,12 +1500,19 @@ def _build_gemini_context(
     grounding: GroundingData,
     question: str,
     history: list[dict[str, str]] | None = None,
+    resolved_mentions: ResolvedMentions | None = None,
 ) -> tuple[str, dict[str, ClimateCitation]]:
     meta = grounding.meta
     summary = grounding.summary
     allowed: dict[str, ClimateCitation] = {
         "snapshot": _snapshot_citation(meta),
     }
+    explicit_barangays = (
+        resolved_mentions.barangays if resolved_mentions is not None else []
+    )
+    explicit_reports = (
+        resolved_mentions.reports if resolved_mentions is not None else []
+    )
     mentioned = find_mentioned_barangays(question, grounding.barangays)
     history_text = " ".join(
         str(turn.get("content") or "") for turn in (history or [])[-4:]
@@ -1312,7 +1532,13 @@ def _build_gemini_context(
     )[:8]
     selected: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for row in [*mentioned, *history_mentioned, *top_rows, *low_canopy]:
+    for row in [
+        *explicit_barangays,
+        *mentioned,
+        *history_mentioned,
+        *top_rows,
+        *low_canopy,
+    ]:
         key = str(row.get("psgc") or row.get("name"))
         if key in seen:
             continue
@@ -1383,19 +1609,33 @@ def _build_gemini_context(
     lines.extend(["", "STORED REPORTS"])
     if not grounding.reports:
         lines.append("(none)")
-    for report in grounding.reports[:5]:
+    reports_for_context: list[Report] = []
+    seen_report_ids: set[int] = set()
+    for report in [*explicit_reports, *grounding.reports]:
+        if report.id in seen_report_ids:
+            continue
+        seen_report_ids.add(report.id)
+        reports_for_context.append(report)
+    for report in reports_for_context:
         cid = f"report:{report.id}"
-        allowed[cid] = _report_citation(report)
+        attestation = grounding.report_attestations.get(report.id)
+        allowed[cid] = _report_citation(report, attestation)
         recommendation = (report.recommendations or "").strip().replace("\n", " ")
         if len(recommendation) > 320:
             recommendation = recommendation[:317] + "…"
+        attestation_text = (
+            f"confirmed on {attestation.network} for the current version"
+            if attestation is not None
+            else "none for the current version"
+        )
         lines.append(
             f"[{cid}] title={report.title}; type={report.type}; status={report.status}; "
             f"city={report.city}; coverage={report.coverage}; period={report.period_start} to {report.period_end}; "
             f"prepared_by={report.prepared_by}; avg_surface_temp_c={report.avg_surface_temp}; "
             f"peak_temp_c={report.peak_temp}; peak_area={report.peak_area}; "
             f"critical={report.critical_count}; high={report.high_count}; moderate={report.moderate_count}; "
-            f"avg_canopy_pct={report.avg_canopy}; recommendations={recommendation or '(none)'}"
+            f"avg_canopy_pct={report.avg_canopy}; attestation={attestation_text}; "
+            f"recommendations={recommendation or '(none)'}"
         )
     return "\n".join(lines), allowed
 
@@ -1439,8 +1679,11 @@ def _try_gemini(
     grounding: GroundingData,
     question: str,
     history: list[dict[str, str]] | None = None,
+    resolved_mentions: ResolvedMentions | None = None,
 ) -> tuple[GeminiAttempt | None, str | None]:
-    context, allowed = _build_gemini_context(grounding, question, history)
+    context, allowed = _build_gemini_context(
+        grounding, question, history, resolved_mentions
+    )
     city = str(grounding.meta.get("city") or PILOT_CITY)
     history_text = _format_history(history)
     history_block = (
@@ -1512,11 +1755,19 @@ def answer_climate_question(
     *,
     city: str = PILOT_CITY,
     history: list[dict[str, str]] | None = None,
+    mentions: Sequence[tuple[str, str]] | None = None,
     gemini_allowed: bool = True,
     gemini_configured: bool | None = None,
 ) -> ClimateResult:
     """Answer a question: hard refusals -> Gemini -> deterministic fallback."""
-    grounding = load_grounding(db, city)
+    extra_report_ids = [
+        int(identifier)
+        for kind, identifier in (mentions or [])
+        if kind == "report" and identifier.isdigit()
+    ]
+    grounding = load_grounding(
+        db, city, extra_report_ids=extra_report_ids
+    )
     if grounding is None:
         reason = f"No real {city} hotspot snapshot is available yet."
         return ClimateResult(
@@ -1528,6 +1779,7 @@ def answer_climate_question(
             ),
             gemini_attempted=False,
         )
+    resolved_mentions = resolve_climate_mentions(grounding, mentions)
 
     selected_city = str(grounding.meta.get("city") or city)
     pre_refusal = detect_refusal(question, selected_city)
@@ -1547,16 +1799,31 @@ def answer_climate_question(
         else gemini_configured
     )
     if not configured:
-        result = answer_with_rules(grounding, question, history=history)
+        result = answer_with_rules(
+            grounding,
+            question,
+            history=history,
+            resolved_mentions=resolved_mentions,
+        )
         result.fallback_reason = "gemini_not_configured"
         return ClimateResult(answer=result, gemini_attempted=False)
 
     if not gemini_allowed:
-        result = answer_with_rules(grounding, question, history=history)
+        result = answer_with_rules(
+            grounding,
+            question,
+            history=history,
+            resolved_mentions=resolved_mentions,
+        )
         result.fallback_reason = "gemini_daily_limit_reached"
         return ClimateResult(answer=result, gemini_attempted=False)
 
-    attempt, failure = _try_gemini(grounding, question, history=history)
+    attempt, failure = _try_gemini(
+        grounding,
+        question,
+        history=history,
+        resolved_mentions=resolved_mentions,
+    )
     if attempt is not None:
         result = _make_answer(
             grounding,
@@ -1569,6 +1836,11 @@ def answer_climate_question(
         )
         return ClimateResult(answer=result, gemini_attempted=True)
 
-    result = answer_with_rules(grounding, question, history=history)
+    result = answer_with_rules(
+        grounding,
+        question,
+        history=history,
+        resolved_mentions=resolved_mentions,
+    )
     result.fallback_reason = failure or "gemini_unavailable"
     return ClimateResult(answer=result, gemini_attempted=True)

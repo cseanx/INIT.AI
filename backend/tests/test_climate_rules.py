@@ -12,12 +12,13 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
-from app.models import Report, User
+from app.models import Report, ReportAttestation, User
 from app.services.climate_intelligence import (
     answer_with_rules,
     detect_refusal,
     load_grounding,
 )
+from app.services.report_hash import attestation_hash
 
 
 @pytest.fixture()
@@ -198,6 +199,105 @@ def test_report_summary_uses_stored_report(grounding):
     assert "Q3 Urban Heat Island Summary" in result.answer
     assert any(c.kind == "report" and c.label.startswith("Q3") for c in result.citations)
     assert "Prioritize urban tree planting" in result.answer
+    citation = next(c for c in result.citations if c.kind == "report")
+    assert citation.report_id == 7
+    assert citation.attested is False
+    assert citation.explorer_url is None
+    assert "No confirmed Stellar attestation" in result.answer
+
+
+def test_report_citation_only_links_proof_for_current_attested_version(db):
+    report = db.get(Report, 7)
+    assert report is not None
+    contract = "C" + "A" * 55
+    wallet = "G" + "B" * 55
+    old_tx = "a" * 64
+    db.add(
+        ReportAttestation(
+            report_id=7,
+            stellar_hash="f" * 64,
+            tx_hash=old_tx,
+            contract_id=contract,
+            network="testnet",
+            wallet=wallet,
+            status="confirmed",
+        )
+    )
+    db.commit()
+
+    grounding = load_grounding(db)
+    result = answer_with_rules(
+        grounding, "What did the Q3 Urban Heat Island Summary report conclude?"
+    )
+    citation = next(c for c in result.citations if c.kind == "report")
+    assert citation.report_id == 7
+    assert citation.attested is False
+    assert citation.tx_hash is None
+    assert citation.explorer_url is None
+    assert "No confirmed Stellar attestation" in result.answer
+
+    current_tx = "b" * 64
+    db.add(
+        ReportAttestation(
+            report_id=7,
+            stellar_hash=attestation_hash(report),
+            tx_hash=current_tx,
+            contract_id=contract,
+            network="testnet",
+            wallet=wallet,
+            status="confirmed",
+        )
+    )
+    db.commit()
+
+    grounding = load_grounding(db)
+    result = answer_with_rules(
+        grounding, "What did the Q3 Urban Heat Island Summary report conclude?"
+    )
+    citation = next(c for c in result.citations if c.kind == "report")
+    assert citation.report_id == 7
+    assert citation.attested is True
+    assert citation.tx_hash == current_tx
+    assert citation.network == "testnet"
+    assert citation.explorer_url == (
+        f"https://stellar.expert/explorer/testnet/tx/{current_tx}"
+    )
+    assert "Stellar Testnet attestation is confirmed" in result.answer
+
+
+def test_data_aware_suggested_questions_are_answerable(grounding):
+    sorted_items = sorted(
+        grounding.hotspots,
+        key=lambda row: (
+            -float(row.get("temp") or 0),
+            -(row.get("population") if row.get("population") is not None else -1),
+            str(row.get("name") or ""),
+        ),
+    )
+    top = sorted_items[0]
+    tied = [
+        row
+        for row in sorted_items
+        if abs(float(row.get("temp") or 0) - float(top["temp"])) < 0.05
+    ][:3]
+    names = [str(row["name"]) for row in tied]
+    if len(names) == 3:
+        names_text = f"{names[0]}, {names[1]}, and {names[2]}"
+    else:
+        names_text = " and ".join(names)
+    hotspot_count = grounding.summary["hotspot_count"]
+    prompts = [
+        f"Why are {names_text} tied at {float(top['temp']):.1f}°C?",
+        f"Which of the {hotspot_count} active hotspots have the lowest tree cover?",
+        "How many residents live in hotspot barangays?",
+        f"What mitigation actions are recommended for {top['name']}?",
+    ]
+
+    for prompt in prompts:
+        result = answer_with_rules(grounding, prompt)
+        assert result.refused is False, prompt
+        assert result.source == "rules"
+        assert result.citations, prompt
 
 
 def test_help_lists_scope_and_limits(grounding):

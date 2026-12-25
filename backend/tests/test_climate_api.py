@@ -16,8 +16,24 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import User
+from app.models import Report, ReportAttestation, User
 from app.services.gemini_client import GeminiClient, GeminiError
+from app.services.report_hash import attestation_hash
+
+
+def _top_snapshot_barangay(client: TestClient) -> dict:
+    snapshot = client.get(
+        "/api/hotspots/latest", params={"city": "Quezon City"}
+    ).json()
+    rows = [row for row in snapshot["barangays"] if row.get("p90_lst") is not None]
+    return sorted(
+        rows,
+        key=lambda row: (
+            -float(row["p90_lst"]),
+            -float(row.get("population") or 0),
+            str(row.get("name") or "").lower(),
+        ),
+    )[0]
 
 
 @pytest.fixture()
@@ -100,6 +116,87 @@ def test_rules_fallback_answer_and_status(env):
     assert status["geminiUsedToday"] == 0
     assert status["snapshotAvailable"] is True
     assert status["city"] == "Quezon City"
+    assert status["storedReportCount"] == 0
+
+    db.add(
+        Report(
+            title="QC Heat Summary",
+            type="Heat Assessment",
+            status="ready",
+            city="Quezon City",
+        )
+    )
+    db.commit()
+    assert client.get("/api/climate/status").json()["storedReportCount"] == 1
+
+
+def test_report_citations_serialize_report_link_and_only_current_proof(env):
+    client, db, _ = env
+    report = Report(
+        id=7,
+        title="Q3 Heat Summary",
+        type="Quarterly Summary",
+        status="ready",
+        city="Quezon City",
+        coverage="Entire city",
+        period_start="2026-07-01",
+        period_end="2026-07-31",
+        prepared_by="Maria Santos",
+        recommendations="Prioritize tree planting.",
+    )
+    db.add(report)
+    db.flush()
+    contract = "C" + "A" * 55
+    wallet = "G" + "B" * 55
+    db.add(
+        ReportAttestation(
+            report_id=7,
+            stellar_hash="0" * 64,
+            tx_hash="a" * 64,
+            contract_id=contract,
+            network="testnet",
+            wallet=wallet,
+            status="confirmed",
+        )
+    )
+    db.commit()
+
+    question = {"question": "What did the Q3 Heat Summary report conclude?"}
+    first = client.post("/api/climate/ask", json=question)
+    assert first.status_code == 200, first.text
+    citation = next(
+        item for item in first.json()["citations"] if item["kind"] == "report"
+    )
+    assert citation["reportId"] == 7
+    assert citation["attested"] is False
+    assert citation["txHash"] is None
+    assert citation["explorerUrl"] is None
+
+    current_tx = "b" * 64
+    db.add(
+        ReportAttestation(
+            report_id=7,
+            stellar_hash=attestation_hash(report),
+            tx_hash=current_tx,
+            contract_id=contract,
+            network="testnet",
+            wallet=wallet,
+            status="confirmed",
+        )
+    )
+    db.commit()
+    second = client.post("/api/climate/ask", json=question)
+    assert second.status_code == 200, second.text
+    citation = next(
+        item for item in second.json()["citations"] if item["kind"] == "report"
+    )
+    assert citation["reportId"] == 7
+    assert citation["attested"] is True
+    assert citation["txHash"] == current_tx
+    assert citation["network"] == "testnet"
+    assert citation["explorerUrl"] == (
+        f"https://stellar.expert/explorer/testnet/tx/{current_tx}"
+    )
 
 
 def test_gemini_answer_and_quota_accounting(env, monkeypatch):
@@ -240,6 +337,272 @@ def test_climate_rejects_city_outside_ncr(env):
         json={"question": "What are the hottest barangays?", "city": "Cebu City"},
     )
     assert res.status_code == 422
+
+
+def test_mentions_endpoint_returns_city_options(env):
+    client, db, _ = env
+    qc_report = Report(
+        title="QC Heat Summary",
+        type="Heat Assessment",
+        status="ready",
+        city="Quezon City",
+    )
+    manila_report = Report(
+        title="Manila Heat Summary",
+        type="Heat Assessment",
+        status="ready",
+        city="Manila",
+    )
+    db.add_all([qc_report, manila_report])
+    db.commit()
+
+    qc = client.get(
+        "/api/climate/mentions", params={"city": "Quezon City"}
+    )
+    assert qc.status_code == 200, qc.text
+    qc_body = qc.json()
+    assert qc_body["city"] == "Quezon City"
+    assert len(qc_body["barangays"]) > 100
+    top = _top_snapshot_barangay(client)
+    assert qc_body["barangays"][0]["psgc"] == top["psgc"]
+    assert qc_body["barangays"][0]["name"] == top["name"]
+    assert any(report["title"] == "QC Heat Summary" for report in qc_body["reports"])
+    assert all(report["title"] != "Manila Heat Summary" for report in qc_body["reports"])
+
+    manila = client.get("/api/climate/mentions", params={"city": "Manila"})
+    assert manila.status_code == 200
+    assert any(
+        report["title"] == "Manila Heat Summary" for report in manila.json()["reports"]
+    )
+    assert client.get(
+        "/api/climate/mentions", params={"city": "Cebu City"}
+    ).status_code == 422
+
+
+def test_barangay_mention_canonicalizes_by_psgc(env):
+    client, _, _ = env
+    top = _top_snapshot_barangay(client)
+    res = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Explain this place.",
+            "mentions": [{"kind": "barangay", "id": top["psgc"]}],
+        },
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["refused"] is False
+    assert top["name"] in body["answer"]
+    assert any(
+        citation["kind"] == "barangay" and citation["label"] == top["name"]
+        for citation in body["citations"]
+    )
+    assert body["threadId"]
+
+
+def test_report_mention_canonicalizes_by_id(env):
+    client, db, _ = env
+    db.add(
+        Report(
+            id=7,
+            title="Q3 Heat Summary",
+            type="Quarterly Summary",
+            status="ready",
+            city="Quezon City",
+            coverage="Entire city",
+            period_start="2026-07-01",
+            period_end="2026-07-31",
+            prepared_by="Maria Santos",
+            recommendations="Prioritize tree planting.",
+        )
+    )
+    db.commit()
+    res = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Summarize this.",
+            "mentions": [{"kind": "report", "id": "7"}],
+        },
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["refused"] is False
+    assert "Q3 Heat Summary" in body["answer"]
+    citation = next(
+        item for item in body["citations"] if item["kind"] == "report"
+    )
+    assert citation["reportId"] == 7
+
+
+def test_invalid_mentions_return_422_without_consuming_quota(env):
+    client, db, _ = env
+    bad_barangay = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Explain this place.",
+            "mentions": [{"kind": "barangay", "id": "0000000000"}],
+        },
+    )
+    assert bad_barangay.status_code == 422
+    bad_report = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Summarize this.",
+            "mentions": [{"kind": "report", "id": "9999"}],
+        },
+    )
+    assert bad_report.status_code == 422
+    manila_report = Report(
+        title="Manila Summary",
+        type="Heat Assessment",
+        status="ready",
+        city="Manila",
+    )
+    db.add(manila_report)
+    db.commit()
+    wrong_city = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Summarize this.",
+            "city": "Quezon City",
+            "mentions": [{"kind": "report", "id": str(manila_report.id)}],
+        },
+    )
+    assert wrong_city.status_code == 422
+    status = client.get("/api/climate/status").json()
+    assert status["queriesUsedToday"] == 0
+
+
+def test_ask_persists_thread_and_followup_turns(env):
+    client, _, _ = env
+    first = client.post(
+        "/api/climate/ask", json={"question": "What are the hottest barangays?"}
+    )
+    assert first.status_code == 200, first.text
+    first_body = first.json()
+    thread_id = first_body["threadId"]
+    assert isinstance(thread_id, int)
+    assert first_body["threadTitle"] == "What are the hottest barangays?"
+
+    listed = client.get(
+        "/api/climate/threads", params={"city": "Quezon City"}
+    )
+    assert listed.status_code == 200
+    summaries = listed.json()
+    assert len(summaries) == 1
+    assert summaries[0]["id"] == thread_id
+    assert summaries[0]["turnCount"] == 1
+
+    detail = client.get(f"/api/climate/threads/{thread_id}")
+    assert detail.status_code == 200
+    detail_body = detail.json()
+    assert detail_body["title"] == "What are the hottest barangays?"
+    assert len(detail_body["turns"]) == 1
+    assert detail_body["turns"][0]["question"] == "What are the hottest barangays?"
+    assert detail_body["turns"][0]["answer"]["source"] == "rules"
+    assert detail_body["turns"][0]["answer"]["citations"]
+
+    second = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Tell me more about the first one.",
+            "threadId": thread_id,
+        },
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["threadId"] == thread_id
+    assert second.json()["threadTitle"] == "What are the hottest barangays?"
+
+    summaries = client.get(
+        "/api/climate/threads", params={"city": "Quezon City"}
+    ).json()
+    assert len(summaries) == 1
+    assert summaries[0]["turnCount"] == 2
+    detail = client.get(f"/api/climate/threads/{thread_id}").json()
+    assert len(detail["turns"]) == 2
+    assert detail["turns"][1]["question"] == "Tell me more about the first one."
+    stored_answer = detail["turns"][0]["answer"]
+    assert stored_answer.get("threadId") is None
+    assert stored_answer.get("queriesRemaining") is None
+    assert stored_answer.get("geminiRemaining") is None
+
+
+def test_threads_are_private_to_owner_and_city(env):
+    client, db, owner = env
+    res = client.post(
+        "/api/climate/ask", json={"question": "What are the hottest barangays?"}
+    )
+    thread_id = res.json()["threadId"]
+    assert client.get(
+        "/api/climate/threads", params={"city": "Manila"}
+    ).json() == []
+
+    other = User(
+        email="other@init.ai",
+        name="Other",
+        password_hash="x",
+        role="Climate Analyst",
+    )
+    db.add(other)
+    db.commit()
+    db.refresh(other)
+    app.dependency_overrides[get_current_user] = lambda: other
+    try:
+        assert client.get(
+            "/api/climate/threads", params={"city": "Quezon City"}
+        ).json() == []
+        assert client.get(f"/api/climate/threads/{thread_id}").status_code == 404
+        assert client.delete(f"/api/climate/threads/{thread_id}").status_code == 404
+        follow_up = client.post(
+            "/api/climate/ask",
+            json={
+                "question": "What about the second one?",
+                "threadId": thread_id,
+            },
+        )
+        assert follow_up.status_code == 404
+        assert client.get("/api/climate/status").json()["queriesUsedToday"] == 0
+    finally:
+        app.dependency_overrides[get_current_user] = lambda: owner
+
+    assert client.delete(f"/api/climate/threads/{thread_id}").status_code == 204
+    assert client.get(f"/api/climate/threads/{thread_id}").status_code == 404
+    assert client.get(
+        "/api/climate/threads", params={"city": "Quezon City"}
+    ).json() == []
+
+
+def test_thread_followup_uses_server_stored_history(env, monkeypatch):
+    client, _, _ = env
+    first = client.post(
+        "/api/climate/ask", json={"question": "What are the hottest barangays?"}
+    )
+    thread_id = first.json()["threadId"]
+    captured = {}
+
+    def fake_generate(self, **kwargs):
+        captured["prompt"] = kwargs["user_prompt"]
+        return {
+            "answer": "Santo Domingo remains the hottest hotspot in the snapshot.",
+            "citationIds": ["snapshot"],
+            "refused": False,
+            "refusalReason": "",
+        }
+
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(GeminiClient, "generate_json", fake_generate)
+    second = client.post(
+        "/api/climate/ask",
+        json={
+            "question": "Tell me more about it.",
+            "threadId": thread_id,
+            "history": [],
+        },
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["source"] == "gemini"
+    assert "What are the hottest barangays?" in captured["prompt"]
+    assert "Highest p90 daytime land-surface temperatures" in captured["prompt"]
 
 
 def test_climate_accepts_history_and_bounds_it(env, monkeypatch):
