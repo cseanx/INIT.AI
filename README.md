@@ -41,7 +41,7 @@ npm run docs:build # static build -> docs-site/dist
 
 - All chart instances are destroyed on unmount (`components/common/ChartCanvas.tsx`).
 - Pages are lazy-loaded; Chart.js is split into its own chunk.
-- The Heat Map's LST overlay is real NASA GIBS MODIS daily or 8-day land-surface temperature (1 km, day/night, about a three-to-four-day daily delay), rendered on the INIT.AI 10-40°C color scale. The NCR 8-day hotspot snapshots are real too: raw NASA MODIS Aqua `MYD11A2` daytime LST with `QC_Day` clear-sky filtering, a p90 per PSA/NAMRIA barangay across all 17 NCR LGUs, and ESA WorldCover 2021 land-cover fractions. Hotspots are 1 km satellite pixels, not barangay sensors. Dashboard aggregates, canopy current cover, mitigation recommendations, inspector readings, and report metrics derive from the selected city's snapshot; historical canopy change, population exposure, and hourly temperature remain explicitly unavailable.
+- The Heat Map's LST overlay is real NASA GIBS MODIS daily or 8-day land-surface temperature (1 km, day/night, about a three-to-four-day daily delay), rendered on the INIT.AI 10-40°C color scale. The NCR 8-day hotspot snapshots are real too: raw NASA MODIS Aqua `MYD11A2` daytime LST with `QC_Day` clear-sky filtering, a p90 per PSA/NAMRIA barangay across all 17 NCR LGUs, and ESA WorldCover 2021 reference land-cover fractions. Population exposure joins WorldPop 2020 UN-adjusted constrained 100 m estimates to barangay polygons. A separate Sentinel-2 L2A dry-season (January–May) canopy proxy series covers 2019–2026 at 40 m, threshold-calibrated to WorldCover 2021 tree cover; it is a screening estimate, not an official tree-cover census, and year-to-year shifts include phenology, atmosphere, and cloud-mask noise. Hotspots are 1 km satellite pixels, not barangay sensors. Dashboard aggregates, canopy reference and proxy metrics, population exposure, mitigation recommendations, inspector readings, and report metrics derive from the selected city's snapshot. Tracked mitigation interventions store team-entered status, budget, and optional report links. Hourly temperature, air temperature, weather forecasts, verified tree loss, and verified cooling-per-peso estimates remain explicitly unavailable.
 
 
 ## 1. The Problem
@@ -102,29 +102,56 @@ composite on the Microsoft Planetary Computer:
   `faeldon/philippines-json-maps` (PSGC 3Q 2026), treated as indicative
   boundaries. Manila's sub-municipalities are excluded; only barangay polygons
   are used.
-- **Canopy context:** ESA WorldCover 2021 tree and built-up fractions. A
-  historical canopy epoch is not part of the pilot, so five-year canopy change
-  shows an unavailable state.
+- **Canopy reference and annual proxy:** static tree and built-up fractions come
+  from ESA WorldCover 2021 v200 (10 m source sampled at 50 m) and remain the
+  reference map for heat, hotspot, and priority metrics. A separate Sentinel-2
+  L2A dry-season (January–May) canopy proxy series covers 2019–2026: annual
+  clear-sky median NDVI at 40 m, with one threshold calibrated against the
+  WorldCover 2021 tree class and applied to every year. The 2021 proxy is
+  validated NCR-wide against WorldCover 2021 (barangay r ≈ 0.90, MAE ≈ 2.4 pp;
+  pixel F1 ≈ 0.68). Proxy values are screening estimates, not an official
+  tree-cover census or verified tree loss/gain; year-to-year shifts include
+  phenology, atmosphere, cloud-mask noise, and a threshold that favors tree
+  recall. The Canopy Explorer compares any two years, exports CSV, and keeps
+  unavailable barangay-years explicitly blank rather than imputed.
+- **Population exposure:** WorldPop 2020 UN-adjusted constrained 100 m estimates
+  are area-weighted onto barangay polygons. Residents are grouped by their
+  barangay's p90 LST severity class for ranking and mitigation priority; the
+  count is an area-based estimate, not a census or health-risk estimate.
 - **Severity:** per-city quantiles of p90 LST, so labels describe each snapshot
   relative to its own city, not an absolute health standard.
 - **Resolution:** 1 km satellite pixels. A barangay reading is a zonal summary
   of those pixels and must not be read as a barangay-level sensor.
 - **Snapshot summary:** every barangay, including below-threshold and no-data
-  areas, plus city means, severity counts, and WorldCover land-cover shares.
+  areas, plus city means, severity counts, WorldPop exposure totals, the
+  annual canopy proxy series and validation, and WorldCover land-cover shares.
 - **Provenance:** each city snapshot carries a SHA-256 `snapshot_hash`. Reports
   pin the period, method version, and hash that produced their metrics.
 - **Mitigation:** recommendations are rule-based from measured heat, tree cover,
-  and built-up share. No cooling estimate is claimed until a verified model is
-  added.
+  built-up share, and residents exposed (WorldPop 2020), ranked by severity then
+  residents then p90 heat. Teams can turn recommendations into tracked
+  interventions with planned/in-progress/completed status, a PHP budget, and an
+  optional link to a saved report. No verified cooling or cooling-per-peso
+  estimate is claimed until a validated model is added.
 
 Non-NCR cities show an explicit unavailable state. Snapshots are refreshed by
-`python -m app.jobs.hotspots_ncr --persist` from `backend/`; the API serves the
-newest persisted snapshot per city and the frontend falls back to the bundled
-JSON in `public/data/hotspots_ncr/`.
+`python -m app.jobs.hotspots_ncr --persist` from `backend/`; it selects the
+newest MODIS 8-day composite that covers every NCR LGU with enough clear-sky
+pixels, downloads/caches the WorldPop raster (overridable with
+`INITAI_WORLDPOP_RASTER`), samples the WorldCover 2021 reference map, and builds
+the Sentinel-2 dry-season canopy proxy series (composites cached under
+`backend/.cache/canopy/`; `INITAI_CANOPY_CACHE=0` forces a refresh). The API
+serves the newest persisted snapshot per city and the frontend falls back to
+the bundled JSON in `public/data/hotspots_ncr/`.
 
 ### Heat Canopy Analysis
 
-Analyzes the relationship between vegetation coverage and urban heat, helping identify areas where low canopy coverage may contribute to elevated temperatures.
+The Canopy Explorer combines a clickable barangay choropleth for any two proxy
+years (2019–2026) with cover/change layers, quick 1/3/5-year and max presets, a
+barangay inspector with the full annual series and heat overlap, a searchable
+sortable table, CSV export, and a validation/caveats card. WorldCover 2021
+remains the reference tree-cover map for heat and priority logic; the Sentinel-2
+dry-season proxy is shown separately and never silently mixed with it.
 
 ### Barangay Analysis
 
@@ -713,19 +740,20 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 
 **Live now**
 
-- Real NCR 8-day pilot snapshots from NASA MODIS Aqua `MYD11A2` and ESA WorldCover 2021, covering all 17 cities and municipalities (1,715 barangays) with `QC_Day` clear-sky filtering, p90 land-surface temperature, per-city quantiles, and a SHA-256 snapshot hash per city.
+- Real NCR 8-day pilot snapshots from NASA MODIS Aqua `MYD11A2`, ESA WorldCover 2021 reference land cover, a separate Sentinel-2 dry-season canopy proxy series (2019–2026), and WorldPop 2020, covering all 17 cities and municipalities (1,715 barangays) with `QC_Day` clear-sky filtering, p90 land-surface temperature, per-city quantiles, population exposure, and a SHA-256 snapshot hash per city.
 - React workspace covering Dashboard, Heat Map (NASA GIBS LST overlay + hotspot mode), Hotspots, Canopy Analysis, Mitigation, Climate Intelligence assistant, Reports, Transactions, and Settings.
 - Report workflow with server-authoritative canonicalization (`initai-canonical-v1`), revision-safe wallet attestation on Stellar Testnet v3, field-level change detection, attempt tracking, pending recovery, and JSON proof receipts.
 - Public verification at `/verify` by report digest, transaction hash, proof link, Stellar Expert URL, or receipt file, with direct Soroban `verify(hash)` readback, a searchable confirmed-proof directory/adoption snapshot, downloadable/printable proof receipts, and receipt-file mismatch comparison; no login required.
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
-- Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, conversation memory for follow-ups, citation/number validation, explicit out-of-scope refusals, and per-user daily quotas.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 188 tracked backend tests, and 137 frontend tests across 20 files.
+- Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, conversation memory for follow-ups, citation/number validation, exposure and 2019–2026 canopy-proxy answers with caveats, explicit out-of-scope refusals, and per-user daily quotas.
+- Mitigation tracking: planned, in-progress, and completed interventions per barangay with team-entered PHP budget, ownership, and optional links to saved reports; cooling impact and cost-effectiveness are not modeled.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 218 backend tests, and 139 passing frontend tests.
 - Production usage: 13 on-chain attestations on v3 (3 smoke-test records + 9 production wallet-submitted attestations across 8 distinct wallets).
 
 **In progress / not yet available**
 
 - Expansion beyond the National Capital Region; non-NCR cities show an explicit unavailable state.
-- Historical five-year canopy change, population exposure, hourly temperature, and a verified cooling model.
+- Hourly or air temperature, verified tree loss or canopy outside the 2019–2026 Sentinel-2 proxy series, and a verified cooling or cooling-per-peso model (tracked budgets are team-entered records, not modeled costs).
 - Mainnet deployment and production audit; the code is Mainnet-capable behind an explicit two-key opt-in, but no Mainnet contract is deployed.
 
 Features that are not connected yet show an explicit unavailable or preview state rather than estimating a value.

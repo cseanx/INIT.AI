@@ -25,8 +25,9 @@ report existed in an exact form at a specific ledger time.
    hotspot choropleth.
 4. **Hotspots** — ranked high-heat barangays from the current Quezon City
    satellite snapshot.
-5. **Canopy Analysis** — current tree cover and where low vegetation may be
-   driving heat.
+5. **Canopy Analysis** — WorldCover 2021 reference tree cover plus a separate
+   2019–2026 Sentinel-2 dry-season canopy proxy explorer with year comparisons,
+   barangay inspection, CSV export, and validation caveats.
 6. **Mitigation** — tracked projects and rule-based recommendations from the
    measured snapshot.
 

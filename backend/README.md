@@ -113,19 +113,35 @@ fallback and triggers deployment. Manual runs can enable **force** to rebuild
 and persist the current period even when it is already bundled.
 
 The job reads NASA MODIS Aqua `MYD11A2` 8-day daytime LST and `QC_Day` from the
-Microsoft Planetary Computer, computes zonal p90 values for all 1,715
+Microsoft Planetary Computer, selects the newest composite that has enough
+clear-sky pixels for every NCR LGU, computes zonal p90 values for all 1,715
 PSA/NAMRIA barangays across NCR (`app/data/barangays_ncr.geojson`, sourced
-from `faeldon/philippines-json-maps` PSGC 3Q 2026), joins ESA WorldCover 2021
-land-cover fractions, and derives severity from per-city quantiles. It needs
-network access but no API key. A barangay needs at least 30% clear-sky pixels;
-otherwise it is reported as missing data rather than estimated.
+from `faeldon/philippines-json-maps` PSGC 3Q 2026), samples ESA WorldCover 2021
+v200 reference land-cover fractions (`app/jobs/decision_layers.py`), and
+area-weights WorldPop 2020 UN-adjusted constrained 100 m population estimates to
+each barangay. It also builds a separate Sentinel-2 L2A dry-season (January–May)
+canopy proxy series for 2019–2026 at 40 m (`app/jobs/canopy_series.py`): annual
+clear-sky median NDVI, a single NDVI threshold calibrated against WorldCover
+2021 tree pixels and applied to every year, and validation against the 2021
+reference. Severity comes from per-city quantiles. It needs network access but
+no API key. A barangay needs at least 30% clear-sky pixels; otherwise it is
+reported as missing data rather than estimated. WorldPop is downloaded once to
+`backend/.cache/worldpop/` (override with `INITAI_WORLDPOP_RASTER`); annual
+Sentinel-2 composites are cached under `backend/.cache/canopy/` (`INITAI_CANOPY_CACHE=0`
+forces recompute; `INITAI_CANOPY_CACHE_ALL=1` also caches 2026). Both caches are
+gitignored.
 
-Each city payload includes every barangay (not just hotspots), a city summary,
-land-cover composition, mitigation recommendations, and a SHA-256
-`snapshot_hash` (`method_version = ncr-8day-v1`,
-`summary_version = ncr-summary-v1`). Report creation recomputes its metrics
-server-side from that city's snapshot and stores the hash, period, and method
-version as provenance; the client cannot submit its own environmental numbers.
+Each city payload includes every barangay (not just hotspots), population,
+`tree_cover_pct` (WorldCover 2021 reference), `canopy_years` (2019–2026 proxy),
+`canopy_proxy_latest_pct`, `canopy_proxy_change_pp`, a city summary with
+WorldPop exposure totals and `canopy_series` metadata/validation/statistics,
+land-cover composition, mitigation recommendations with residents exposed, and a
+SHA-256 `snapshot_hash` (`method_version = ncr-8day-v3`,
+`summary_version = ncr-summary-v3`). Proxy values are screening estimates and
+are never mixed into the WorldCover 2021 reference map. Report creation
+recomputes its metrics server-side from that city's snapshot and stores the
+hash, period, and method version as provenance; the client cannot submit its own
+environmental numbers.
 
 Bundled files are also copied to `../public/data/hotspots_ncr/` for the
 frontend fallback, with the legacy QC alias at
@@ -180,6 +196,10 @@ All routes are mounted under `/api`.
 | GET    | /api/hotspots/latest?city=Quezon%20City | - | Newest real hotspot snapshot (DB, else bundled JSON) |
 | GET    | /api/preferences | ✓ | Get the current user's preferences |
 | PUT    | /api/preferences | ✓ | Update the current user's preferences |
+| GET    | /api/mitigation/projects?city=Quezon%20City | ✓ | Tracked mitigation interventions with linked report summary |
+| POST   | /api/mitigation/projects | ✓ | Create a tracked intervention (owner assigned server-side) |
+| PATCH  | /api/mitigation/projects/{id} | ✓ | Update status, budget, location, notes, or report link (owner or LGU Administrator) |
+| DELETE | /api/mitigation/projects/{id} | ✓ | Delete a tracked intervention (owner or LGU Administrator) |
 | GET    | /api/reports | – | Reports, newest first (incl. attestation summary) |
 | GET    | /api/reports/{id} | – | Single report |
 | POST   | /api/reports | ✓ | Create a report (owner assigned server-side) |
@@ -197,13 +217,16 @@ All routes are mounted under `/api`.
 
 ## Climate Intelligence (grounded Gemini + rules fallback)
 
-`POST /api/climate/ask` answers questions over the latest Quezon City hotspot
-snapshot, its mitigation recommendations, and stored reports. It never uses
-open-web knowledge or invents measurements.
+`POST /api/climate/ask` answers questions over the selected NCR city's latest
+hotspot snapshot, its mitigation recommendations, and stored reports for that
+city. It never uses open-web knowledge or invents measurements.
 
-1. Hard scope checks refuse questions about other cities, population exposure,
-   historical canopy change, air/weather/hourly data, cooling/cost estimates,
-   and health/legal advice before any model call.
+1. Hard scope checks refuse questions about other cities/non-NCR areas,
+   verified tree loss/deforestation, canopy before 2019 or after 2026,
+   air/weather/hourly data, cooling/cost estimates, and health/legal advice
+   before any model call. WorldPop 2020 exposure, the ESA WorldCover 2021
+   reference, and the separate Sentinel-2 dry-season canopy proxy (2019–2026)
+   are grounded in the snapshot and answered with their caveats.
 2. When `GEMINI_API_KEY` is configured, a compact context of relevant snapshot
    rows (top/low-canopy/named barangays), summary metrics, recommendations, and
    recent reports is sent to Gemini with a strict grounded prompt and JSON
