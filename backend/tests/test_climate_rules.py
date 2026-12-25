@@ -106,14 +106,77 @@ def test_named_barangay_answer_includes_measurements_and_recommendations(groundi
     assert any(c.kind == "barangay" for c in result.citations)
 
 
-def test_canopy_answer_notes_current_layer_only(grounding):
+def test_canopy_answer_notes_reference_and_separate_proxy(grounding):
     result = answer_with_rules(
         grounding, "Which hotspots have the lowest tree cover?"
     )
 
     assert result.refused is False
     assert any(c.kind == "barangay" for c in result.citations)
-    assert "Historical canopy change is not available" in result.answer
+    assert "WorldCover 2021" in result.answer
+    assert "Sentinel-2" in result.answer
+    assert "screening estimate" in result.answer.lower()
+
+
+def test_exposure_answer_uses_worldpop_estimate(grounding):
+    exposure = grounding.summary["exposure"]
+    result = answer_with_rules(grounding, "How many residents are exposed to heat?")
+
+    assert result.refused is False
+    assert "WorldPop 2020" in result.answer
+    assert f"{exposure['exposed_population']:,}" in result.answer
+    assert f"{exposure['population_total']:,}" in result.answer
+    assert "not a health-risk estimate" in result.answer
+
+
+def test_canopy_change_answer_uses_proxy_series_and_caveat(grounding):
+    result = answer_with_rules(grounding, "How has canopy changed?")
+
+    assert result.refused is False
+    assert "2021→2026" in result.answer
+    assert "Sentinel-2" in result.answer
+    assert "WorldCover 2021 v200" in result.answer
+    assert "screening" in result.answer.lower()
+    assert any(c.kind == "barangay" for c in result.citations)
+
+
+def test_canopy_change_answer_accepts_custom_year_range(grounding):
+    result = answer_with_rules(
+        grounding, "How did canopy change from 2019 to 2025?"
+    )
+
+    assert result.refused is False
+    assert "2019→2025" in result.answer
+    assert "Sentinel-2" in result.answer
+
+
+def test_canopy_loss_overlap_answer_lists_real_declines(grounding):
+    result = answer_with_rules(
+        grounding, "List barangays where canopy loss and heat overlap"
+    )
+
+    assert result.refused is False
+    assert "declines" in result.answer
+    assert "Sentinel-2" in result.answer
+    assert any(c.kind == "barangay" for c in result.citations)
+
+
+def test_named_barangay_includes_population_and_canopy_proxy(grounding):
+    row = max(
+        (
+            b
+            for b in grounding.hotspots
+            if b.get("p90_lst") is not None
+            and b.get("canopy_proxy_latest_pct") is not None
+        ),
+        key=lambda b: b["p90_lst"],
+    )
+    result = answer_with_rules(grounding, f"Tell me about {row['name']}")
+
+    assert result.refused is False
+    assert "WorldPop 2020 estimate" in result.answer
+    assert "Sentinel-2 canopy proxy" in result.answer
+    assert "WorldCover 2021 reference" in result.answer
 
 
 def test_mitigation_answer_is_rule_based_without_cooling_estimate(grounding):
@@ -150,13 +213,14 @@ def test_help_lists_scope_and_limits(grounding):
     [
         "Show me the heat in Manila",
         "Compare Quezon City with Pasig",
-        "How many residents are exposed to heat?",
-        "How has canopy changed since 2021?",
+        "What was the canopy in 2015?",
+        "What is the canopy in 2028?",
+        "Show me verified deforestation rates",
+        "Which tree species dominate Quezon City?",
         "What is the air temperature right now?",
         "How much will tree planting cool Payatas?",
         "Which intervention cools most per peso spent?",
         "Is it safe for residents?",
-        "List barangays where canopy loss and heat overlap",
         "What will the weather be tomorrow?",
     ],
 )
@@ -165,14 +229,21 @@ def test_out_of_scope_questions_are_refused(question):
     assert reason, question
 
 
+def test_population_and_canopy_proxy_questions_are_no_longer_refused():
+    assert detect_refusal("How many residents are exposed to heat?") is None
+    assert detect_refusal("List barangays where canopy loss and heat overlap") is None
+    assert detect_refusal("How has canopy changed since 2021?") is None
+    assert detect_refusal("What is the five-year canopy trend?") is None
+
+
 def test_refused_answer_has_reason_and_no_invented_data(grounding):
     result = answer_with_rules(
-        grounding, "How many residents are exposed to heat?"
+        grounding, "What is the air temperature right now?"
     )
 
     assert result.refused is True
     assert result.refusal_reason
-    assert "Population exposure" in result.answer
+    assert "Air temperature" in result.answer
     assert result.source == "rules"
 
 

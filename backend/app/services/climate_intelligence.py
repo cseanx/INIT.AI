@@ -8,6 +8,7 @@ against that context, and any failure falls back to the rule engine.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import unicodedata
@@ -46,7 +47,8 @@ Rules:
 - Use only numbers and facts present in DATA. Never estimate, extrapolate, or invent values.
 - Temperatures are satellite land-surface temperatures (1 km pixels), not air temperature or heat index. Barangay readings are zonal summaries, never barangay sensors.
 - Severity labels are relative city quantiles from this snapshot, not health or legal standards.
-- Do not claim cooling amounts, costs, budgets, health outcomes, legal conclusions, historical canopy change, population exposure, weather forecasts, hourly/real-time readings, or data for other LGUs/cities. If asked for any of those, set refused=true and give a short refusalReason.
+- Population exposure is a WorldPop 2020 UN-adjusted constrained 100 m estimate grouped by barangay severity; it is not a health-risk estimate or census count. Canopy data has two separate sources that must not be mixed: ESA WorldCover 2021 v200 is the static reference tree-cover map, and a separate Sentinel-2 L2A dry-season (January-May) canopy proxy covers 2019-2026, calibrated to WorldCover 2021. Proxy values are screening estimates; year-to-year differences include phenology, atmosphere, and cloud-mask noise and are not verified tree loss or gain. Clearly label which source each canopy number comes from, and state that WorldCover 2021 remains the reference map.
+- Do not claim cooling amounts, intervention costs, health outcomes, legal conclusions, weather forecasts, hourly/real-time readings, or data for other LGUs/cities. If asked for any of those, set refused=true and give a short refusalReason.
 - If the question cannot be answered from DATA or is unrelated, set refused=true with a short refusalReason and a brief helpful answer.
 - Cite supporting DATA ids exactly as written in square brackets (for example: snapshot, barangay:1381300054, report:7, mitigation:...). Put them in citationIds. Include "snapshot" whenever the answer uses snapshot metrics.
 - CONVERSATION HISTORY may be used only to understand follow-up references (for example "the second one" or "that barangay"). All facts and numbers must still come from DATA, never from history.
@@ -275,11 +277,17 @@ def _mentioned_ncr_places(question: str) -> list[str]:
         if re.search(pattern, scan):
             found.append(city)
     return found
-_HISTORICAL_CANOPY_RE = re.compile(
-    r"canopy\s+(loss|change|increase|decrease|trend)|tree\s*cover\s+(loss|change|increase|decrease)"
-    r"|since\s+(19|20)\d\d|five[-\s]?year|5[-\s]?year|multi[-\s]?year|"
-    r"historical\s+canopy|deforestation",
+_UNAVAILABLE_CANOPY_RE = re.compile(
+    r"verified\s+(?:tree|canopy|forest|deforestation)|"
+    r"deforestation\s+(?:rate|map|driver|extent)|"
+    r"(?:before|prior\s+to|pre)[-\s]?2019|since\s+(?:19\d\d|20[01]\d|2018)\b|"
+    r"(?:after|post)[-\s]?(?:2026|2027)|in\s+2027|"
+    r"(?:tree|canopy)\s+(?:species|height|health|age|biomass)|"
+    r"(?:species|height|health|age)\s+(?:of\s+)?(?:the\s+)?(?:trees?|canopy)",
     re.IGNORECASE,
+)
+_CANOPY_YEAR_OUT_OF_RANGE_RE = re.compile(
+    r"\b(?:19\d\d|200\d|201[0-8]|202[7-9]|203\d)\b"
 )
 _POPULATION_RE = re.compile(
     r"\bpopulation\b|\bresidents\b|\bpeople\b|\bexposure\b|\bexposed\b|"
@@ -346,12 +354,17 @@ def detect_refusal(question: str, city: str = PILOT_CITY) -> str | None:
             "Capital Region (NCR) only; no data outside NCR is available."
         )
     report_question = bool(_REPORT_QUESTION_RE.search(question))
-    if _POPULATION_RE.search(question) and not report_question:
-        return "Population exposure is not part of this pilot."
-    if _HISTORICAL_CANOPY_RE.search(question) and not report_question:
+    canopy_out_of_range = bool(_CANOPY_RE.search(question)) and bool(
+        _CANOPY_YEAR_OUT_OF_RANGE_RE.search(question)
+    )
+    if (
+        _UNAVAILABLE_CANOPY_RE.search(question) or canopy_out_of_range
+    ) and not report_question:
         return (
-            "Historical canopy change is not available in this pilot; only the "
-            "current WorldCover 2021 canopy layer is available."
+            "The annual canopy proxy covers 2019-2026 only (Sentinel-2 "
+            "dry-season screening estimates calibrated to ESA WorldCover 2021). "
+            "Verified tree loss, deforestation, species/height, or years outside "
+            "2019-2026 are not part of this pilot."
         )
     if _LIVE_WEATHER_RE.search(question):
         return (
@@ -361,8 +374,9 @@ def detect_refusal(question: str, city: str = PILOT_CITY) -> str | None:
         )
     if _COOLING_COST_RE.search(question):
         return (
-            "No verified cooling estimate, cost, or budget model is available "
-            "for these interventions in this pilot."
+            "No verified cooling estimate, cost, or cost-effectiveness model is "
+            "available for these interventions. Tracked project budgets on the "
+            "Mitigation page are manually entered and do not estimate cooling impact."
         )
     if _HEALTH_LEGAL_RE.search(question):
         return (
@@ -418,6 +432,7 @@ def _recs_for(grounding: GroundingData, name: str) -> list[dict[str, Any]]:
         recs,
         key=lambda rec: (
             priority_order.get(str(rec.get("priority")), 9),
+            -float(rec.get("population_exposed") or 0),
             -float(rec.get("p90_lst") or 0),
         ),
     )
@@ -429,9 +444,17 @@ def _ordered_recs(grounding: GroundingData) -> list[dict[str, Any]]:
         grounding.recommendations,
         key=lambda rec: (
             priority_order.get(str(rec.get("priority")), 9),
+            -float(rec.get("population_exposed") or 0),
             -float(rec.get("p90_lst") or 0),
         ),
     )
+
+
+def _fmt_int(value: Any) -> str:
+    try:
+        return f"{int(round(float(value))):,}"
+    except (TypeError, ValueError):
+        return "—"
 
 
 def _row_bullet(row: dict[str, Any]) -> str:
@@ -442,13 +465,131 @@ def _row_bullet(row: dict[str, Any]) -> str:
     built = _fmt(row.get("built_pct"))
     text = (
         f"- {row.get('name')}: {p90}°C p90 (mean {mean}°C), {severity}, "
-        f"tree cover {tree}%, built-up {built}%"
+        f"tree cover {tree}% (WorldCover 2021 reference), built-up {built}%"
     )
+    if isinstance(row.get("population"), (int, float)):
+        text += f", population {_fmt_int(row.get('population'))} (WorldPop 2020)"
+    proxy_latest = row.get("canopy_proxy_latest_pct")
+    if isinstance(proxy_latest, (int, float)):
+        change = row.get("canopy_proxy_change_pp")
+        text += f", Sentinel-2 canopy proxy {_fmt(proxy_latest)}% latest"
+        if isinstance(change, (int, float)):
+            text += f" ({float(change):+.1f} pp vs 2021 proxy baseline)"
     if row.get("sample_confidence"):
         text += f", {row.get('sample_confidence')} confidence"
     if row.get("driver"):
         text += f" — {row.get('driver')}"
     return text + "."
+
+
+def _canopy_series(grounding: GroundingData) -> dict[str, Any] | None:
+    series = grounding.summary.get("canopy_series")
+    return series if isinstance(series, dict) else None
+
+
+def _canopy_year(row: dict[str, Any], year: int) -> float | None:
+    years = row.get("canopy_years")
+    if not isinstance(years, dict):
+        return None
+    value = years.get(str(year))
+    return float(value) if isinstance(value, (int, float)) else None
+
+
+def _area_weighted_canopy(
+    grounding: GroundingData, year: int
+) -> tuple[float | None, int]:
+    entries: list[tuple[float, float]] = []
+    for row in grounding.barangays:
+        value = _canopy_year(row, year)
+        if value is None:
+            continue
+        area = row.get("area")
+        entries.append(
+            (value, float(area) if isinstance(area, (int, float)) and area > 0 else 0.0)
+        )
+    if not entries:
+        return None, 0
+    with_area = [(value, area) for value, area in entries if area > 0]
+    if with_area:
+        total = sum(area for _, area in with_area)
+        mean = sum(value * area for value, area in with_area) / total
+    else:
+        mean = sum(value for value, _ in entries) / len(entries)
+    return mean, len(entries)
+
+
+def _canopy_proxy_years(
+    grounding: GroundingData, question: str, baseline: int, latest: int
+) -> tuple[int, int]:
+    series = _canopy_series(grounding) or {}
+    raw_years = series.get("years")
+    valid = (
+        [int(year) for year in raw_years if isinstance(year, (int, float))]
+        if isinstance(raw_years, list)
+        else []
+    )
+    mentioned = [
+        int(year)
+        for year in re.findall(r"\b(20\d{2})\b", question)
+        if (not valid or int(year) in valid)
+    ]
+    if len(mentioned) >= 2:
+        return mentioned[0], mentioned[-1]
+    if len(mentioned) == 1:
+        year = mentioned[0]
+        lowered = question.lower()
+        if re.search(r"\b(since|from)\b", lowered):
+            return year, latest
+        return baseline, year
+    return baseline, latest
+
+
+def _proxy_caveat(grounding: GroundingData) -> str:
+    series = _canopy_series(grounding) or {}
+    validation = series.get("validation") if isinstance(series.get("validation"), dict) else {}
+    validation_bits: list[str] = []
+    if validation.get("mae_pp") is not None:
+        validation_bits.append(f"MAE {_fmt(validation.get('mae_pp'))} pp")
+    if validation.get("correlation") is not None:
+        validation_bits.append(f"r = {_fmt(validation.get('correlation'), 2)}")
+    validation_text = (
+        f" 2021 proxy validation vs WorldCover 2021: {', '.join(validation_bits)}."
+        if validation_bits
+        else ""
+    )
+    return (
+        "Source: Sentinel-2 L2A dry-season (January-May) annual median NDVI proxy "
+        f"({_fmt(series.get('resolution_m'))} m sampling, threshold "
+        f"{_fmt(series.get('threshold'), 2)}) calibrated to ESA WorldCover 2021 v200."
+        f"{validation_text} Proxy values are screening estimates; year-to-year shifts "
+        "include phenology, atmosphere, and cloud-mask noise and are not verified tree "
+        "loss or gain. ESA WorldCover 2021 remains the reference canopy map."
+    )
+
+
+def _proxy_summary_line(
+    grounding: GroundingData, base_year: int, compare_year: int
+) -> str:
+    series = _canopy_series(grounding)
+    if series is None:
+        return (
+            "Annual Sentinel-2 canopy proxy series is unavailable for this snapshot; "
+            "ESA WorldCover 2021 v200 is the reference canopy map."
+        )
+    base_mean, base_valid = _area_weighted_canopy(grounding, base_year)
+    compare_mean, compare_valid = _area_weighted_canopy(grounding, compare_year)
+    if base_mean is None or compare_mean is None:
+        return (
+            "Annual Sentinel-2 canopy proxy series is present, but values for "
+            f"{base_year} to {compare_year} are incomplete in this snapshot."
+        )
+    return (
+        f"Separate Sentinel-2 dry-season canopy proxy: city-wide area-weighted "
+        f"{_fmt(base_mean)}% in {base_year} → {_fmt(compare_mean)}% in {compare_year} "
+        f"({compare_mean - base_mean:+.1f} pp; {base_valid} barangays with {base_year} "
+        f"data and {compare_valid} with {compare_year} data). Screening estimates, "
+        "not verified tree loss or gain; WorldCover 2021 remains the reference map."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -555,13 +696,16 @@ def answer_with_rules(
     if _HELP_RE.search(q) and not mentioned:
         text = (
             f"I answer questions grounded in the current {city} heat snapshot, "
-            "its mitigation recommendations, and stored reports.\n\n"
+            "its mitigation recommendations, population exposure, canopy "
+            "reference and annual proxy series, and stored reports.\n\n"
             "Try asking about the hottest barangays, low-canopy hotspots, "
-            "recommended interventions, a specific barangay, or what a stored "
-            "report concluded. I cannot answer questions about other LGUs, "
-            "population exposure, historical canopy change, hourly or air "
-            "temperature, weather forecasts, cooling estimates, costs, or "
-            "health/legal advice."
+            "population exposure (WorldPop 2020), canopy change between 2019 and "
+            "2026 (Sentinel-2 dry-season proxy), recommended interventions, a "
+            "specific barangay, or what a stored report concluded. I cannot "
+            "answer questions about other LGUs, verified tree loss or "
+            "deforestation, canopy before 2019 or after 2026, hourly or air "
+            "temperature, weather forecasts, verified cooling estimates, "
+            "intervention costs, or health/legal advice."
         )
         return _make_answer(grounding, text=text, citations=[snapshot_cite])
 
@@ -580,6 +724,9 @@ def answer_with_rules(
 
     if _CANOPY_RE.search(question):
         return _canopy_answer(grounding, question, snapshot_cite)
+
+    if _POPULATION_RE.search(question):
+        return _exposure_answer(grounding, question, snapshot_cite)
 
     if _RANKING_RE.search(question):
         return _ranking_answer(grounding, question, snapshot_cite)
@@ -639,9 +786,115 @@ def _ranking_answer(
     return _make_answer(grounding, text="\n".join(lines), citations=citations)
 
 
+def _canopy_change_bullet(
+    row: dict[str, Any], base_year: int, compare_year: int
+) -> str:
+    base = _canopy_year(row, base_year)
+    compare = _canopy_year(row, compare_year)
+    severity = row.get("severity") or "below hotspot threshold"
+    text = (
+        f"- {row.get('name')}: {_fmt(row.get('p90_lst'))}°C p90, {severity}, "
+        f"Sentinel-2 canopy proxy {_fmt(base)}% in {base_year} → "
+        f"{_fmt(compare)}% in {compare_year}"
+    )
+    if base is not None and compare is not None:
+        text += f" ({compare - base:+.1f} pp)"
+    text += f", WorldCover 2021 reference {_fmt(row.get('tree_cover_pct'))}%"
+    if row.get("sample_confidence"):
+        text += f", {row.get('sample_confidence')} confidence"
+    if row.get("driver"):
+        text += f" — {row.get('driver')}"
+    return text + "."
+
+
 def _canopy_answer(
     grounding: GroundingData, question: str, snapshot_cite: ClimateCitation
 ) -> ClimateAnswer:
+    series = _canopy_series(grounding)
+    city = str(grounding.meta.get("city") or PILOT_CITY)
+    baseline_year = int(series.get("baseline_year") or 2021) if series else 2021
+    latest_year = int(series.get("latest_year") or 2026) if series else 2026
+    lowered = question.lower()
+    explicit_gain = bool(
+        re.search(r"\b(gain|gained|gaining|increase|increased|recover|recovering|grew|growing)\b", lowered)
+    )
+    explicit_loss = bool(
+        re.search(r"\b(loss|losses|lost|losing|shrink|shrinking|decline|declining|decrease)\b", lowered)
+    )
+    wants_change = bool(
+        re.search(r"\b(change|changed|trend|loss|losses|lost|shrink|declin|gain|increas|recover)\b", lowered)
+    )
+
+    if wants_change:
+        base_year, compare_year = _canopy_proxy_years(
+            grounding, question, baseline_year, latest_year
+        )
+        rows = [
+            row
+            for row in grounding.barangays
+            if _canopy_year(row, base_year) is not None
+            and _canopy_year(row, compare_year) is not None
+            and row.get("p90_lst") is not None
+        ]
+        if re.search(r"\b(overlap|hotspot|heat|hottest|priority|critical|high)\b", lowered):
+            overlap_rows = [
+                row for row in rows
+                if row.get("severity") is not None or row.get("priority")
+            ]
+            if overlap_rows:
+                rows = overlap_rows
+        if not rows:
+            rows = [
+                row
+                for row in grounding.barangays
+                if _canopy_year(row, base_year) is not None
+                and _canopy_year(row, compare_year) is not None
+            ]
+        if not rows:
+            reason = (
+                f"Sentinel-2 canopy proxy change between {base_year} and "
+                f"{compare_year} is unavailable for this snapshot."
+            )
+            return _make_answer(
+                grounding,
+                text=reason,
+                citations=[snapshot_cite],
+                refused=True,
+                refusal_reason=reason,
+            )
+        gaining = explicit_gain and not explicit_loss
+
+        def change_of(row: dict[str, Any]) -> float:
+            base = _canopy_year(row, base_year) or 0.0
+            compare = _canopy_year(row, compare_year) or 0.0
+            return compare - base
+
+        rows.sort(key=change_of, reverse=gaining)
+        rows = rows[:5]
+        if gaining:
+            header = (
+                f"Largest {base_year}→{compare_year} canopy proxy increases in {city} "
+                "(Sentinel-2 dry-season proxy; screening estimates):"
+            )
+        elif explicit_loss:
+            header = (
+                f"Largest {base_year}→{compare_year} canopy proxy declines in {city} "
+                "(Sentinel-2 dry-season proxy; screening estimates):"
+            )
+        else:
+            header = (
+                f"Sentinel-2 canopy proxy change {base_year}→{compare_year} in {city} "
+                "(largest declines first; screening estimates):"
+            )
+        lines = [header]
+        lines.extend(
+            _canopy_change_bullet(row, base_year, compare_year) for row in rows
+        )
+        lines.append(_proxy_summary_line(grounding, base_year, compare_year))
+        lines.append(_proxy_caveat(grounding))
+        citations = [snapshot_cite] + [_barangay_citation(row) for row in rows]
+        return _make_answer(grounding, text="\n".join(lines), citations=citations)
+
     rows = [
         row
         for row in grounding.hotspots
@@ -659,15 +912,70 @@ def _canopy_answer(
             refusal_reason=reason,
         )
     lines = [
-        "Lowest-canopy hotspots in the current snapshot, where low tree cover "
-        "overlaps elevated heat:",
+        "Lowest-canopy hotspots in the current snapshot, where low reference tree "
+        "cover overlaps elevated heat (ESA WorldCover 2021 v200 reference):",
     ]
     lines.extend(_row_bullet(row) for row in rows)
-    lines.append(
-        "Canopy is the current ESA WorldCover 2021 layer. Historical canopy change "
-        "is not available in this pilot."
-    )
+    lines.append(_proxy_summary_line(grounding, baseline_year, latest_year))
+    if series is not None:
+        lines.append(_proxy_caveat(grounding))
     citations = [snapshot_cite] + [_barangay_citation(row) for row in rows]
+    return _make_answer(grounding, text="\n".join(lines), citations=citations)
+
+
+def _exposure_answer(
+    grounding: GroundingData, question: str, snapshot_cite: ClimateCitation
+) -> ClimateAnswer:
+    summary = grounding.summary
+    city = str(grounding.meta.get("city") or PILOT_CITY)
+    exposure = summary.get("exposure")
+    if not isinstance(exposure, dict) or not exposure.get("population_total"):
+        reason = "Population exposure is unavailable for this snapshot."
+        return _make_answer(
+            grounding,
+            text=reason,
+            citations=[snapshot_cite],
+            refused=True,
+            refusal_reason=reason,
+        )
+    total = exposure.get("population_total")
+    exposed = exposure.get("exposed_population")
+    share = exposure.get("exposed_share_pct")
+    lines = [
+        f"{city} population exposure for {_period(grounding.meta)} "
+        f"({exposure.get('source', 'WorldPop 2020')}):",
+        (
+            f"- {_fmt_int(exposed)} of {_fmt_int(total)} residents ({_fmt(share)}%) "
+            "live in barangays classified as hotspots (moderate, high, or critical) "
+            "in this snapshot."
+        ),
+        (
+            f"- Critical: {_fmt_int(exposure.get('critical_population'))} residents; "
+            f"high: {_fmt_int(exposure.get('high_population'))}; "
+            f"moderate: {_fmt_int(exposure.get('moderate_population'))}; "
+            f"priority barangays: {_fmt_int(exposure.get('priority_population'))}."
+        ),
+    ]
+    citations = [snapshot_cite]
+    if re.search(r"\b(which|what|top|most|rank|priorit|barangay)\b", question, re.I):
+        ranked = sorted(
+            [
+                row
+                for row in grounding.barangays
+                if isinstance(row.get("population"), (int, float))
+                and row.get("p90_lst") is not None
+            ],
+            key=lambda row: float(row.get("population") or 0),
+            reverse=True,
+        )[:5]
+        if ranked:
+            lines.append("Most-populous barangays in this snapshot:")
+            lines.extend(_row_bullet(row) for row in ranked)
+            citations.extend(_barangay_citation(row) for row in ranked)
+    lines.append(
+        "Severity classes are relative to city quantiles. This is an area-based "
+        "exposure count, not a health-risk estimate."
+    )
     return _make_answer(grounding, text="\n".join(lines), citations=citations)
 
 
@@ -711,13 +1019,21 @@ def _mitigation_answer(
         if recs:
             lines = [f"Rule-based priority actions for {target_name}, the hottest barangay in this snapshot:"]
             for rec in recs[:3]:
-                lines.append(f"- {rec.get('action')}: {rec.get('rationale')}")
+                population = rec.get("population_exposed")
+                population_note = (
+                    f" ({_fmt_int(population)} residents exposed; WorldPop 2020)"
+                    if isinstance(population, (int, float))
+                    else ""
+                )
+                lines.append(
+                    f"- {rec.get('action')}: {rec.get('rationale')}{population_note}"
+                )
             if row is not None:
                 lines.append(_row_bullet(row))
             lines.append(
                 "These are rule-based recommendations from measured heat, tree cover, "
-                "and built-up share. No verified cooling estimate or cost model exists "
-                "for these sites."
+                "built-up share, and residents exposed. No verified cooling estimate "
+                "or cost model exists for these sites."
             )
             citations = [snapshot_cite] + [_mitigation_citation(rec) for rec in recs[:3]]
             if row is not None:
@@ -739,11 +1055,18 @@ def _mitigation_answer(
         "(measured heat, tree cover, and built-up share):",
     ]
     for rec in recs[:4]:
+        population = rec.get("population_exposed")
+        population_note = (
+            f" Residents exposed: {_fmt_int(population)} (WorldPop 2020)."
+            if isinstance(population, (int, float))
+            else ""
+        )
         lines.append(
             f"- {rec.get('barangay')}: {rec.get('action')} "
-            f"({rec.get('priority')} priority) — {rec.get('rationale')}"
+            f"({rec.get('priority')} priority) — {rec.get('rationale')}{population_note}"
         )
     lines.append(
+        "Ranking uses severity, then residents exposed (WorldPop 2020), then p90 heat. "
         "No verified cooling estimate or cost data exists for these sites yet."
     )
     citations = [snapshot_cite] + [_mitigation_citation(rec) for rec in recs[:4]]
@@ -773,11 +1096,37 @@ def _barangay_answer(
             text = (
                 f"{name}: {p90}°C p90 daytime land-surface temperature "
                 f"(mean {mean}°C), classified {severity}. Tree cover is "
-                f"{_fmt(row.get('tree_cover_pct'))}%, built-up surface "
-                f"{_fmt(row.get('built_pct'))}%, area {_fmt(row.get('area'))} ha. "
+                f"{_fmt(row.get('tree_cover_pct'))}% (ESA WorldCover 2021 "
+                f"reference), built-up surface {_fmt(row.get('built_pct'))}%, "
+                f"area {_fmt(row.get('area'))} ha. "
                 f"Valid clear-sky pixels: {_fmt(row.get('valid_pixel_pct'))}% "
                 f"({row.get('sample_confidence', 'unknown')} confidence)."
             )
+            if isinstance(row.get("population"), (int, float)):
+                text += (
+                    f" Residents: {_fmt_int(row.get('population'))} "
+                    "(WorldPop 2020 estimate)."
+                )
+            series = _canopy_series(grounding)
+            if series is not None:
+                base_year = int(series.get("baseline_year") or 2021)
+                latest_year = int(series.get("latest_year") or 2026)
+                latest_proxy = _canopy_year(row, latest_year)
+                if latest_proxy is not None:
+                    base_proxy = _canopy_year(row, base_year)
+                    text += (
+                        f" Sentinel-2 canopy proxy: {_fmt(latest_proxy)}% in "
+                        f"{latest_year}"
+                    )
+                    if base_proxy is not None:
+                        text += (
+                            f" vs {_fmt(base_proxy)}% in {base_year} "
+                            f"({latest_proxy - base_proxy:+.1f} pp)"
+                        )
+                    text += (
+                        " (screening estimate, not verified tree loss or gain; "
+                        "WorldCover 2021 is the reference map)."
+                    )
             if row.get("driver"):
                 text += f" Main measured driver: {row.get('driver')}."
             if name in ranked:
@@ -844,7 +1193,7 @@ def _report_answer(
             f"critical/high/moderate = {report.critical_count if report.critical_count is not None else '—'}/"
             f"{report.high_count if report.high_count is not None else '—'}/"
             f"{report.moderate_count if report.moderate_count is not None else '—'}; "
-            f"average canopy {_fmt(report.avg_canopy)}%."
+            f"average reference canopy {_fmt(report.avg_canopy)}% (WorldCover 2021)."
         )
         if recommendation:
             line += f" Recommendations: {recommendation}"
@@ -869,7 +1218,8 @@ def _summary_answer(
         f"{counts.get('high', 0)} high, {counts.get('moderate', 0)} moderate.",
         f"City mean surface temperature {_fmt(summary.get('mean_lst_c'))}°C; "
         f"mean p90 {_fmt(summary.get('mean_p90_c'))}°C; median p90 {_fmt(summary.get('median_p90_c'))}°C. "
-        f"Mean tree cover {_fmt(summary.get('canopy_mean_pct'))}%; mean built-up {_fmt(summary.get('built_mean_pct'))}%; "
+        f"Mean reference tree cover (ESA WorldCover 2021) {_fmt(summary.get('canopy_mean_pct'))}%; "
+        f"mean built-up {_fmt(summary.get('built_mean_pct'))}%; "
         f"mapped tree area {_fmt(summary.get('tree_area_ha'))} ha.",
     ]
     previous = summary.get("previous")
@@ -879,7 +1229,41 @@ def _summary_answer(
             f"mean LST {_fmt(previous.get('mean_lst_c'))}°C → {_fmt(summary.get('mean_lst_c'))}°C; "
             f"hotspots {previous.get('hotspot_count', '—')} → {summary.get('hotspot_count', '—')}."
         )
-    if summary.get("exposure_note"):
+    series = summary.get("canopy_series")
+    if isinstance(series, dict) and series.get("latest_mean_pct") is not None:
+        base_year = series.get("baseline_year", 2021)
+        latest_year = series.get("latest_year", 2026)
+        change = series.get("change_mean_pp")
+        years = series.get("years") or []
+        span = f"{years[0]}–{years[-1]}" if years else f"{base_year}–{latest_year}"
+        change_text = (
+            f" ({float(change):+.1f} pp)" if isinstance(change, (int, float)) else ""
+        )
+        lines.append(
+            f"Separate Sentinel-2 dry-season canopy proxy ({span}): "
+            f"{_fmt(series.get('latest_mean_pct'))}% in {latest_year} vs "
+            f"{_fmt(series.get('baseline_mean_pct'))}% in {base_year}"
+            f"{change_text}; {series.get('losing_count', '—')} barangays lower, "
+            f"{series.get('gaining_count', '—')} higher, "
+            f"{series.get('stable_count', '—')} unchanged across "
+            f"{series.get('latest_valid_barangays', '—')} with {latest_year} data. "
+            "Screening estimate, not verified tree loss or gain; ESA WorldCover "
+            "2021 remains the reference canopy map."
+        )
+    else:
+        lines.append(
+            "Annual Sentinel-2 canopy proxy series is unavailable for this snapshot."
+        )
+    exposure = summary.get("exposure")
+    if isinstance(exposure, dict) and exposure.get("population_total"):
+        lines.append(
+            f"WorldPop 2020 estimate: {_fmt_int(exposure.get('exposed_population'))} "
+            f"of {_fmt_int(exposure.get('population_total'))} residents "
+            f"({_fmt(exposure.get('exposed_share_pct'))}%) live in hotspot barangays; "
+            f"{_fmt_int(exposure.get('priority_population'))} live in priority barangays. "
+            "Severity is city-relative; this is not a health-risk estimate."
+        )
+    elif summary.get("exposure_note"):
         lines.append(str(summary.get("exposure_note")))
     top = _hotspots_sorted(grounding)[:3]
     if top:
@@ -946,7 +1330,11 @@ def _build_gemini_context(
         f"Resolution/caveat: {meta.get('valid_pixel_min_pct')}% minimum valid pixels; "
         "1 km satellite pixels summarized per barangay, not barangay sensors; surface temperature only.",
         f"Source: {meta.get('source')}",
-        f"Canopy source: {meta.get('canopy_source')}; boundaries: {meta.get('boundary_source')}",
+        f"Canopy reference source: {meta.get('canopy_source')} (reference year {meta.get('canopy_reference_year', 2021)}); "
+        f"canopy proxy source: {meta.get('canopy_proxy_source')} (method {meta.get('canopy_proxy_method_version')}, "
+        f"years {meta.get('canopy_proxy_years')}, resolution {meta.get('canopy_proxy_resolution_m')} m; separate from the reference map); "
+        f"population source: {meta.get('population_source')} ({meta.get('population_year')}, {meta.get('population_resolution_m')} m); "
+        f"boundaries: {meta.get('boundary_source')}",
         f"Thresholds: {meta.get('thresholds')}",
         "",
         "SUMMARY",
@@ -955,8 +1343,10 @@ def _build_gemini_context(
         f"- severity_counts={summary.get('severity_counts')}",
         f"- mean_lst_c={summary.get('mean_lst_c')}; mean_p90_c={summary.get('mean_p90_c')}; "
         f"median_p90_c={summary.get('median_p90_c')}",
-        f"- canopy_mean_pct={summary.get('canopy_mean_pct')}; built_mean_pct={summary.get('built_mean_pct')}; "
+        f"- canopy_reference_mean_pct={summary.get('canopy_mean_pct')} (ESA WorldCover 2021 reference); built_mean_pct={summary.get('built_mean_pct')}; "
         f"tree_area_ha={summary.get('tree_area_ha')}",
+        f"- canopy_series={json.dumps(summary.get('canopy_series'), ensure_ascii=False)} "
+        "(separate Sentinel-2 dry-season proxy series; screening estimates, not verified tree loss or gain)",
         f"- previous_period={summary.get('previous')}",
         f"- population_exposure={summary.get('exposure')}; note={summary.get('exposure_note')}",
         f"- land_cover={summary.get('land_cover')}",
@@ -969,8 +1359,11 @@ def _build_gemini_context(
         lines.append(
             f"[{cid}] name={row.get('name')}; psgc={row.get('psgc')}; "
             f"p90_lst_c={row.get('p90_lst')}; mean_lst_c={row.get('mean_lst')}; "
-            f"tree_cover_pct={row.get('tree_cover_pct')}; built_pct={row.get('built_pct')}; "
-            f"area_ha={row.get('area')}; valid_pixel_pct={row.get('valid_pixel_pct')}; "
+            f"tree_cover_pct={row.get('tree_cover_pct')} (WorldCover 2021 reference); "
+            f"canopy_years={json.dumps(row.get('canopy_years'), ensure_ascii=False)}; "
+            f"canopy_proxy_latest_pct={row.get('canopy_proxy_latest_pct')}; "
+            f"canopy_proxy_change_pp={row.get('canopy_proxy_change_pp')}; built_pct={row.get('built_pct')}; "
+            f"population={row.get('population')}; area_ha={row.get('area')}; valid_pixel_pct={row.get('valid_pixel_pct')}; "
             f"valid_pixels={row.get('valid_pixels')}; confidence={row.get('sample_confidence')}; "
             f"severity={row.get('severity')}; priority={row.get('priority')}; driver={row.get('driver')}"
         )
@@ -983,8 +1376,8 @@ def _build_gemini_context(
             f"[{cid}] barangay={rec.get('barangay')}; action={rec.get('action')}; "
             f"priority={rec.get('priority')}; rationale={rec.get('rationale')}; "
             f"tree_cover_pct={rec.get('tree_cover_pct')}; built_pct={rec.get('built_pct')}; "
-            f"p90_lst_c={rec.get('p90_lst')}; estimated_effect={rec.get('estimated_effect')}; "
-            f"note={rec.get('note')}"
+            f"p90_lst_c={rec.get('p90_lst')}; population_exposed={rec.get('population_exposed')}; "
+            f"estimated_effect={rec.get('estimated_effect')}; note={rec.get('note')}"
         )
 
     lines.extend(["", "STORED REPORTS"])

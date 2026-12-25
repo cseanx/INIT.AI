@@ -28,6 +28,7 @@ from rasterio.features import rasterize
 from rasterio.warp import transform_bounds, transform_geom
 from rasterio.windows import from_bounds
 
+from app.jobs import canopy_series
 from app.jobs import decision_layers as layers
 from app.jobs import hotspots_qc as qc
 from app.services.ncr_cities import (
@@ -46,8 +47,8 @@ STAC_URL = qc.STAC_URL
 NCR_BBOX = (120.895, 14.345, 121.145, 14.795)
 BOUNDARY_PATH = DATA_DIR / "barangays_ncr.geojson"
 MIN_VALID_PCT = 30.0
-METHOD_VERSION = "ncr-8day-v2"
-SUMMARY_VERSION = "ncr-summary-v2"
+METHOD_VERSION = "ncr-8day-v3"
+SUMMARY_VERSION = "ncr-summary-v3"
 
 
 def _open_client() -> Client:
@@ -301,6 +302,7 @@ def _city_payload(
     period_start: str,
     period_end: str,
     generated_at: str,
+    canopy_metadata: dict[str, Any],
 ) -> dict[str, Any]:
     p90_values = [r["p90_lst"] for r in records if r["p90_lst"] is not None]
     if not p90_values:
@@ -350,6 +352,9 @@ def _city_payload(
 
     summary = qc._summary(records, hotspots, thresholds, land_cover, previous_summary)
     summary["summary_version"] = SUMMARY_VERSION
+    summary["canopy_series"] = canopy_series.summarize_city_canopy(
+        records, canopy_metadata
+    )
     recommendations = qc._recommendations(hotspots, records)
     city_psgc = str(city_features[0]["properties"].get("city_psgc") or "")
     payload: dict[str, Any] = {
@@ -362,7 +367,14 @@ def _city_payload(
             "generated_at": generated_at,
             "source": "NASA MODIS Aqua MYD11A2 8-day LST (LST_Day_1km), QC_Day",
             "source_url": "https://planetarycomputer.microsoft.com/dataset/modis-11A2-061",
-            "canopy_source": "ESA WorldCover 2021 v200",
+            "canopy_source": "ESA WorldCover 2021 v200 (reference map)",
+            "canopy_reference_year": canopy_metadata["reference"]["year"],
+            "canopy_proxy_source": canopy_metadata["source"],
+            "canopy_proxy_method_version": canopy_metadata["method_version"],
+            "canopy_proxy_years": canopy_metadata["years"],
+            "canopy_proxy_baseline_year": canopy_metadata["baseline_year"],
+            "canopy_proxy_latest_year": canopy_metadata["latest_year"],
+            "canopy_proxy_resolution_m": canopy_metadata["resolution_m"],
             "population_source": layers.WORLDPOP_SOURCE,
             "population_source_url": layers.WORLDPOP_URL,
             "population_year": layers.WORLDPOP_YEAR,
@@ -423,6 +435,8 @@ def build_snapshots() -> dict[str, dict[str, Any]]:
     pop_data, pop_transform, pop_crs, pop_nodata = layers.read_population_grid(
         NCR_BBOX
     )
+    canopy_series_data = canopy_series.build_canopy_series(all_features)
+    canopy_metadata = canopy_series_data["metadata"]
     records_by_city: dict[str, tuple[list[dict[str, Any]], list[str]]] = {}
     for city in NCR_CITIES:
         records, no_data = _records_for_features(
@@ -439,6 +453,7 @@ def build_snapshots() -> dict[str, dict[str, Any]]:
             pop_nodata,
             previous_stats,
         )
+        canopy_series.attach_canopy_series(records, canopy_series_data)
         records_by_city[city] = (records, no_data)
 
     period_start = str(latest.properties["start_datetime"])[:10]
@@ -459,6 +474,7 @@ def build_snapshots() -> dict[str, dict[str, Any]]:
             period_start,
             period_end,
             generated_at,
+            canopy_metadata,
         )
     return payloads
 

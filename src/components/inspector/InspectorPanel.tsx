@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useCity } from '../../contexts/CityContext';
-import { formatPopulation } from '../../utils/decisionData';
+import { formatCanopyChange, formatPopulation } from '../../utils/decisionData';
 import { SEVERITY_DOTS } from '../../utils/toneClasses';
 
 /* ==========================
@@ -257,7 +257,7 @@ export default function InspectorPanel({
                             <Condition
                                 icon="fa-tree"
                                 value={`${Math.round(selectedBarangay.tree_cover_pct)}%`}
-                                label="Tree cover"
+                                label="Tree cover 2021"
                                 tone="sky"
                             />
                             <Condition
@@ -298,7 +298,7 @@ export default function InspectorPanel({
                             </SectionTitle>
                             <div className="flex flex-col gap-[13px]">
                                 <MetricBar
-                                    label="Tree canopy coverage"
+                                    label="Tree canopy coverage (2021 ref)"
                                     value={selectedBarangay.tree_cover_pct}
                                     unit="%"
                                     verdict={
@@ -350,6 +350,26 @@ export default function InspectorPanel({
                                         {selectedBarangay.population != null
                                             ? formatPopulation(selectedBarangay.population)
                                             : 'Unavailable'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3 border-t border-white/6 pt-[11px]">
+                                    <span className="flex min-w-0 items-center gap-[7px] text-[12.5px] text-[#aaa]">
+                                        <i
+                                            className="fa-solid fa-satellite text-[11px] text-mint"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Canopy proxy {snapshot.summary.canopy_series?.baseline_year ?? 2021}→
+                                        {String(
+                                            snapshot.summary.canopy_series?.latest_year ?? 2026,
+                                        ).slice(2)}
+                                    </span>
+                                    <span
+                                        className="shrink-0 text-[12px] font-medium tabular-nums text-[#ccc]"
+                                        title="Sentinel-2 dry-season canopy proxy (2021 baseline to latest year); screening estimate, not verified loss or gain"
+                                    >
+                                        {formatCanopyChange(
+                                            selectedBarangay.canopy_proxy_change_pp,
+                                        )}
                                     </span>
                                 </div>
                             </div>

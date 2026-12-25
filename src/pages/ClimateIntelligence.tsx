@@ -36,6 +36,10 @@ function promptPool(city: string): PromptSuggestion[] {
             icon: 'fa-tree',
         },
         {
+            text: `How many residents live in hotspot barangays in ${city}?`,
+            icon: 'fa-people-group',
+        },
+        {
             text: `What mitigation actions are recommended for ${city}?`,
             icon: 'fa-seedling',
         },
@@ -324,15 +328,10 @@ export default function ClimateIntelligence() {
                         <h1 className="text-[28px] font-bold leading-[1.18] tracking-[-.015em] sm:text-[36px]">
                             Hi there{firstName ? ', ' : ''}
                             {firstName ? (
-                                <span className="bg-gradient-to-r from-orange to-accent bg-clip-text text-transparent">
-                                    {firstName}
-                                </span>
+                                <span className="text-accent">{firstName}</span>
                             ) : null}
                             <br />
-                            What should we{' '}
-                            <span className="bg-gradient-to-r from-orange to-accent bg-clip-text text-transparent">
-                                cool down first?
-                            </span>
+                            What should we <span className="text-accent">cool down first?</span>
                         </h1>
                         <div className="flex shrink-0 flex-wrap items-center gap-2">
                             <span

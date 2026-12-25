@@ -230,7 +230,7 @@ def test_hard_refusal_never_calls_gemini(db_grounding, monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
     monkeypatch.setattr(GeminiClient, "generate_json", fail_generate)
     result = ci.answer_climate_question(
-        db, "How many residents are exposed?", gemini_allowed=True, gemini_configured=True
+        db, "What is the air temperature right now?", gemini_allowed=True, gemini_configured=True
     )
     assert result.gemini_attempted is False
     assert result.answer.refused is True

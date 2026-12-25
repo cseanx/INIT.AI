@@ -41,7 +41,7 @@ export const ROUTES: RouteMeta[] = [
         label: 'Canopy Analysis',
         icon: 'fa-tree',
         title: 'Canopy Analysis',
-        sub: 'Tree cover and green space assessment',
+        sub: 'Sentinel-2 annual canopy proxy explorer (2019–2026)',
     },
     {
         path: '/mitigation',

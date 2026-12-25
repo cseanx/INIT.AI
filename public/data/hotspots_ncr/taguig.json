@@ -5,13 +5,33 @@
     "region": "National Capital Region (NCR)",
     "period_start": "2026-12-03",
     "period_end": "2026-12-10",
-    "generated_at": "2026-12-20T12:39:14.216988+00:00",
+    "generated_at": "2026-12-25T17:45:08.398153+00:00",
     "source": "NASA MODIS Aqua MYD11A2 8-day LST (LST_Day_1km), QC_Day",
     "source_url": "https://planetarycomputer.microsoft.com/dataset/modis-11A2-061",
-    "canopy_source": "ESA WorldCover 2021 v200",
+    "canopy_source": "ESA WorldCover 2021 v200 (reference map)",
+    "canopy_reference_year": 2021,
+    "canopy_proxy_source": "Sentinel-2 L2A dry-season canopy proxy",
+    "canopy_proxy_method_version": "sentinel2-canopy-proxy-v1",
+    "canopy_proxy_years": [
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+    ],
+    "canopy_proxy_baseline_year": 2021,
+    "canopy_proxy_latest_year": 2026,
+    "canopy_proxy_resolution_m": 40,
+    "population_source": "WorldPop 2020 UN-adjusted constrained 100m",
+    "population_source_url": "https://data.worldpop.org/GIS/Population/Global_2000_2020_Constrained/2020/BSGM/PHL/phl_ppp_2020_UNadj_constrained.tif",
+    "population_year": 2020,
+    "population_resolution_m": 100,
     "boundary_source": "PSA/NAMRIA via faeldon/philippines-json-maps (PSGC 3Q 2026, indicative)",
-    "method_version": "ncr-8day-v1",
-    "summary_version": "ncr-summary-v1",
+    "method_version": "ncr-8day-v3",
+    "summary_version": "ncr-summary-v3",
     "valid_pixel_min_pct": 30.0,
     "total_barangays": 38,
     "hotspot_count": 20,
@@ -26,10 +46,10 @@
       "high_p90_c": 33.0,
       "critical_p90_c": 33.3
     },
-    "snapshot_hash": "673520a9bc36093b268b03e734ffc63511a0a2f0b1326462b1de7eae759d69b8"
+    "snapshot_hash": "c7d431d5cc04fae625c58465360b4b5eac891dce0ccf8b77e041fdf778dfe3d6"
   },
   "summary": {
-    "summary_version": "ncr-summary-v1",
+    "summary_version": "ncr-summary-v3",
     "barangay_count": 38,
     "with_data_count": 36,
     "no_data_count": 2,
@@ -116,8 +136,194 @@
       },
       "thresholds_used": "current"
     },
-    "exposure": null,
-    "exposure_note": "Population exposure is not part of this pilot yet."
+    "exposure": {
+      "source": "WorldPop 2020 UN-adjusted constrained 100m",
+      "source_url": "https://data.worldpop.org/GIS/Population/Global_2000_2020_Constrained/2020/BSGM/PHL/phl_ppp_2020_UNadj_constrained.tif",
+      "year": 2020,
+      "resolution_m": 100,
+      "population_total": 878172,
+      "exposed_population": 521614,
+      "exposed_share_pct": 59.4,
+      "critical_population": 70994,
+      "high_population": 275554,
+      "moderate_population": 175066,
+      "below_threshold_population": 333404,
+      "no_data_population": 23154,
+      "priority_population": 131068,
+      "note": "WorldPop 2020 UN-adjusted constrained 100 m population estimate, area-weighted to PSA/NAMRIA barangay polygons. Residents are grouped by their barangay's p90 LST severity class; this is not a health-risk estimate."
+    },
+    "exposure_note": "WorldPop 2020 UN-adjusted constrained 100 m population estimate, area-weighted to PSA/NAMRIA barangay polygons. Residents are grouped by their barangay's p90 LST severity class; this is not a health-risk estimate.",
+    "canopy_series": {
+      "source": "Sentinel-2 L2A dry-season canopy proxy",
+      "method": "NDVI threshold calibrated against ESA WorldCover 2021 tree class",
+      "method_version": "sentinel2-canopy-proxy-v1",
+      "threshold": 0.42,
+      "resolution_m": 40,
+      "season": "January-May dry season",
+      "years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "baseline_year": 2021,
+      "latest_year": 2026,
+      "latest_epoch_label": "2026 dry season (Jan-May)",
+      "reference": {
+        "year": 2021,
+        "source": "ESA WorldCover 2021 v200",
+        "tree_class": "Trees (class 10)"
+      },
+      "validation": {
+        "valid_barangays": 1715,
+        "correlation": 0.9,
+        "mae_pp": 2.36,
+        "bias_pp": 1.29,
+        "f1": 0.682,
+        "precision": 0.608,
+        "recall": 0.775,
+        "threshold": 0.42,
+        "reference_year": 2021,
+        "reference_source": "ESA WorldCover 2021 v200",
+        "note": "Pixel metrics compare the 2021 proxy mask with WorldCover tree pixels; barangay metrics compare 2021 proxy and WorldCover tree-cover percentages."
+      },
+      "year_details": [
+        {
+          "year": 2019,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2019",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2020,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2020",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2021,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2021",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2022,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2022",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2023,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2023",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2024,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2024",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2025,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2025",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        },
+        {
+          "year": 2026,
+          "source": "Sentinel-2 L2A",
+          "kind": "proxy",
+          "label": "Sentinel-2 proxy 2026",
+          "season": "January-May",
+          "scenes": 12,
+          "tiles": {
+            "51PTR": 4,
+            "51PTS": 4,
+            "51PUR": 2,
+            "51PUS": 2
+          },
+          "valid_barangays": 38
+        }
+      ],
+      "note": "Sentinel-2 L2A dry-season (January-May) annual median NDVI, thresholded with a cutoff calibrated to ESA WorldCover 2021 tree cover and sampled at 40 m. These are screening estimates, not an official tree-cover census; year-to-year differences include phenology, atmosphere, and cloud-mask noise. Validate locally before attributing change to a specific cause.",
+      "latest_mean_pct": 25.2,
+      "baseline_mean_pct": 24.5,
+      "change_mean_pp": 0.7,
+      "latest_valid_barangays": 38,
+      "baseline_valid_barangays": 38,
+      "total_barangays": 38,
+      "losing_count": 10,
+      "gaining_count": 28,
+      "stable_count": 0
+    }
   },
   "barangays": [
     {
@@ -129,7 +335,7 @@
       "canopy": 11,
       "tree_cover_pct": 10.9,
       "built_pct": 88.6,
-      "canopyChange": null,
+      "population": 11396,
       "trend": -2.1,
       "area": 37,
       "valid_pixel_pct": 100.0,
@@ -137,7 +343,19 @@
       "sample_confidence": "medium",
       "driver": "89% built-up · 11% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 12.7,
+        "2020": 11.3,
+        "2021": 11.1,
+        "2022": 13.2,
+        "2023": 13.7,
+        "2024": 14.2,
+        "2025": 17.5,
+        "2026": 16.0
+      },
+      "canopy_proxy_latest_pct": 16.0,
+      "canopy_proxy_change_pp": 4.9
     },
     {
       "psgc": "1381500002",
@@ -148,7 +366,7 @@
       "canopy": 8,
       "tree_cover_pct": 8.2,
       "built_pct": 89.2,
-      "canopyChange": null,
+      "population": 46191,
       "trend": -2.0,
       "area": 226,
       "valid_pixel_pct": 100.0,
@@ -156,7 +374,19 @@
       "sample_confidence": "high",
       "driver": "89% built-up · 8% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 11.8,
+        "2020": 10.3,
+        "2021": 9.8,
+        "2022": 11.9,
+        "2023": 13.2,
+        "2024": 11.3,
+        "2025": 15.5,
+        "2026": 14.0
+      },
+      "canopy_proxy_latest_pct": 14.0,
+      "canopy_proxy_change_pp": 4.2
     },
     {
       "psgc": "1381500003",
@@ -167,7 +397,7 @@
       "canopy": 12,
       "tree_cover_pct": 11.8,
       "built_pct": 82.9,
-      "canopyChange": null,
+      "population": 3652,
       "trend": 0.1,
       "area": 42,
       "valid_pixel_pct": 75.0,
@@ -175,7 +405,19 @@
       "sample_confidence": "medium",
       "driver": "83% built-up · 12% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 9.2,
+        "2020": 10.9,
+        "2021": 12.7,
+        "2022": 16.6,
+        "2023": 14.9,
+        "2024": 16.6,
+        "2025": 20.3,
+        "2026": 24.9
+      },
+      "canopy_proxy_latest_pct": 24.9,
+      "canopy_proxy_change_pp": 12.2
     },
     {
       "psgc": "1381500004",
@@ -186,7 +428,7 @@
       "canopy": 6,
       "tree_cover_pct": 5.6,
       "built_pct": 47.0,
-      "canopyChange": null,
+      "population": 21459,
       "trend": 0.4,
       "area": 180,
       "valid_pixel_pct": 90.0,
@@ -194,7 +436,19 @@
       "sample_confidence": "high",
       "driver": "6% tree cover · exposed surface",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 30.8,
+        "2020": 36.1,
+        "2021": 29.1,
+        "2022": 29.3,
+        "2023": 50.6,
+        "2024": 20.7,
+        "2025": 32.9,
+        "2026": 27.9
+      },
+      "canopy_proxy_latest_pct": 27.9,
+      "canopy_proxy_change_pp": -1.2
     },
     {
       "psgc": "1381500005",
@@ -205,7 +459,7 @@
       "canopy": 13,
       "tree_cover_pct": 13.4,
       "built_pct": 32.5,
-      "canopyChange": null,
+      "population": 13021,
       "trend": 0.0,
       "area": 237,
       "valid_pixel_pct": 100.0,
@@ -213,7 +467,19 @@
       "sample_confidence": "high",
       "driver": "13% tree cover · exposed surface",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 52.3,
+        "2020": 55.3,
+        "2021": 42.6,
+        "2022": 51.6,
+        "2023": 45.8,
+        "2024": 43.8,
+        "2025": 44.5,
+        "2026": 37.9
+      },
+      "canopy_proxy_latest_pct": 37.9,
+      "canopy_proxy_change_pp": -4.7
     },
     {
       "psgc": "1381500006",
@@ -224,7 +490,7 @@
       "canopy": 9,
       "tree_cover_pct": 8.6,
       "built_pct": 82.4,
-      "canopyChange": null,
+      "population": 30918,
       "trend": 0.7,
       "area": 88,
       "valid_pixel_pct": 100.0,
@@ -232,7 +498,19 @@
       "sample_confidence": "medium",
       "driver": "82% built-up · 9% tree cover",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 9.5,
+        "2020": 12.3,
+        "2021": 11.0,
+        "2022": 10.2,
+        "2023": 14.3,
+        "2024": 11.3,
+        "2025": 14.6,
+        "2026": 12.8
+      },
+      "canopy_proxy_latest_pct": 12.8,
+      "canopy_proxy_change_pp": 1.8
     },
     {
       "psgc": "1381500007",
@@ -243,7 +521,7 @@
       "canopy": 27,
       "tree_cover_pct": 26.6,
       "built_pct": 73.4,
-      "canopyChange": null,
+      "population": 6683,
       "trend": 0.8,
       "area": 48,
       "valid_pixel_pct": 100.0,
@@ -251,7 +529,19 @@
       "sample_confidence": "medium",
       "driver": "73% built-up · limited shade",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 21.4,
+        "2020": 25.7,
+        "2021": 24.5,
+        "2022": 24.5,
+        "2023": 27.7,
+        "2024": 27.1,
+        "2025": 23.4,
+        "2026": 33.1
+      },
+      "canopy_proxy_latest_pct": 33.1,
+      "canopy_proxy_change_pp": 8.6
     },
     {
       "psgc": "1381500008",
@@ -262,7 +552,7 @@
       "canopy": 13,
       "tree_cover_pct": 13.0,
       "built_pct": 81.0,
-      "canopyChange": null,
+      "population": 45619,
       "trend": -1.8,
       "area": 125,
       "valid_pixel_pct": 100.0,
@@ -270,7 +560,19 @@
       "sample_confidence": "medium",
       "driver": "81% built-up · 13% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 12.3,
+        "2020": 11.9,
+        "2021": 12.0,
+        "2022": 15.8,
+        "2023": 18.1,
+        "2024": 11.2,
+        "2025": 17.9,
+        "2026": 15.7
+      },
+      "canopy_proxy_latest_pct": 15.7,
+      "canopy_proxy_change_pp": 3.7
     },
     {
       "psgc": "1381500009",
@@ -281,7 +583,7 @@
       "canopy": 13,
       "tree_cover_pct": 12.8,
       "built_pct": 87.2,
-      "canopyChange": null,
+      "population": 15942,
       "trend": -1.1,
       "area": 47,
       "valid_pixel_pct": 100.0,
@@ -289,7 +591,19 @@
       "sample_confidence": "medium",
       "driver": "87% built-up · 13% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 14.2,
+        "2020": 15.7,
+        "2021": 16.8,
+        "2022": 15.2,
+        "2023": 19.3,
+        "2024": 14.2,
+        "2025": 18.3,
+        "2026": 21.3
+      },
+      "canopy_proxy_latest_pct": 21.3,
+      "canopy_proxy_change_pp": 4.5
     },
     {
       "psgc": "1381500010",
@@ -300,7 +614,7 @@
       "canopy": 4,
       "tree_cover_pct": 3.9,
       "built_pct": 52.1,
-      "canopyChange": null,
+      "population": 9073,
       "trend": 0.7,
       "area": 210,
       "valid_pixel_pct": 100.0,
@@ -308,7 +622,19 @@
       "sample_confidence": "high",
       "driver": "52% built-up · 4% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 26.8,
+        "2020": 31.6,
+        "2021": 27.7,
+        "2022": 31.0,
+        "2023": 29.4,
+        "2024": 28.7,
+        "2025": 28.4,
+        "2026": 26.6
+      },
+      "canopy_proxy_latest_pct": 26.6,
+      "canopy_proxy_change_pp": -1.1
     },
     {
       "psgc": "1381500011",
@@ -319,7 +645,7 @@
       "canopy": 5,
       "tree_cover_pct": 5.5,
       "built_pct": 38.2,
-      "canopyChange": null,
+      "population": 17379,
       "trend": 0.7,
       "area": 142,
       "valid_pixel_pct": 100.0,
@@ -327,7 +653,19 @@
       "sample_confidence": "high",
       "driver": "5% tree cover · exposed surface",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 46.9,
+        "2020": 54.2,
+        "2021": 44.3,
+        "2022": 48.9,
+        "2023": 48.1,
+        "2024": 35.7,
+        "2025": 42.7,
+        "2026": 31.5
+      },
+      "canopy_proxy_latest_pct": 31.5,
+      "canopy_proxy_change_pp": -12.8
     },
     {
       "psgc": "1381500012",
@@ -338,7 +676,7 @@
       "canopy": 4,
       "tree_cover_pct": 3.8,
       "built_pct": 27.2,
-      "canopyChange": null,
+      "population": 16660,
       "trend": 0.9,
       "area": 192,
       "valid_pixel_pct": 100.0,
@@ -346,7 +684,19 @@
       "sample_confidence": "high",
       "driver": "4% tree cover · exposed surface",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 43.1,
+        "2020": 58.3,
+        "2021": 51.9,
+        "2022": 49.9,
+        "2023": 58.9,
+        "2024": 52.6,
+        "2025": 56.6,
+        "2026": 33.0
+      },
+      "canopy_proxy_latest_pct": 33.0,
+      "canopy_proxy_change_pp": -18.9
     },
     {
       "psgc": "1381500013",
@@ -357,7 +707,7 @@
       "canopy": 1,
       "tree_cover_pct": 1.4,
       "built_pct": 98.4,
-      "canopyChange": null,
+      "population": 67019,
       "trend": -0.2,
       "area": 72,
       "valid_pixel_pct": 100.0,
@@ -365,7 +715,19 @@
       "sample_confidence": "medium",
       "driver": "98% built-up · 1% tree cover",
       "priority": true,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 0.4,
+        "2020": 1.2,
+        "2021": 1.8,
+        "2022": 2.0,
+        "2023": 1.6,
+        "2024": 4.6,
+        "2025": 5.8,
+        "2026": 8.2
+      },
+      "canopy_proxy_latest_pct": 8.2,
+      "canopy_proxy_change_pp": 6.4
     },
     {
       "psgc": "1381500014",
@@ -376,7 +738,7 @@
       "canopy": 9,
       "tree_cover_pct": 9.2,
       "built_pct": 88.2,
-      "canopyChange": null,
+      "population": 5624,
       "trend": 1.3,
       "area": 33,
       "valid_pixel_pct": 50.0,
@@ -384,7 +746,19 @@
       "sample_confidence": "low",
       "driver": "88% built-up · 9% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 4.5,
+        "2020": 5.9,
+        "2021": 8.5,
+        "2022": 7.7,
+        "2023": 7.7,
+        "2024": 10.5,
+        "2025": 11.7,
+        "2026": 12.5
+      },
+      "canopy_proxy_latest_pct": 12.5,
+      "canopy_proxy_change_pp": 4.0
     },
     {
       "psgc": "1381500015",
@@ -395,7 +769,7 @@
       "canopy": 0,
       "tree_cover_pct": 0.4,
       "built_pct": 99.6,
-      "canopyChange": null,
+      "population": 27914,
       "trend": -0.4,
       "area": 46,
       "valid_pixel_pct": 100.0,
@@ -403,7 +777,19 @@
       "sample_confidence": "medium",
       "driver": "100% built-up · 0% tree cover",
       "priority": true,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.3,
+        "2020": 0.3,
+        "2021": 0.7,
+        "2022": 1.0,
+        "2023": 0.7,
+        "2024": 2.0,
+        "2025": 3.1,
+        "2026": 4.1
+      },
+      "canopy_proxy_latest_pct": 4.1,
+      "canopy_proxy_change_pp": 3.4
     },
     {
       "psgc": "1381500016",
@@ -414,7 +800,7 @@
       "canopy": 12,
       "tree_cover_pct": 12.1,
       "built_pct": 82.4,
-      "canopyChange": null,
+      "population": 40616,
       "trend": 0.5,
       "area": 182,
       "valid_pixel_pct": 87.5,
@@ -422,7 +808,19 @@
       "sample_confidence": "high",
       "driver": "82% built-up · 12% tree cover",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 11.9,
+        "2020": 16.9,
+        "2021": 16.5,
+        "2022": 19.8,
+        "2023": 20.2,
+        "2024": 18.5,
+        "2025": 20.9,
+        "2026": 24.3
+      },
+      "canopy_proxy_latest_pct": 24.3,
+      "canopy_proxy_change_pp": 7.8
     },
     {
       "psgc": "1381500017",
@@ -433,7 +831,7 @@
       "canopy": 14,
       "tree_cover_pct": 13.9,
       "built_pct": 45.4,
-      "canopyChange": null,
+      "population": 12155,
       "trend": -0.1,
       "area": 103,
       "valid_pixel_pct": 100.0,
@@ -441,7 +839,19 @@
       "sample_confidence": "high",
       "driver": "14% tree cover · exposed surface",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 37.9,
+        "2020": 41.1,
+        "2021": 38.1,
+        "2022": 42.7,
+        "2023": 42.4,
+        "2024": 37.0,
+        "2025": 41.7,
+        "2026": 30.1
+      },
+      "canopy_proxy_latest_pct": 30.1,
+      "canopy_proxy_change_pp": -8.0
     },
     {
       "psgc": "1381500018",
@@ -452,7 +862,7 @@
       "canopy": 25,
       "tree_cover_pct": 24.6,
       "built_pct": 66.9,
-      "canopyChange": null,
+      "population": 136923,
       "trend": -0.6,
       "area": 641,
       "valid_pixel_pct": 77.8,
@@ -460,7 +870,19 @@
       "sample_confidence": "high",
       "driver": "67% built-up · limited shade",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 25.7,
+        "2020": 30.2,
+        "2021": 32.0,
+        "2022": 35.8,
+        "2023": 41.0,
+        "2024": 28.5,
+        "2025": 33.4,
+        "2026": 35.8
+      },
+      "canopy_proxy_latest_pct": 35.8,
+      "canopy_proxy_change_pp": 3.8
     },
     {
       "psgc": "1381500019",
@@ -471,7 +893,7 @@
       "canopy": 24,
       "tree_cover_pct": 24.3,
       "built_pct": 75.1,
-      "canopyChange": null,
+      "population": 37849,
       "trend": -1.3,
       "area": 86,
       "valid_pixel_pct": 100.0,
@@ -479,7 +901,19 @@
       "sample_confidence": "medium",
       "driver": "75% built-up · limited shade",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 24.0,
+        "2020": 22.8,
+        "2021": 23.5,
+        "2022": 26.8,
+        "2023": 29.0,
+        "2024": 21.2,
+        "2025": 28.4,
+        "2026": 26.8
+      },
+      "canopy_proxy_latest_pct": 26.8,
+      "canopy_proxy_change_pp": 3.3
     },
     {
       "psgc": "1381500020",
@@ -490,7 +924,7 @@
       "canopy": 41,
       "tree_cover_pct": 41.0,
       "built_pct": 55.0,
-      "canopyChange": null,
+      "population": 16642,
       "trend": -0.2,
       "area": 152,
       "valid_pixel_pct": 88.9,
@@ -498,7 +932,19 @@
       "sample_confidence": "high",
       "driver": "55% built-up · limited shade",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 36.8,
+        "2020": 41.1,
+        "2021": 43.3,
+        "2022": 44.2,
+        "2023": 51.1,
+        "2024": 35.6,
+        "2025": 47.6,
+        "2026": 46.2
+      },
+      "canopy_proxy_latest_pct": 46.2,
+      "canopy_proxy_change_pp": 2.9
     },
     {
       "psgc": "1381500021",
@@ -509,7 +955,7 @@
       "canopy": 2,
       "tree_cover_pct": 2.1,
       "built_pct": 97.9,
-      "canopyChange": null,
+      "population": 2121,
       "trend": -0.1,
       "area": 38,
       "valid_pixel_pct": 100.0,
@@ -517,7 +963,19 @@
       "sample_confidence": "medium",
       "driver": "98% built-up · 2% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 5.8,
+        "2020": 6.2,
+        "2021": 4.3,
+        "2022": 5.8,
+        "2023": 5.3,
+        "2024": 6.7,
+        "2025": 4.8,
+        "2026": 8.2
+      },
+      "canopy_proxy_latest_pct": 8.2,
+      "canopy_proxy_change_pp": 3.9
     },
     {
       "psgc": "1381500022",
@@ -528,7 +986,7 @@
       "canopy": 9,
       "tree_cover_pct": 9.0,
       "built_pct": 81.8,
-      "canopyChange": null,
+      "population": 47521,
       "trend": -0.4,
       "area": 117,
       "valid_pixel_pct": 100.0,
@@ -536,7 +994,19 @@
       "sample_confidence": "high",
       "driver": "82% built-up · 9% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 19.1,
+        "2020": 20.7,
+        "2021": 19.4,
+        "2022": 19.6,
+        "2023": 23.3,
+        "2024": 16.5,
+        "2025": 19.1,
+        "2026": 11.2
+      },
+      "canopy_proxy_latest_pct": 11.2,
+      "canopy_proxy_change_pp": -8.2
     },
     {
       "psgc": "1381500023",
@@ -547,7 +1017,7 @@
       "canopy": 11,
       "tree_cover_pct": 10.7,
       "built_pct": 89.3,
-      "canopyChange": null,
+      "population": 7833,
       "trend": -1.6,
       "area": 11,
       "valid_pixel_pct": 100.0,
@@ -555,7 +1025,19 @@
       "sample_confidence": "medium",
       "driver": "89% built-up · 11% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 12.1,
+        "2020": 11.1,
+        "2021": 13.1,
+        "2022": 20.2,
+        "2023": 24.2,
+        "2024": 13.1,
+        "2025": 24.2,
+        "2026": 10.1
+      },
+      "canopy_proxy_latest_pct": 10.1,
+      "canopy_proxy_change_pp": -3.0
     },
     {
       "psgc": "1381500024",
@@ -566,7 +1048,7 @@
       "canopy": 1,
       "tree_cover_pct": 0.8,
       "built_pct": 99.2,
-      "canopyChange": null,
+      "population": 37293,
       "trend": 0.0,
       "area": 53,
       "valid_pixel_pct": 100.0,
@@ -574,7 +1056,19 @@
       "sample_confidence": "medium",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 1.2,
+        "2020": 1.5,
+        "2021": 1.5,
+        "2022": 1.5,
+        "2023": 1.2,
+        "2024": 3.5,
+        "2025": 4.0,
+        "2026": 5.5
+      },
+      "canopy_proxy_latest_pct": 5.5,
+      "canopy_proxy_change_pp": 4.0
     },
     {
       "psgc": "1381500025",
@@ -585,7 +1079,7 @@
       "canopy": 16,
       "tree_cover_pct": 16.0,
       "built_pct": 70.9,
-      "canopyChange": null,
+      "population": 22388,
       "trend": 0.1,
       "area": 282,
       "valid_pixel_pct": 88.9,
@@ -593,7 +1087,19 @@
       "sample_confidence": "high",
       "driver": "71% built-up · limited shade",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 19.3,
+        "2020": 24.2,
+        "2021": 27.4,
+        "2022": 25.4,
+        "2023": 33.8,
+        "2024": 16.6,
+        "2025": 27.7,
+        "2026": 23.4
+      },
+      "canopy_proxy_latest_pct": 23.4,
+      "canopy_proxy_change_pp": -4.0
     },
     {
       "psgc": "1381500026",
@@ -604,7 +1110,7 @@
       "canopy": 12,
       "tree_cover_pct": 11.7,
       "built_pct": 53.2,
-      "canopyChange": null,
+      "population": 6220,
       "trend": 0.0,
       "area": 77,
       "valid_pixel_pct": 100.0,
@@ -612,7 +1118,19 @@
       "sample_confidence": "high",
       "driver": "53% built-up · 12% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 34.3,
+        "2020": 36.0,
+        "2021": 29.1,
+        "2022": 31.9,
+        "2023": 37.9,
+        "2024": 24.9,
+        "2025": 38.9,
+        "2026": 29.8
+      },
+      "canopy_proxy_latest_pct": 29.8,
+      "canopy_proxy_change_pp": 0.7
     },
     {
       "psgc": "1381500027",
@@ -623,7 +1141,7 @@
       "canopy": 8,
       "tree_cover_pct": 7.5,
       "built_pct": 92.5,
-      "canopyChange": null,
+      "population": 1713,
       "trend": -2.5,
       "area": 24,
       "valid_pixel_pct": 100.0,
@@ -631,7 +1149,19 @@
       "sample_confidence": "low",
       "driver": "92% built-up · 8% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 0.0,
+        "2020": 0.0,
+        "2021": 0.0,
+        "2022": 5.6,
+        "2023": 16.7,
+        "2024": 11.1,
+        "2025": 11.1,
+        "2026": 2.8
+      },
+      "canopy_proxy_latest_pct": 2.8,
+      "canopy_proxy_change_pp": 2.8
     },
     {
       "psgc": "1381500028",
@@ -642,7 +1172,7 @@
       "canopy": 1,
       "tree_cover_pct": 1.2,
       "built_pct": 98.8,
-      "canopyChange": null,
+      "population": 45366,
       "trend": -0.8,
       "area": 65,
       "valid_pixel_pct": 100.0,
@@ -650,7 +1180,19 @@
       "sample_confidence": "low",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 0.5,
+        "2020": 1.5,
+        "2021": 1.3,
+        "2022": 0.3,
+        "2023": 1.0,
+        "2024": 3.3,
+        "2025": 3.3,
+        "2026": 5.6
+      },
+      "canopy_proxy_latest_pct": 5.6,
+      "canopy_proxy_change_pp": 4.3
     },
     {
       "psgc": "1381500029",
@@ -661,7 +1203,7 @@
       "canopy": 3,
       "tree_cover_pct": 2.6,
       "built_pct": 97.4,
-      "canopyChange": null,
+      "population": 4478,
       "trend": 2.2,
       "area": 43,
       "valid_pixel_pct": 100.0,
@@ -669,7 +1211,19 @@
       "sample_confidence": "low",
       "driver": "97% built-up · 3% tree cover",
       "priority": false,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.0,
+        "2020": 1.4,
+        "2021": 1.4,
+        "2022": 2.8,
+        "2023": 1.4,
+        "2024": 6.9,
+        "2025": 0.0,
+        "2026": 13.9
+      },
+      "canopy_proxy_latest_pct": 13.9,
+      "canopy_proxy_change_pp": 12.5
     },
     {
       "psgc": "1381500030",
@@ -680,7 +1234,7 @@
       "canopy": 0,
       "tree_cover_pct": 0.0,
       "built_pct": 100.0,
-      "canopyChange": null,
+      "population": 4837,
       "trend": null,
       "area": 31,
       "valid_pixel_pct": 0.0,
@@ -688,7 +1242,19 @@
       "sample_confidence": "low",
       "driver": "100% built-up · 0% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 0.0,
+        "2020": 0.0,
+        "2021": 0.0,
+        "2022": 0.0,
+        "2023": 0.0,
+        "2024": 6.0,
+        "2025": 2.0,
+        "2026": 8.0
+      },
+      "canopy_proxy_latest_pct": 8.0,
+      "canopy_proxy_change_pp": 8.0
     },
     {
       "psgc": "1381500031",
@@ -699,7 +1265,7 @@
       "canopy": 0,
       "tree_cover_pct": 0.4,
       "built_pct": 99.6,
-      "canopyChange": null,
+      "population": 18317,
       "trend": null,
       "area": 54,
       "valid_pixel_pct": 0.0,
@@ -707,7 +1273,19 @@
       "sample_confidence": "low",
       "driver": "100% built-up · 0% tree cover",
       "priority": false,
-      "severity": null
+      "severity": null,
+      "canopy_years": {
+        "2019": 0.3,
+        "2020": 0.3,
+        "2021": 2.0,
+        "2022": 3.1,
+        "2023": 1.4,
+        "2024": 5.1,
+        "2025": 5.6,
+        "2026": 7.8
+      },
+      "canopy_proxy_latest_pct": 7.8,
+      "canopy_proxy_change_pp": 5.8
     },
     {
       "psgc": "1381500032",
@@ -718,7 +1296,7 @@
       "canopy": 2,
       "tree_cover_pct": 1.7,
       "built_pct": 98.3,
-      "canopyChange": null,
+      "population": 31558,
       "trend": 0.1,
       "area": 73,
       "valid_pixel_pct": 33.3,
@@ -726,7 +1304,19 @@
       "sample_confidence": "low",
       "driver": "98% built-up · 2% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 1.0,
+        "2020": 1.4,
+        "2021": 2.1,
+        "2022": 1.4,
+        "2023": 1.9,
+        "2024": 3.7,
+        "2025": 2.9,
+        "2026": 4.9
+      },
+      "canopy_proxy_latest_pct": 4.9,
+      "canopy_proxy_change_pp": 2.8
     },
     {
       "psgc": "1381500033",
@@ -737,7 +1327,7 @@
       "canopy": 2,
       "tree_cover_pct": 2.1,
       "built_pct": 97.9,
-      "canopyChange": null,
+      "population": 78,
       "trend": -0.4,
       "area": 17,
       "valid_pixel_pct": 100.0,
@@ -745,7 +1335,19 @@
       "sample_confidence": "low",
       "driver": "98% built-up · 2% tree cover",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 8.8,
+        "2020": 8.8,
+        "2021": 5.9,
+        "2022": 2.9,
+        "2023": 2.9,
+        "2024": 8.8,
+        "2025": 9.1,
+        "2026": 17.6
+      },
+      "canopy_proxy_latest_pct": 17.6,
+      "canopy_proxy_change_pp": 11.7
     },
     {
       "psgc": "1381500034",
@@ -756,7 +1358,7 @@
       "canopy": 13,
       "tree_cover_pct": 12.6,
       "built_pct": 84.6,
-      "canopyChange": null,
+      "population": 16361,
       "trend": 0.4,
       "area": 227,
       "valid_pixel_pct": 55.6,
@@ -764,7 +1366,19 @@
       "sample_confidence": "medium",
       "driver": "85% built-up · 13% tree cover",
       "priority": true,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 6.8,
+        "2020": 8.6,
+        "2021": 11.4,
+        "2022": 13.8,
+        "2023": 15.8,
+        "2024": 15.3,
+        "2025": 14.3,
+        "2026": 20.0
+      },
+      "canopy_proxy_latest_pct": 20.0,
+      "canopy_proxy_change_pp": 8.6
     },
     {
       "psgc": "1381500035",
@@ -775,7 +1389,7 @@
       "canopy": 42,
       "tree_cover_pct": 42.0,
       "built_pct": 26.5,
-      "canopyChange": null,
+      "population": 1453,
       "trend": 0.4,
       "area": 76,
       "valid_pixel_pct": 60.0,
@@ -783,7 +1397,19 @@
       "sample_confidence": "medium",
       "driver": "42% tree cover · high-canopy baseline",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 68.5,
+        "2020": 76.8,
+        "2021": 77.3,
+        "2022": 82.0,
+        "2023": 79.5,
+        "2024": 66.7,
+        "2025": 68.6,
+        "2026": 75.1
+      },
+      "canopy_proxy_latest_pct": 75.1,
+      "canopy_proxy_change_pp": -2.2
     },
     {
       "psgc": "1381500036",
@@ -794,7 +1420,7 @@
       "canopy": 1,
       "tree_cover_pct": 1.1,
       "built_pct": 98.9,
-      "canopyChange": null,
+      "population": 25659,
       "trend": 1.6,
       "area": 63,
       "valid_pixel_pct": 100.0,
@@ -802,7 +1428,19 @@
       "sample_confidence": "low",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 2.0,
+        "2020": 0.5,
+        "2021": 1.0,
+        "2022": 0.5,
+        "2023": 0.5,
+        "2024": 1.5,
+        "2025": 0.5,
+        "2026": 1.5
+      },
+      "canopy_proxy_latest_pct": 1.5,
+      "canopy_proxy_change_pp": 0.5
     },
     {
       "psgc": "1381500037",
@@ -813,7 +1451,7 @@
       "canopy": 1,
       "tree_cover_pct": 0.8,
       "built_pct": 99.2,
-      "canopyChange": null,
+      "population": 2467,
       "trend": -0.1,
       "area": 22,
       "valid_pixel_pct": 100.0,
@@ -821,7 +1459,19 @@
       "sample_confidence": "low",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.8,
+        "2020": 0.8,
+        "2021": 0.8,
+        "2022": 3.8,
+        "2023": 7.6,
+        "2024": 4.6,
+        "2025": 12.5,
+        "2026": 8.4
+      },
+      "canopy_proxy_latest_pct": 8.4,
+      "canopy_proxy_change_pp": 7.6
     },
     {
       "psgc": "1381500038",
@@ -832,7 +1482,7 @@
       "canopy": 4,
       "tree_cover_pct": 3.6,
       "built_pct": 86.4,
-      "canopyChange": null,
+      "population": 19774,
       "trend": 0.9,
       "area": 61,
       "valid_pixel_pct": 60.0,
@@ -840,7 +1490,19 @@
       "sample_confidence": "medium",
       "driver": "86% built-up · 4% tree cover",
       "priority": true,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.3,
+        "2020": 0.8,
+        "2021": 2.5,
+        "2022": 2.5,
+        "2023": 4.7,
+        "2024": 5.6,
+        "2025": 2.2,
+        "2026": 10.6
+      },
+      "canopy_proxy_latest_pct": 10.6,
+      "canopy_proxy_change_pp": 8.1
     }
   ],
   "items": [
@@ -853,7 +1515,7 @@
       "canopy": 4,
       "tree_cover_pct": 3.6,
       "built_pct": 86.4,
-      "canopyChange": null,
+      "population": 19774,
       "trend": 0.9,
       "area": 61,
       "valid_pixel_pct": 60.0,
@@ -861,7 +1523,19 @@
       "sample_confidence": "medium",
       "driver": "86% built-up · 4% tree cover",
       "priority": true,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.3,
+        "2020": 0.8,
+        "2021": 2.5,
+        "2022": 2.5,
+        "2023": 4.7,
+        "2024": 5.6,
+        "2025": 2.2,
+        "2026": 10.6
+      },
+      "canopy_proxy_latest_pct": 10.6,
+      "canopy_proxy_change_pp": 8.1
     },
     {
       "psgc": "1381500029",
@@ -872,7 +1546,7 @@
       "canopy": 3,
       "tree_cover_pct": 2.6,
       "built_pct": 97.4,
-      "canopyChange": null,
+      "population": 4478,
       "trend": 2.2,
       "area": 43,
       "valid_pixel_pct": 100.0,
@@ -880,7 +1554,19 @@
       "sample_confidence": "low",
       "driver": "97% built-up · 3% tree cover",
       "priority": false,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.0,
+        "2020": 1.4,
+        "2021": 1.4,
+        "2022": 2.8,
+        "2023": 1.4,
+        "2024": 6.9,
+        "2025": 0.0,
+        "2026": 13.9
+      },
+      "canopy_proxy_latest_pct": 13.9,
+      "canopy_proxy_change_pp": 12.5
     },
     {
       "psgc": "1381500034",
@@ -891,7 +1577,7 @@
       "canopy": 13,
       "tree_cover_pct": 12.6,
       "built_pct": 84.6,
-      "canopyChange": null,
+      "population": 16361,
       "trend": 0.4,
       "area": 227,
       "valid_pixel_pct": 55.6,
@@ -899,7 +1585,19 @@
       "sample_confidence": "medium",
       "driver": "85% built-up · 13% tree cover",
       "priority": true,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 6.8,
+        "2020": 8.6,
+        "2021": 11.4,
+        "2022": 13.8,
+        "2023": 15.8,
+        "2024": 15.3,
+        "2025": 14.3,
+        "2026": 20.0
+      },
+      "canopy_proxy_latest_pct": 20.0,
+      "canopy_proxy_change_pp": 8.6
     },
     {
       "psgc": "1381500037",
@@ -910,7 +1608,7 @@
       "canopy": 1,
       "tree_cover_pct": 0.8,
       "built_pct": 99.2,
-      "canopyChange": null,
+      "population": 2467,
       "trend": -0.1,
       "area": 22,
       "valid_pixel_pct": 100.0,
@@ -918,7 +1616,19 @@
       "sample_confidence": "low",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.8,
+        "2020": 0.8,
+        "2021": 0.8,
+        "2022": 3.8,
+        "2023": 7.6,
+        "2024": 4.6,
+        "2025": 12.5,
+        "2026": 8.4
+      },
+      "canopy_proxy_latest_pct": 8.4,
+      "canopy_proxy_change_pp": 7.6
     },
     {
       "psgc": "1381500015",
@@ -929,7 +1639,7 @@
       "canopy": 0,
       "tree_cover_pct": 0.4,
       "built_pct": 99.6,
-      "canopyChange": null,
+      "population": 27914,
       "trend": -0.4,
       "area": 46,
       "valid_pixel_pct": 100.0,
@@ -937,7 +1647,19 @@
       "sample_confidence": "medium",
       "driver": "100% built-up · 0% tree cover",
       "priority": true,
-      "severity": "critical"
+      "severity": "critical",
+      "canopy_years": {
+        "2019": 0.3,
+        "2020": 0.3,
+        "2021": 0.7,
+        "2022": 1.0,
+        "2023": 0.7,
+        "2024": 2.0,
+        "2025": 3.1,
+        "2026": 4.1
+      },
+      "canopy_proxy_latest_pct": 4.1,
+      "canopy_proxy_change_pp": 3.4
     },
     {
       "psgc": "1381500033",
@@ -948,7 +1670,7 @@
       "canopy": 2,
       "tree_cover_pct": 2.1,
       "built_pct": 97.9,
-      "canopyChange": null,
+      "population": 78,
       "trend": -0.4,
       "area": 17,
       "valid_pixel_pct": 100.0,
@@ -956,7 +1678,19 @@
       "sample_confidence": "low",
       "driver": "98% built-up · 2% tree cover",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 8.8,
+        "2020": 8.8,
+        "2021": 5.9,
+        "2022": 2.9,
+        "2023": 2.9,
+        "2024": 8.8,
+        "2025": 9.1,
+        "2026": 17.6
+      },
+      "canopy_proxy_latest_pct": 17.6,
+      "canopy_proxy_change_pp": 11.7
     },
     {
       "psgc": "1381500006",
@@ -967,7 +1701,7 @@
       "canopy": 9,
       "tree_cover_pct": 8.6,
       "built_pct": 82.4,
-      "canopyChange": null,
+      "population": 30918,
       "trend": 0.7,
       "area": 88,
       "valid_pixel_pct": 100.0,
@@ -975,7 +1709,19 @@
       "sample_confidence": "medium",
       "driver": "82% built-up · 9% tree cover",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 9.5,
+        "2020": 12.3,
+        "2021": 11.0,
+        "2022": 10.2,
+        "2023": 14.3,
+        "2024": 11.3,
+        "2025": 14.6,
+        "2026": 12.8
+      },
+      "canopy_proxy_latest_pct": 12.8,
+      "canopy_proxy_change_pp": 1.8
     },
     {
       "psgc": "1381500013",
@@ -986,7 +1732,7 @@
       "canopy": 1,
       "tree_cover_pct": 1.4,
       "built_pct": 98.4,
-      "canopyChange": null,
+      "population": 67019,
       "trend": -0.2,
       "area": 72,
       "valid_pixel_pct": 100.0,
@@ -994,7 +1740,19 @@
       "sample_confidence": "medium",
       "driver": "98% built-up · 1% tree cover",
       "priority": true,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 0.4,
+        "2020": 1.2,
+        "2021": 1.8,
+        "2022": 2.0,
+        "2023": 1.6,
+        "2024": 4.6,
+        "2025": 5.8,
+        "2026": 8.2
+      },
+      "canopy_proxy_latest_pct": 8.2,
+      "canopy_proxy_change_pp": 6.4
     },
     {
       "psgc": "1381500016",
@@ -1005,7 +1763,7 @@
       "canopy": 12,
       "tree_cover_pct": 12.1,
       "built_pct": 82.4,
-      "canopyChange": null,
+      "population": 40616,
       "trend": 0.5,
       "area": 182,
       "valid_pixel_pct": 87.5,
@@ -1013,7 +1771,19 @@
       "sample_confidence": "high",
       "driver": "82% built-up · 12% tree cover",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 11.9,
+        "2020": 16.9,
+        "2021": 16.5,
+        "2022": 19.8,
+        "2023": 20.2,
+        "2024": 18.5,
+        "2025": 20.9,
+        "2026": 24.3
+      },
+      "canopy_proxy_latest_pct": 24.3,
+      "canopy_proxy_change_pp": 7.8
     },
     {
       "psgc": "1381500018",
@@ -1024,7 +1794,7 @@
       "canopy": 25,
       "tree_cover_pct": 24.6,
       "built_pct": 66.9,
-      "canopyChange": null,
+      "population": 136923,
       "trend": -0.6,
       "area": 641,
       "valid_pixel_pct": 77.8,
@@ -1032,7 +1802,19 @@
       "sample_confidence": "high",
       "driver": "67% built-up · limited shade",
       "priority": false,
-      "severity": "high"
+      "severity": "high",
+      "canopy_years": {
+        "2019": 25.7,
+        "2020": 30.2,
+        "2021": 32.0,
+        "2022": 35.8,
+        "2023": 41.0,
+        "2024": 28.5,
+        "2025": 33.4,
+        "2026": 35.8
+      },
+      "canopy_proxy_latest_pct": 35.8,
+      "canopy_proxy_change_pp": 3.8
     },
     {
       "psgc": "1381500007",
@@ -1043,7 +1825,7 @@
       "canopy": 27,
       "tree_cover_pct": 26.6,
       "built_pct": 73.4,
-      "canopyChange": null,
+      "population": 6683,
       "trend": 0.8,
       "area": 48,
       "valid_pixel_pct": 100.0,
@@ -1051,7 +1833,19 @@
       "sample_confidence": "medium",
       "driver": "73% built-up · limited shade",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 21.4,
+        "2020": 25.7,
+        "2021": 24.5,
+        "2022": 24.5,
+        "2023": 27.7,
+        "2024": 27.1,
+        "2025": 23.4,
+        "2026": 33.1
+      },
+      "canopy_proxy_latest_pct": 33.1,
+      "canopy_proxy_change_pp": 8.6
     },
     {
       "psgc": "1381500011",
@@ -1062,7 +1856,7 @@
       "canopy": 5,
       "tree_cover_pct": 5.5,
       "built_pct": 38.2,
-      "canopyChange": null,
+      "population": 17379,
       "trend": 0.7,
       "area": 142,
       "valid_pixel_pct": 100.0,
@@ -1070,7 +1864,19 @@
       "sample_confidence": "high",
       "driver": "5% tree cover · exposed surface",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 46.9,
+        "2020": 54.2,
+        "2021": 44.3,
+        "2022": 48.9,
+        "2023": 48.1,
+        "2024": 35.7,
+        "2025": 42.7,
+        "2026": 31.5
+      },
+      "canopy_proxy_latest_pct": 31.5,
+      "canopy_proxy_change_pp": -12.8
     },
     {
       "psgc": "1381500010",
@@ -1081,7 +1887,7 @@
       "canopy": 4,
       "tree_cover_pct": 3.9,
       "built_pct": 52.1,
-      "canopyChange": null,
+      "population": 9073,
       "trend": 0.7,
       "area": 210,
       "valid_pixel_pct": 100.0,
@@ -1089,7 +1895,19 @@
       "sample_confidence": "high",
       "driver": "52% built-up · 4% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 26.8,
+        "2020": 31.6,
+        "2021": 27.7,
+        "2022": 31.0,
+        "2023": 29.4,
+        "2024": 28.7,
+        "2025": 28.4,
+        "2026": 26.6
+      },
+      "canopy_proxy_latest_pct": 26.6,
+      "canopy_proxy_change_pp": -1.1
     },
     {
       "psgc": "1381500032",
@@ -1100,7 +1918,7 @@
       "canopy": 2,
       "tree_cover_pct": 1.7,
       "built_pct": 98.3,
-      "canopyChange": null,
+      "population": 31558,
       "trend": 0.1,
       "area": 73,
       "valid_pixel_pct": 33.3,
@@ -1108,7 +1926,19 @@
       "sample_confidence": "low",
       "driver": "98% built-up · 2% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 1.0,
+        "2020": 1.4,
+        "2021": 2.1,
+        "2022": 1.4,
+        "2023": 1.9,
+        "2024": 3.7,
+        "2025": 2.9,
+        "2026": 4.9
+      },
+      "canopy_proxy_latest_pct": 4.9,
+      "canopy_proxy_change_pp": 2.8
     },
     {
       "psgc": "1381500036",
@@ -1119,7 +1949,7 @@
       "canopy": 1,
       "tree_cover_pct": 1.1,
       "built_pct": 98.9,
-      "canopyChange": null,
+      "population": 25659,
       "trend": 1.6,
       "area": 63,
       "valid_pixel_pct": 100.0,
@@ -1127,7 +1957,19 @@
       "sample_confidence": "low",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 2.0,
+        "2020": 0.5,
+        "2021": 1.0,
+        "2022": 0.5,
+        "2023": 0.5,
+        "2024": 1.5,
+        "2025": 0.5,
+        "2026": 1.5
+      },
+      "canopy_proxy_latest_pct": 1.5,
+      "canopy_proxy_change_pp": 0.5
     },
     {
       "psgc": "1381500004",
@@ -1138,7 +1980,7 @@
       "canopy": 6,
       "tree_cover_pct": 5.6,
       "built_pct": 47.0,
-      "canopyChange": null,
+      "population": 21459,
       "trend": 0.4,
       "area": 180,
       "valid_pixel_pct": 90.0,
@@ -1146,7 +1988,19 @@
       "sample_confidence": "high",
       "driver": "6% tree cover · exposed surface",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 30.8,
+        "2020": 36.1,
+        "2021": 29.1,
+        "2022": 29.3,
+        "2023": 50.6,
+        "2024": 20.7,
+        "2025": 32.9,
+        "2026": 27.9
+      },
+      "canopy_proxy_latest_pct": 27.9,
+      "canopy_proxy_change_pp": -1.2
     },
     {
       "psgc": "1381500021",
@@ -1157,7 +2011,7 @@
       "canopy": 2,
       "tree_cover_pct": 2.1,
       "built_pct": 97.9,
-      "canopyChange": null,
+      "population": 2121,
       "trend": -0.1,
       "area": 38,
       "valid_pixel_pct": 100.0,
@@ -1165,7 +2019,19 @@
       "sample_confidence": "medium",
       "driver": "98% built-up · 2% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 5.8,
+        "2020": 6.2,
+        "2021": 4.3,
+        "2022": 5.8,
+        "2023": 5.3,
+        "2024": 6.7,
+        "2025": 4.8,
+        "2026": 8.2
+      },
+      "canopy_proxy_latest_pct": 8.2,
+      "canopy_proxy_change_pp": 3.9
     },
     {
       "psgc": "1381500024",
@@ -1176,7 +2042,7 @@
       "canopy": 1,
       "tree_cover_pct": 0.8,
       "built_pct": 99.2,
-      "canopyChange": null,
+      "population": 37293,
       "trend": 0.0,
       "area": 53,
       "valid_pixel_pct": 100.0,
@@ -1184,7 +2050,19 @@
       "sample_confidence": "medium",
       "driver": "99% built-up · 1% tree cover",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 1.2,
+        "2020": 1.5,
+        "2021": 1.5,
+        "2022": 1.5,
+        "2023": 1.2,
+        "2024": 3.5,
+        "2025": 4.0,
+        "2026": 5.5
+      },
+      "canopy_proxy_latest_pct": 5.5,
+      "canopy_proxy_change_pp": 4.0
     },
     {
       "psgc": "1381500025",
@@ -1195,7 +2073,7 @@
       "canopy": 16,
       "tree_cover_pct": 16.0,
       "built_pct": 70.9,
-      "canopyChange": null,
+      "population": 22388,
       "trend": 0.1,
       "area": 282,
       "valid_pixel_pct": 88.9,
@@ -1203,7 +2081,19 @@
       "sample_confidence": "high",
       "driver": "71% built-up · limited shade",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 19.3,
+        "2020": 24.2,
+        "2021": 27.4,
+        "2022": 25.4,
+        "2023": 33.8,
+        "2024": 16.6,
+        "2025": 27.7,
+        "2026": 23.4
+      },
+      "canopy_proxy_latest_pct": 23.4,
+      "canopy_proxy_change_pp": -4.0
     },
     {
       "psgc": "1381500035",
@@ -1214,7 +2104,7 @@
       "canopy": 42,
       "tree_cover_pct": 42.0,
       "built_pct": 26.5,
-      "canopyChange": null,
+      "population": 1453,
       "trend": 0.4,
       "area": 76,
       "valid_pixel_pct": 60.0,
@@ -1222,70 +2112,22 @@
       "sample_confidence": "medium",
       "driver": "42% tree cover · high-canopy baseline",
       "priority": false,
-      "severity": "moderate"
+      "severity": "moderate",
+      "canopy_years": {
+        "2019": 68.5,
+        "2020": 76.8,
+        "2021": 77.3,
+        "2022": 82.0,
+        "2023": 79.5,
+        "2024": 66.7,
+        "2025": 68.6,
+        "2026": 75.1
+      },
+      "canopy_proxy_latest_pct": 75.1,
+      "canopy_proxy_change_pp": -2.2
     }
   ],
   "recommendations": [
-    {
-      "id": "1381500038-tree-canopy",
-      "barangay": "West Rembo",
-      "psgc": "1381500038",
-      "category": "tree-canopy",
-      "action": "Expand tree canopy",
-      "rationale": "33.5°C p90 surface temperature with 4% tree cover and 86% built-up surface.",
-      "priority": "critical",
-      "tree_cover_pct": 3.6,
-      "built_pct": 86.4,
-      "p90_lst": 33.5,
-      "area_ha": 61,
-      "estimated_effect": null,
-      "note": "No verified cooling estimate for this site yet."
-    },
-    {
-      "id": "1381500038-cool-surfaces",
-      "barangay": "West Rembo",
-      "psgc": "1381500038",
-      "category": "cool-surfaces",
-      "action": "Cool roofs and shaded walkways",
-      "rationale": "33.5°C p90 surface temperature with 4% tree cover and 86% built-up surface.",
-      "priority": "critical",
-      "tree_cover_pct": 3.6,
-      "built_pct": 86.4,
-      "p90_lst": 33.5,
-      "area_ha": 61,
-      "estimated_effect": null,
-      "note": "No verified cooling estimate for this site yet."
-    },
-    {
-      "id": "1381500034-tree-canopy",
-      "barangay": "Post Proper Northside",
-      "psgc": "1381500034",
-      "category": "tree-canopy",
-      "action": "Expand tree canopy",
-      "rationale": "33.4°C p90 surface temperature with 13% tree cover and 85% built-up surface.",
-      "priority": "critical",
-      "tree_cover_pct": 12.6,
-      "built_pct": 84.6,
-      "p90_lst": 33.4,
-      "area_ha": 227,
-      "estimated_effect": null,
-      "note": "No verified cooling estimate for this site yet."
-    },
-    {
-      "id": "1381500034-cool-surfaces",
-      "barangay": "Post Proper Northside",
-      "psgc": "1381500034",
-      "category": "cool-surfaces",
-      "action": "Cool roofs and shaded walkways",
-      "rationale": "33.4°C p90 surface temperature with 13% tree cover and 85% built-up surface.",
-      "priority": "critical",
-      "tree_cover_pct": 12.6,
-      "built_pct": 84.6,
-      "p90_lst": 33.4,
-      "area_ha": 227,
-      "estimated_effect": null,
-      "note": "No verified cooling estimate for this site yet."
-    },
     {
       "id": "1381500015-tree-canopy",
       "barangay": "Upper Bicutan",
@@ -1298,6 +2140,7 @@
       "built_pct": 99.6,
       "p90_lst": 33.3,
       "area_ha": 46,
+      "population_exposed": 27914,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
@@ -1313,36 +2156,103 @@
       "built_pct": 99.6,
       "p90_lst": 33.3,
       "area_ha": 46,
+      "population_exposed": 27914,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
     {
-      "id": "1381500006-tree-canopy",
-      "barangay": "Ibayo-Tipas",
-      "psgc": "1381500006",
+      "id": "1381500038-tree-canopy",
+      "barangay": "West Rembo",
+      "psgc": "1381500038",
       "category": "tree-canopy",
       "action": "Expand tree canopy",
-      "rationale": "33.1°C p90 surface temperature with 9% tree cover and 82% built-up surface.",
-      "priority": "high",
-      "tree_cover_pct": 8.6,
-      "built_pct": 82.4,
-      "p90_lst": 33.1,
-      "area_ha": 88,
+      "rationale": "33.5°C p90 surface temperature with 4% tree cover and 86% built-up surface.",
+      "priority": "critical",
+      "tree_cover_pct": 3.6,
+      "built_pct": 86.4,
+      "p90_lst": 33.5,
+      "area_ha": 61,
+      "population_exposed": 19774,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
     {
-      "id": "1381500006-cool-surfaces",
-      "barangay": "Ibayo-Tipas",
-      "psgc": "1381500006",
+      "id": "1381500038-cool-surfaces",
+      "barangay": "West Rembo",
+      "psgc": "1381500038",
       "category": "cool-surfaces",
       "action": "Cool roofs and shaded walkways",
-      "rationale": "33.1°C p90 surface temperature with 9% tree cover and 82% built-up surface.",
+      "rationale": "33.5°C p90 surface temperature with 4% tree cover and 86% built-up surface.",
+      "priority": "critical",
+      "tree_cover_pct": 3.6,
+      "built_pct": 86.4,
+      "p90_lst": 33.5,
+      "area_ha": 61,
+      "population_exposed": 19774,
+      "estimated_effect": null,
+      "note": "No verified cooling estimate for this site yet."
+    },
+    {
+      "id": "1381500034-tree-canopy",
+      "barangay": "Post Proper Northside",
+      "psgc": "1381500034",
+      "category": "tree-canopy",
+      "action": "Expand tree canopy",
+      "rationale": "33.4°C p90 surface temperature with 13% tree cover and 85% built-up surface.",
+      "priority": "critical",
+      "tree_cover_pct": 12.6,
+      "built_pct": 84.6,
+      "p90_lst": 33.4,
+      "area_ha": 227,
+      "population_exposed": 16361,
+      "estimated_effect": null,
+      "note": "No verified cooling estimate for this site yet."
+    },
+    {
+      "id": "1381500034-cool-surfaces",
+      "barangay": "Post Proper Northside",
+      "psgc": "1381500034",
+      "category": "cool-surfaces",
+      "action": "Cool roofs and shaded walkways",
+      "rationale": "33.4°C p90 surface temperature with 13% tree cover and 85% built-up surface.",
+      "priority": "critical",
+      "tree_cover_pct": 12.6,
+      "built_pct": 84.6,
+      "p90_lst": 33.4,
+      "area_ha": 227,
+      "population_exposed": 16361,
+      "estimated_effect": null,
+      "note": "No verified cooling estimate for this site yet."
+    },
+    {
+      "id": "1381500018-tree-canopy",
+      "barangay": "Western Bicutan",
+      "psgc": "1381500018",
+      "category": "tree-canopy",
+      "action": "Expand tree canopy",
+      "rationale": "33.0°C p90 surface temperature with 25% tree cover and 67% built-up surface.",
       "priority": "high",
-      "tree_cover_pct": 8.6,
-      "built_pct": 82.4,
-      "p90_lst": 33.1,
-      "area_ha": 88,
+      "tree_cover_pct": 24.6,
+      "built_pct": 66.9,
+      "p90_lst": 33.0,
+      "area_ha": 641,
+      "population_exposed": 136923,
+      "estimated_effect": null,
+      "note": "No verified cooling estimate for this site yet."
+    },
+    {
+      "id": "1381500018-cool-surfaces",
+      "barangay": "Western Bicutan",
+      "psgc": "1381500018",
+      "category": "cool-surfaces",
+      "action": "Cool roofs and shaded walkways",
+      "rationale": "33.0°C p90 surface temperature with 25% tree cover and 67% built-up surface.",
+      "priority": "high",
+      "tree_cover_pct": 24.6,
+      "built_pct": 66.9,
+      "p90_lst": 33.0,
+      "area_ha": 641,
+      "population_exposed": 136923,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
@@ -1358,6 +2268,7 @@
       "built_pct": 98.4,
       "p90_lst": 33.0,
       "area_ha": 72,
+      "population_exposed": 67019,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
@@ -1373,6 +2284,7 @@
       "built_pct": 98.4,
       "p90_lst": 33.0,
       "area_ha": 72,
+      "population_exposed": 67019,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
@@ -1388,6 +2300,7 @@
       "built_pct": 82.4,
       "p90_lst": 33.0,
       "area_ha": 182,
+      "population_exposed": 40616,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     },
@@ -1403,6 +2316,7 @@
       "built_pct": 82.4,
       "p90_lst": 33.0,
       "area_ha": 182,
+      "population_exposed": 40616,
       "estimated_effect": null,
       "note": "No verified cooling estimate for this site yet."
     }

@@ -162,7 +162,7 @@ def test_hard_refusal_does_not_consume_gemini_slot(env, monkeypatch):
 
     monkeypatch.setattr(GeminiClient, "generate_json", fail_generate)
     res = client.post(
-        "/api/climate/ask", json={"question": "How many residents are exposed?"}
+        "/api/climate/ask", json={"question": "What is the air temperature right now?"}
     )
     assert res.status_code == 200, res.text
     body = res.json()

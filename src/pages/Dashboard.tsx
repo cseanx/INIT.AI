@@ -13,7 +13,7 @@ import HeatScale from '../components/common/HeatScale';
 import { api } from '../services/api';
 import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
-import { formatPopulation } from '../utils/decisionData';
+import { formatCanopyChange, formatPopulation } from '../utils/decisionData';
 import type { StatCardData } from '../types';
 
 const PRIMARY_BTN_CLASSES =
@@ -41,6 +41,8 @@ export default function Dashboard() {
         summary && previous ? summary.mean_lst_c - previous.mean_lst_c : null;
     const hotspotDelta =
         summary && previous ? summary.hotspot_count - previous.hotspot_count : null;
+    const canopySeries = summary?.canopy_series ?? null;
+    const canopyProxyDelta = canopySeries?.change_mean_pp ?? null;
 
     const stats: StatCardData[] = [
         {
@@ -76,11 +78,31 @@ export default function Dashboard() {
             tone: 'green',
             value: summary ? summary.canopy_mean_pct.toFixed(1) : '—',
             valueSuffix: '%',
-            label: 'Canopy Coverage',
-            trendIcon: 'fa-tree',
-            trend: '2021',
-            trendNote: 'ESA WorldCover',
-            trendTone: 'neutral',
+            label: 'Canopy Coverage · 2021 Ref',
+            trendIcon:
+                canopyProxyDelta == null
+                    ? 'fa-satellite'
+                    : canopyProxyDelta < 0
+                      ? 'fa-arrow-trend-down'
+                      : canopyProxyDelta > 0
+                        ? 'fa-arrow-trend-up'
+                        : 'fa-minus',
+            trend:
+                canopyProxyDelta == null
+                    ? '—'
+                    : formatCanopyChange(canopyProxyDelta),
+            trendNote:
+                canopySeries?.latest_mean_pct != null
+                    ? `${canopySeries.latest_year} proxy ${canopySeries.latest_mean_pct.toFixed(1)}%`
+                    : 'ESA WorldCover 2021',
+            trendTone:
+                canopyProxyDelta == null
+                    ? 'neutral'
+                    : canopyProxyDelta < 0
+                      ? 'negative'
+                      : canopyProxyDelta > 0
+                        ? 'positive'
+                        : 'neutral',
         },
         {
             icon: 'fa-location-dot',
@@ -221,7 +243,7 @@ export default function Dashboard() {
                                     <span className="mx-1.5 text-white/30">·</span>
                                     <span className="font-normal text-white/60">
                                         {topHotspot
-                                            ? `${topHotspot.canopy}% canopy`
+                                            ? `${topHotspot.canopy}% canopy (2021 ref)`
                                             : '— canopy'}
                                     </span>
                                 </>
@@ -255,13 +277,23 @@ export default function Dashboard() {
                     danger standard.
                 </p>
             ) : null}
-
             {summary?.exposure ? (
                 <p className="mt-2 text-[11px] leading-[1.5] text-[#777]">
                     {formatPopulation(summary.exposure.exposed_population)} of{' '}
                     {formatPopulation(summary.exposure.population_total)} residents live in
                     hotspot barangays (WorldPop 2020 estimate; area-based, not a health-risk
                     estimate).
+                </p>
+            ) : null}
+            {summary?.canopy_series ? (
+                <p className="mt-2 text-[11px] leading-[1.5] text-[#777]">
+                    Canopy coverage is the ESA WorldCover 2021 reference map. The separate
+                    Sentinel-2 dry-season proxy reads{' '}
+                    {summary.canopy_series.latest_mean_pct != null
+                        ? `${summary.canopy_series.latest_mean_pct.toFixed(1)}%`
+                        : 'unavailable'}{' '}
+                    for {summary.canopy_series.latest_year} (screening estimate calibrated
+                    to WorldCover 2021, not verified tree loss or gain).
                 </p>
             ) : null}
 

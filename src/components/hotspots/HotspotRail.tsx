@@ -15,6 +15,8 @@ interface HotspotRailProps {
     rank: number;
     total: number;
     rankBasis?: 'temperature' | 'population';
+    proxyBaselineYear?: number;
+    proxyLatestYear?: number;
     hotter: Barangay | null;
     cooler: Barangay | null;
     onSelect: (name: string) => void;
@@ -38,14 +40,17 @@ export default function HotspotRail({
     rank,
     total,
     rankBasis = 'temperature',
+    proxyBaselineYear = 2021,
+    proxyLatestYear = 2026,
     hotter,
     cooler,
     onSelect,
 }: HotspotRailProps) {
     const trend = hotspot.trend ?? null;
-    const canopyChange = hotspot.canopyChange ?? null;
+    const canopyProxyChange = hotspot.canopy_proxy_change_pp ?? null;
     const trendUp = trend !== null && trend >= 0;
-    const canopyLoss = canopyChange !== null && canopyChange < 0;
+    const canopyLoss = canopyProxyChange !== null && canopyProxyChange < 0;
+    const proxyWindow = `${proxyBaselineYear}→${String(proxyLatestYear).slice(2)}`;
 
     return (
         <div className="flex h-full flex-col" aria-live="polite">
@@ -91,30 +96,30 @@ export default function HotspotRail({
                         </strong>
                     </div>
                     <div>
-                        <SectionLabel>Canopy cover</SectionLabel>
+                        <SectionLabel>Canopy · 2021 ref</SectionLabel>
                         <strong className="mt-1 block text-[15px] font-semibold tabular-nums">
                             {hotspot.canopy}%
                         </strong>
                     </div>
                     <div>
-                        <SectionLabel>Canopy change</SectionLabel>
+                        <SectionLabel>{`Proxy ${proxyWindow}`}</SectionLabel>
                         <strong
                             title={
-                                canopyChange === null
-                                    ? 'Historical canopy change is not part of this pilot yet.'
-                                    : undefined
+                                canopyProxyChange === null
+                                    ? 'Sentinel-2 canopy proxy is unavailable for this snapshot.'
+                                    : `Sentinel-2 dry-season canopy proxy ${proxyWindow}; screening estimate calibrated to ESA WorldCover 2021, not verified loss or growth.`
                             }
                             className={`mt-1 block text-[15px] font-semibold tabular-nums ${
-                                canopyChange === null
+                                canopyProxyChange === null
                                     ? 'text-[#888]'
                                     : canopyLoss
                                       ? 'text-[#ff5577]'
                                       : 'text-mint'
                             }`}
                         >
-                            {canopyChange === null
+                            {canopyProxyChange === null
                                 ? '—'
-                                : `${canopyLoss ? '−' : '+'}${Math.abs(canopyChange).toFixed(1)} pts`}
+                                : `${canopyLoss ? '−' : '+'}${Math.abs(canopyProxyChange).toFixed(1)} pp`}
                         </strong>
                     </div>
                     <div>

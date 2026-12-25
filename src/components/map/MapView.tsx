@@ -890,7 +890,7 @@ export default function MapView({
             const s = stat.summary;
             let detail: string;
             if (activeLayer === 'canopy') {
-                detail = `${formatAtlasPct(s.canopy_mean_pct)} mean canopy · ${formatAtlasInt(s.hotspot_count)} hotspots`;
+                detail = `${formatAtlasPct(s.canopy_mean_pct)} mean canopy (2021 ref) · ${formatAtlasInt(s.hotspot_count)} hotspots`;
             } else if (activeLayer === 'hotspots') {
                 detail = `${formatAtlasInt(s.hotspot_count)} hotspots · ${formatAtlasInt(s.with_data_count)} of ${formatAtlasInt(s.barangay_count)} barangays read`;
             } else {

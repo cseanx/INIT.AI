@@ -253,7 +253,7 @@ function OverviewInspector({
                     }
                 />
                 <MetricCell
-                    label="Mean canopy"
+                    label="Mean canopy 2021 ref"
                     value={
                         <>
                             {formatAtlasNumber(stats.avgCanopy)}
@@ -471,7 +471,7 @@ function CityInspector({
                     value={formatAtlasInt(summary.hotspot_count)}
                 />
                 <MetricCell
-                    label="Tree canopy"
+                    label="Tree canopy 2021"
                     value={
                         <>
                             {formatAtlasNumber(summary.canopy_mean_pct)}
@@ -486,6 +486,19 @@ function CityInspector({
                             {formatAtlasNumber(summary.built_mean_pct)}
                             <small>%</small>
                         </>
+                    }
+                />
+                <MetricCell
+                    label={`Canopy proxy ${summary.canopy_series?.latest_year ?? 2026}`}
+                    value={
+                        summary.canopy_series?.latest_mean_pct != null ? (
+                            <>
+                                {formatAtlasNumber(summary.canopy_series.latest_mean_pct)}
+                                <small>%</small>
+                            </>
+                        ) : (
+                            '—'
+                        )
                     }
                 />
                 <MetricCell
@@ -539,11 +552,15 @@ function CityInspector({
                     </>
                 )}
             </p>
-            {summary.exposure ? (
+            {summary.exposure || summary.canopy_series ? (
                 <p className="atlas-insp-note-soft is-tight">
-                    <strong>Exposure.</strong> Residents use the{' '}
-                    {summary.exposure.source} grouped by barangay severity (area-based,
-                    not a health-risk estimate).
+                    <strong>Exposure &amp; canopy.</strong>{' '}
+                    {summary.exposure
+                        ? `Residents use the ${summary.exposure.source} grouped by barangay severity (area-based, not a health-risk estimate).`
+                        : ''}{' '}
+                    {summary.canopy_series?.latest_mean_pct != null
+                        ? `Tree canopy 2021 is the ESA WorldCover reference; the separate Sentinel-2 dry-season proxy (${summary.canopy_series.years[0]}–${summary.canopy_series.latest_year}) reads ${summary.canopy_series.latest_mean_pct.toFixed(1)}% for ${summary.canopy_series.latest_year}. Proxy values are screening estimates.`
+                        : 'Annual canopy proxy series is unavailable for this snapshot.'}
                 </p>
             ) : null}
 
@@ -817,6 +834,19 @@ function BarangayInspector({
                     }
                 />
                 <MetricCell
+                    label={`Canopy proxy ${snapshot.summary.canopy_series?.latest_year ?? 2026}`}
+                    value={
+                        barangay.canopy_proxy_latest_pct != null ? (
+                            <>
+                                {formatAtlasNumber(barangay.canopy_proxy_latest_pct)}
+                                <small>%</small>
+                            </>
+                        ) : (
+                            '—'
+                        )
+                    }
+                />
+                <MetricCell
                     wide
                     label="Sample confidence"
                     value={
@@ -902,7 +932,9 @@ function BarangayInspector({
             <p className="atlas-insp-note-soft">
                 <strong>Read with care.</strong> 1 km satellite pixels can span
                 multiple barangays and measure land surface temperature, not air
-                temperature. Tree cover is 2021 land cover, not a field survey.
+                temperature. Tree cover is the ESA WorldCover 2021 reference;
+                the canopy proxy is a separate Sentinel-2 dry-season estimate
+                calibrated to that reference (screening, not verified loss).
                 Population is a WorldPop 2020 100 m estimate, not a census count
                 or health-risk estimate.
             </p>

@@ -260,6 +260,8 @@ export default function Hotspots() {
                                     rank={rankIndex + 1}
                                     total={rankOrder.length}
                                     rankBasis={sortBy === 'population' ? 'population' : 'temperature'}
+                                    proxyBaselineYear={snapshot?.summary.canopy_series?.baseline_year}
+                                    proxyLatestYear={snapshot?.summary.canopy_series?.latest_year}
                                     hotter={hotter}
                                     cooler={cooler}
                                     onSelect={setSelected}

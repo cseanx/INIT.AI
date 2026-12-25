@@ -72,7 +72,7 @@ const LAYER_OPTIONS: Array<{
     },
     {
         id: 'canopy',
-        label: 'Tree canopy',
+        label: 'Canopy (2021 ref)',
         icon: 'fa-tree',
     },
 ];
@@ -151,7 +151,7 @@ export default function AtlasLayersPanel({
         hotspots: city
             ? `${formatAtlasInt(hotspotCount)} in ${city}`
             : `${formatAtlasInt(overview.totals.totalHotspots)} across NCR`,
-        canopy: 'ESA WorldCover 2021',
+        canopy: 'WorldCover 2021 reference',
     };
 
     const periodLabel = city
@@ -316,7 +316,7 @@ export default function AtlasLayersPanel({
         legend = (
             <>
                 <div className="atlas-legend-head">
-                    <span>Mean canopy · city avg</span>
+                    <span>Mean canopy 2021 ref · city avg</span>
                     <span>
                         {formatAtlasNumber(min)}–{formatAtlasNumber(max)}%
                     </span>
@@ -341,7 +341,7 @@ export default function AtlasLayersPanel({
         legend = (
             <>
                 <div className="atlas-legend-head">
-                    <span>Mean tree canopy</span>
+                    <span>Mean tree canopy · 2021 ref</span>
                     <span>
                         {formatAtlasPct(citySummary?.canopy_mean_pct ?? null)}
                     </span>
