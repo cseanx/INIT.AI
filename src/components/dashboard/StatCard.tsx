@@ -56,7 +56,10 @@ export default function StatCard({
                     <span className="min-w-0">
                         <span className="font-medium">{stat.trend}</span>
                         {stat.trendNote ? (
-                            <span className="font-normal text-[#888]"> {stat.trendNote}</span>
+                            <span className="font-normal text-[#888]">
+                                {' '}
+                                {stat.trendNote}
+                            </span>
                         ) : null}
                     </span>
                 </div>
