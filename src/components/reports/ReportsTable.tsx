@@ -303,13 +303,20 @@ export default function ReportsTable({
                         <tr>
                             <td colSpan={7} className="p-[40px_20px] text-center">
                                 <div className="flex flex-col items-center gap-2">
-                                    <i className="fa-solid fa-filter-circle-xmark text-[22px] text-[#999]"></i>
+                                    <i
+                                        className={`fa-solid ${
+                                            onReset
+                                                ? 'fa-filter-circle-xmark'
+                                                : 'fa-file-circle-plus'
+                                        } text-[22px] text-[#999]`}
+                                    ></i>
                                     <p className="text-[13.5px] font-medium text-[#ddd]">
-                                        No reports match
+                                        {onReset ? 'No reports match' : 'No reports yet'}
                                     </p>
                                     <p className="max-w-[360px] text-[12px] leading-relaxed text-[#999]">
-                                        Try a different title, author, or scope — or reset the
-                                        filters to see every generated report.
+                                        {onReset
+                                            ? 'Try a different title, author, or scope — or reset the filters to see every generated report.'
+                                            : 'Create a report from a real city snapshot to document heat, canopy, and mitigation findings with pinned provenance.'}
                                     </p>
                                     {onReset ? (
                                         <button
@@ -319,7 +326,15 @@ export default function ReportsTable({
                                         >
                                             Reset filters
                                         </button>
-                                    ) : null}
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate('/reports/new')}
+                                            className="mt-1 min-h-[40px] cursor-pointer rounded-full border border-white/12 bg-white/[.05] px-4 text-[12.5px] font-semibold text-white hover:bg-white/10"
+                                        >
+                                            Create a report
+                                        </button>
+                                    )}
                                 </div>
                             </td>
                         </tr>

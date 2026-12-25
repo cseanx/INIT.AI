@@ -150,16 +150,31 @@ function normalizeStored(raw: unknown): Report {
         status: (r.status as Report['status']) ?? 'ready',
         date: (r.date as string) ?? '',
         area: (r.area as string | null) ?? null,
-        city: (d.city as string | null) ?? null,
-        coverage: (d.coverage as string | null) ?? null,
-        periodStart: (d.periodStart as string | null) ?? null,
-        periodEnd: (d.periodEnd as string | null) ?? null,
-        preparedBy: (d.preparedBy as string | null) ?? null,
-        autoPriorityAreas: (d.autoPriorityAreas as boolean | undefined) ?? false,
-        datasets: Array.isArray(d.datasets) ? (d.datasets as Report['datasets']) : [],
-        sections: Array.isArray(d.sections) ? (d.sections as Report['sections']) : [],
-        areas: Array.isArray(d.areas) ? (d.areas as string[]) : [],
-        recommendations: (d.recommendations as string) ?? (r.recommendations as string) ?? '',
+        city: (r.city as string | null) ?? (d.city as string | null) ?? null,
+        coverage: (r.coverage as string | null) ?? (d.coverage as string | null) ?? null,
+        periodStart: (r.periodStart as string | null) ?? (d.periodStart as string | null) ?? null,
+        periodEnd: (r.periodEnd as string | null) ?? (d.periodEnd as string | null) ?? null,
+        preparedBy: (r.preparedBy as string | null) ?? (d.preparedBy as string | null) ?? null,
+        autoPriorityAreas:
+            (r.autoPriorityAreas as boolean | undefined) ??
+            (d.autoPriorityAreas as boolean | undefined) ??
+            false,
+        datasets: Array.isArray(r.datasets)
+            ? (r.datasets as Report['datasets'])
+            : Array.isArray(d.datasets)
+              ? (d.datasets as Report['datasets'])
+              : [],
+        sections: Array.isArray(r.sections)
+            ? (r.sections as Report['sections'])
+            : Array.isArray(d.sections)
+              ? (d.sections as Report['sections'])
+              : [],
+        areas: Array.isArray(r.areas)
+            ? (r.areas as string[])
+            : Array.isArray(d.areas)
+              ? (d.areas as string[])
+              : [],
+        recommendations: (r.recommendations as string) ?? (d.recommendations as string) ?? '',
         avgSurfaceTemp: (s.avgSurfaceTemp as number | null) ?? (r.avgSurfaceTemp as number | null) ?? null,
         peakTemp: (s.peakTemp as number | null) ?? (r.peakTemp as number | null) ?? null,
         peakArea: (s.peakArea as string | null) ?? (r.peakArea as string | null) ?? null,
@@ -246,8 +261,12 @@ export function generateRecommendations(
         }
     }
 
+    const series = snapshot.summary.canopy_series;
+    const proxyChange = series?.change_mean_pp;
     lines.push(
-        `Re-run the assessment next reporting period to measure temperature change against the ${snapshot.meta.period_start} to ${snapshot.meta.period_end} baseline. Historical canopy change is not available in this pilot.`,
+        series?.latest_mean_pct != null
+            ? `A separate Sentinel-2 dry-season canopy proxy screen reads ${series.latest_mean_pct.toFixed(1)}% tree canopy for ${snapshot.meta.city} in ${series.latest_year}${proxyChange != null ? ` (${proxyChange >= 0 ? '+' : ''}${proxyChange.toFixed(1)} pp vs the ${series.baseline_year} proxy baseline)` : ''}. Treat year-to-year proxy shifts as screening signals, not verified tree loss or gain, and keep ESA WorldCover 2021 as the reference map. Re-run the assessment next reporting period to measure temperature change against the ${snapshot.meta.period_start} to ${snapshot.meta.period_end} baseline.`
+            : `Re-run the assessment next reporting period to measure temperature change against the ${snapshot.meta.period_start} to ${snapshot.meta.period_end} baseline. Annual canopy proxy series is unavailable for this snapshot.`,
     );
     return lines.join('\n');
 }

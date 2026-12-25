@@ -6,18 +6,32 @@ import Card from '../components/common/Card';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import StellarVerifyPanel from '../components/reports/StellarVerifyPanel';
+import {
+    ReportCharts,
+    ReportMaps,
+} from '../components/reports/ReportFigures';
+import {
+    loadBarangayBoundaries,
+    type BarangayBoundaries,
+} from '../components/map/barangayBorders';
 import { isNcrCity } from '../contexts/CityContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import { discardLocalReport, loadCurrentReport, loadStoredReports } from '../reports/reportService';
 import { canManageReport } from '../utils/permissions';
+import {
+    buildReportCsv,
+    downloadCsvFile,
+    reportCsvFilename,
+} from '../utils/reportExport';
+import { formatCanopyChange } from '../utils/decisionData';
 import { reportPeriod, reportScope } from '../utils/reportScope';
-import type { Report, ReportPayload } from '../types';
+import type { HotspotSnapshot, Report, ReportPayload } from '../types';
 
 const PRIMARY_BTN_CLASSES =
     'flex w-auto cursor-pointer items-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[12px_22px] text-[13.5px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)]';
 const SECONDARY_BTN_CLASSES =
-    'flex w-auto cursor-pointer items-center gap-2 rounded-[14px] border border-white/[.14] bg-white/5 p-[12px_22px] text-[13.5px] font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-white/9';
+    'flex w-auto cursor-pointer items-center gap-2 rounded-[14px] border border-white/[.14] bg-white/5 p-[12px_22px] text-[13.5px] font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-white/9 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 disabled:hover:bg-white/5';
 const DELETE_BTN_CLASSES =
     'flex w-auto cursor-pointer items-center gap-2 rounded-[14px] border border-[rgba(255,45,85,.4)] bg-[rgba(255,45,85,.08)] p-[12px_22px] text-[13.5px] font-semibold text-[#ff7a94] transition duration-300 hover:-translate-y-0.5 hover:bg-[rgba(255,45,85,.16)] hover:text-white';
 const DELETE_CONFIRM_CLASSES =
@@ -63,6 +77,11 @@ export default function ReportEditor() {
     // Read-only mode: /report/edit?id=X&mode=view hides save/delete controls.
     const viewMode = searchParams.get('mode') === 'view';
     const [priorityCount, setPriorityCount] = useState(0);
+    const [reportSnapshot, setReportSnapshot] = useState<HotspotSnapshot | null>(null);
+    const [reportBoundaries, setReportBoundaries] = useState<BarangayBoundaries | null>(null);
+    const [figuresLoading, setFiguresLoading] = useState(false);
+    const [snapshotError, setSnapshotError] = useState(false);
+    const [boundariesError, setBoundariesError] = useState(false);
     const [report, setReport] = useState<Report | null | undefined>(undefined);
     const [recommendations, setRecommendations] = useState('');
     const [saving, setSaving] = useState(false);
@@ -119,27 +138,44 @@ export default function ReportEditor() {
     }, [toast]);
 
     const reportCity = report?.city ?? null;
+    const pinnedSnapshotHash = report?.snapshotHash ?? null;
     useEffect(() => {
         let active = true;
+        setPriorityCount(0);
+        setReportSnapshot(null);
+        setReportBoundaries(null);
+        setSnapshotError(false);
+        setBoundariesError(false);
         if (!reportCity || !isNcrCity(reportCity)) {
-            setPriorityCount(0);
+            setFiguresLoading(false);
             return;
         }
-        api.getHotspotSnapshot(reportCity)
-            .then((snapshot) => {
-                if (active) {
-                    setPriorityCount(
-                        snapshot.barangays.filter((b) => b.priority).length,
-                    );
-                }
-            })
-            .catch(() => {
-                if (active) setPriorityCount(0);
-            });
+        setFiguresLoading(true);
+        Promise.allSettled([
+            api.getHotspotSnapshot(reportCity, pinnedSnapshotHash),
+            loadBarangayBoundaries(reportCity),
+        ]).then(([snapshotResult, boundariesResult]) => {
+            if (!active) return;
+            if (snapshotResult.status === 'fulfilled') {
+                const snapshot = snapshotResult.value;
+                setReportSnapshot(snapshot);
+                setPriorityCount(
+                    snapshot.barangays.filter((b) => b.priority).length,
+                );
+            } else {
+                setSnapshotError(true);
+            }
+            if (boundariesResult.status === 'fulfilled') {
+                setReportBoundaries(boundariesResult.value);
+            } else {
+                setBoundariesError(true);
+            }
+            setFiguresLoading(false);
+        });
         return () => {
             active = false;
         };
-    }, [reportCity]);
+    }, [reportCity, pinnedSnapshotHash]);
 
     // Two-click delete guard: the first click arms the button, the second
     // performs the deletion; arming expires after a few seconds.
@@ -260,10 +296,47 @@ export default function ReportEditor() {
     }
 
     const period = reportPeriod(report.periodStart, report.periodEnd);
+    const isNcrReportCity = Boolean(report.city && isNcrCity(report.city));
+    const snapshotUnavailableReason = !report.city
+        ? 'No city scope is recorded for this report, so snapshot figures are unavailable.'
+        : !isNcrReportCity
+          ? `Snapshot figures are only available for NCR cities; ${report.city} has no real snapshot for this report.`
+          : snapshotError
+            ? pinnedSnapshotHash
+                ? `The pinned snapshot ${pinnedSnapshotHash.slice(0, 12)} is not available; figures are not substituted with newer data.`
+                : `No real ${report.city} snapshot could be loaded. Figures are unavailable, not estimated.`
+            : null;
+    const boundariesUnavailableReason = boundariesError
+        ? `Barangay boundary geometry could not be loaded, so maps are unavailable for ${report.city ?? 'this report'}.`
+        : null;
+    const mapsUnavailableReason =
+        snapshotUnavailableReason ?? boundariesUnavailableReason;
+    const unpinnedFigures = !pinnedSnapshotHash;
+
+    function handleExportCsv() {
+        if (!report || !reportSnapshot) return;
+        try {
+            downloadCsvFile(
+                reportCsvFilename(report),
+                buildReportCsv(report, reportSnapshot),
+            );
+            setToast({
+                id: Date.now(),
+                text: `CSV exported (${reportSnapshot.barangays.length} barangays).`,
+                tone: 'success',
+            });
+        } catch {
+            setToast({
+                id: Date.now(),
+                text: 'Could not export the CSV file.',
+                tone: 'error',
+            });
+        }
+    }
 
     return (
-        <Page>
-            <Card>
+        <Page className="report-page">
+            <Card className="report-sheet">
                 <PanelHead
                     title={readOnly ? 'Report Viewer' : 'Report Editor'}
                     actions={
@@ -359,9 +432,7 @@ export default function ReportEditor() {
                                         title={`Metrics derived from the ${report.snapshotPeriodStart} to ${report.snapshotPeriodEnd} snapshot (${report.snapshotMethodVersion ?? 'method'}).`}
                                     >
                                         <i className="fa-solid fa-satellite mr-[5px]"></i>
-                                        Snapshot{' '}
-                                        {report.snapshotPeriodStart ?? '—'} to{' '}
-                                        {report.snapshotPeriodEnd ?? '—'} ·{' '}
+                                        Snapshot {period} ·{' '}
                                         {report.snapshotHash.slice(0, 8)}
                                     </span>
                                 ) : isNcrCity(report.city) ? (
@@ -386,6 +457,21 @@ export default function ReportEditor() {
                             ) : null}
                             <button
                                 type="button"
+                                onClick={handleExportCsv}
+                                disabled={!reportSnapshot || figuresLoading}
+                                className={SECONDARY_BTN_CLASSES}
+                                title={
+                                    reportSnapshot
+                                        ? 'Download the barangay metrics behind this report as CSV'
+                                        : snapshotUnavailableReason ??
+                                          'CSV export becomes available when the snapshot loads'
+                                }
+                            >
+                                <i className="fa-solid fa-file-csv text-[12px]" aria-hidden="true"></i>{' '}
+                                Export CSV
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => window.print()}
                                 className={SECONDARY_BTN_CLASSES}
                             >
@@ -408,7 +494,7 @@ export default function ReportEditor() {
                     <div className="mt-[16px] grid grid-cols-2 gap-[10px] sm:grid-cols-3 lg:grid-cols-5">
                         <Stat label="Average Surface Temp" value={report.avgSurfaceTemp != null ? `${report.avgSurfaceTemp}°C` : '—'} icon="fa-temperature-high" />
                         <Stat label="Peak Surface Temp" value={report.peakTemp != null ? `${report.peakTemp}°C` : '—'} icon="fa-fire" />
-                        <Stat label="Avg Canopy Coverage" value={report.avgCanopy != null ? `${report.avgCanopy}%` : '—'} icon="fa-tree" />
+                        <Stat label="Avg Canopy (2021 ref)" value={report.avgCanopy != null ? `${report.avgCanopy}%` : '—'} icon="fa-tree" />
                         <Stat label="Critical / High Zones" value={report.criticalCount != null ? `${report.criticalCount} / ${report.highCount ?? '—'}` : '—'} icon="fa-triangle-exclamation" />
                         <Stat label="Recommended Interventions" value={report.mitigationProjects != null ? `${report.mitigationProjects}` : '-'} icon="fa-seedling" />
                     </div>
@@ -435,8 +521,8 @@ export default function ReportEditor() {
                                         currently tracks {report.criticalCount ?? 0} critical, {report.highCount ?? 0} high,
                                         and {report.moderateCount ?? 0} moderate heat zones with{' '}
                                         <strong className="text-white">{report.avgCanopy ?? '—'}%</strong> average canopy
-                                        coverage, supported by {report.mitigationProjects ?? 0} recommended
-                                        interventions.
+                                        coverage (ESA WorldCover 2021 reference), supported by{' '}
+                                        {report.mitigationProjects ?? 0} recommended interventions.
                                     </p>
                                 </SectionBlock>
                             );
@@ -476,10 +562,33 @@ export default function ReportEditor() {
                             return (
                                 <SectionBlock key="canopy" icon={meta.icon} title="Canopy Analysis">
                                     <p className="text-[13px] leading-relaxed text-[#ccc]">
-                                        Average canopy coverage in {report.city ?? 'the city'} is{' '}
-                                        <strong className="text-white">{report.avgCanopy ?? '-'}%</strong>. The Canopy
-                                        Assessment page provides per-barangay current tree cover;
-                                        historical canopy change is not available in this pilot.
+                                        Average reference canopy coverage in {report.city ?? 'the city'} is{' '}
+                                        <strong className="text-white">{report.avgCanopy ?? '-'}%</strong> from
+                                        ESA WorldCover 2021 v200.
+                                        {reportSnapshot?.summary.canopy_series?.latest_mean_pct != null ? (
+                                            <>
+                                                {' '}The separate Sentinel-2 dry-season canopy proxy reads{' '}
+                                                <strong className="text-white">
+                                                    {reportSnapshot.summary.canopy_series.latest_mean_pct.toFixed(1)}%
+                                                </strong>{' '}
+                                                for {reportSnapshot.summary.canopy_series.latest_year}
+                                                {reportSnapshot.summary.canopy_series.change_mean_pp != null ? (
+                                                    <>
+                                                        {' '}(
+                                                        {formatCanopyChange(
+                                                            reportSnapshot.summary.canopy_series.change_mean_pp,
+                                                        )}{' '}
+                                                        vs the {reportSnapshot.summary.canopy_series.baseline_year}{' '}
+                                                        proxy baseline)
+                                                    </>
+                                                ) : null}
+                                                . Proxy year-to-year shifts are screening estimates, not
+                                                verified tree loss or gain, and are kept separate from the
+                                                WorldCover 2021 reference map.
+                                            </>
+                                        ) : (
+                                            ' Annual canopy proxy series is unavailable for this snapshot.'
+                                        )}
                                     </p>
                                 </SectionBlock>
                             );
@@ -503,10 +612,17 @@ export default function ReportEditor() {
                         if (section === 'Maps') {
                             return (
                                 <SectionBlock key="maps" icon={meta.icon} title="Maps">
-                                    <p className="text-[13px] text-[#999]">
-                                        Attach map exports from the Heat Map page (surface temperature layer) and
-                                        Canopy Assessment page (coverage layer) for this section.
-                                    </p>
+                                    <ReportMaps
+                                        city={report.city ?? 'the city'}
+                                        snapshot={reportSnapshot}
+                                        boundaries={reportBoundaries}
+                                        highlightedAreas={
+                                            report.autoPriorityAreas ? [] : report.areas
+                                        }
+                                        loading={figuresLoading}
+                                        unavailableReason={mapsUnavailableReason}
+                                        unpinned={unpinnedFigures}
+                                    />
                                 </SectionBlock>
                             );
                         }
@@ -514,10 +630,12 @@ export default function ReportEditor() {
                         if (section === 'Charts') {
                             return (
                                 <SectionBlock key="charts" icon={meta.icon} title="Charts">
-                                    <p className="text-[13px] text-[#999]">
-                                        Charts will be embedded here from the Dashboard (trends, severity
-                                        distribution) and Hotspots page (drivers breakdown).
-                                    </p>
+                                    <ReportCharts
+                                        snapshot={reportSnapshot}
+                                        loading={figuresLoading}
+                                        unavailableReason={snapshotUnavailableReason}
+                                        unpinned={unpinnedFigures}
+                                    />
                                 </SectionBlock>
                             );
                         }
@@ -526,10 +644,13 @@ export default function ReportEditor() {
                             return (
                                 <SectionBlock key="methodology" icon={meta.icon} title="Methodology">
                                     <p className="text-[13px] leading-relaxed text-[#ccc]">
-                                        Data is collected from satellite land surface temperature (LST) layers and
-                                        aerial canopy assessments, processed through INIT.AI classification
-                                        pipelines. Hotspots are ranked by temperature and canopy severity into
-                                        critical, high, moderate, and low categories.
+                                        Data combines NASA MODIS satellite land-surface temperature (LST)
+                                        layers, ESA WorldCover 2021 reference land cover, and a separate
+                                        Sentinel-2 L2A dry-season (January–May) annual canopy proxy series
+                                        (2019–2026) calibrated to WorldCover 2021 tree cover. Hotspots are
+                                        ranked by city-relative p90 temperature and canopy severity into
+                                        critical, high, moderate, and low categories; proxy year-to-year
+                                        shifts are screening estimates, not verified tree loss or gain.
                                     </p>
                                 </SectionBlock>
                             );
@@ -541,7 +662,9 @@ export default function ReportEditor() {
                                     <ul className="list-disc pl-[18px] text-[13px] leading-relaxed text-[#ccc]">
                                         <li>Satellite land-surface temperature (LST) layers for {report.city ?? 'the city'}</li>
                                         <li>INIT.AI hotspot registry ({(report.criticalCount ?? 0) + (report.highCount ?? 0)} critical/high)</li>
-                                        <li>Canopy assessment survey ({report.avgCanopy ?? '-'}% avg coverage)</li>
+                                        <li>ESA WorldCover 2021 reference canopy ({report.avgCanopy ?? '-'}% avg coverage)</li>
+                                        <li>Sentinel-2 dry-season canopy proxy series, 2019–2026 (screening estimates)</li>
+                                        <li>WorldPop 2020 population exposure estimate (area-based)</li>
                                         <li>Mitigation recommendations ({report.mitigationProjects ?? 0} interventions)</li>
                                     </ul>
                                 </SectionBlock>

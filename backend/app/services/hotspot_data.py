@@ -74,9 +74,66 @@ def _generated_at(payload: dict[str, Any]) -> datetime:
         return datetime.min.replace(tzinfo=UTC)
 
 
-def load_latest_snapshot(db: Session, city: str = PILOT_CITY) -> dict[str, Any] | None:
-    """Return the newest complete snapshot for any NCR city, else None."""
+def _database_payload(snapshot: HotspotSnapshot) -> dict[str, Any] | None:
+    payload = dict(snapshot.payload)
+    meta = dict(payload.get("meta") or {})
+    if not meta.get("summary_version") or not payload.get("summary"):
+        return None
+    if not meta.get("generated_at") and snapshot.generated_at is not None:
+        meta["generated_at"] = snapshot.generated_at.isoformat()
+    meta["storage"] = "database"
+    payload["meta"] = meta
+    return payload
+
+
+def _bundled_payload(city: str) -> dict[str, Any] | None:
+    slug = slug_for_city(city)
+    bundled_path = BUNDLED_SNAPSHOT_DIR / f"{slug}.json" if slug else None
+    if bundled_path is None or not bundled_path.exists():
+        # Backwards-compatible fallback for older checkouts with only QC data.
+        if city == PILOT_CITY and BUNDLED_SNAPSHOT.exists():
+            bundled_path = BUNDLED_SNAPSHOT
+        else:
+            bundled_path = None
+    if bundled_path is None or not bundled_path.exists():
+        return None
+    return _complete_payload(
+        json.loads(bundled_path.read_text(encoding="utf-8")), "bundled"
+    )
+
+
+def load_latest_snapshot(
+    db: Session,
+    city: str = PILOT_CITY,
+    snapshot_hash: str | None = None,
+) -> dict[str, Any] | None:
+    """Return the newest complete snapshot for any NCR city, else None.
+
+    When ``snapshot_hash`` is supplied, return only the stored snapshot that
+    matches that pinned hash (database history or bundled file), never a newer
+    snapshot. Reports use this so their figures stay aligned with the
+    provenance pinned at save time.
+    """
     if not is_ncr_city(city):
+        return None
+
+    if snapshot_hash:
+        rows = db.scalars(
+            select(HotspotSnapshot)
+            .where(HotspotSnapshot.city == city)
+            .order_by(HotspotSnapshot.generated_at.desc())
+        ).all()
+        for snapshot in rows:
+            payload = _database_payload(snapshot)
+            if payload is not None and (
+                (payload.get("meta") or {}).get("snapshot_hash") == snapshot_hash
+            ):
+                return payload
+        bundled = _bundled_payload(city)
+        if bundled is not None and (
+            (bundled.get("meta") or {}).get("snapshot_hash") == snapshot_hash
+        ):
+            return bundled
         return None
 
     candidate: dict[str, Any] | None = None
@@ -88,32 +145,13 @@ def load_latest_snapshot(db: Session, city: str = PILOT_CITY) -> dict[str, Any] 
         .limit(1)
     ).first()
     if snapshot is not None:
-        payload = dict(snapshot.payload)
-        meta = dict(payload.get("meta") or {})
-        if meta.get("summary_version") and payload.get("summary"):
-            if not meta.get("generated_at") and snapshot.generated_at is not None:
-                meta["generated_at"] = snapshot.generated_at.isoformat()
-            meta["storage"] = "database"
-            payload["meta"] = meta
-            candidate = payload
+        candidate = _database_payload(snapshot)
 
-    slug = slug_for_city(city)
-    bundled_path = BUNDLED_SNAPSHOT_DIR / f"{slug}.json" if slug else None
-    if bundled_path is None or not bundled_path.exists():
-        # Backwards-compatible fallback for older checkouts with only QC data.
-        if city == PILOT_CITY and BUNDLED_SNAPSHOT.exists():
-            bundled_path = BUNDLED_SNAPSHOT
-        else:
-            bundled_path = None
-    if bundled_path is not None and bundled_path.exists():
-        bundled = _complete_payload(
-            json.loads(bundled_path.read_text(encoding="utf-8")), "bundled"
-        )
-        if bundled is not None and (
-            candidate is None
-            or _generated_at(bundled) > _generated_at(candidate)
-        ):
-            candidate = bundled
+    bundled = _bundled_payload(city)
+    if bundled is not None and (
+        candidate is None or _generated_at(bundled) > _generated_at(candidate)
+    ):
+        candidate = bundled
 
     return candidate
 

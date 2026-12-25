@@ -233,18 +233,27 @@ export function hotspotSlug(city: string): string {
     return HOTSPOT_SLUGS[city] ?? city.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
-async function fetchHotspotSnapshot(city: string = HOTSPOT_CITY): Promise<HotspotSnapshot> {
-    const apiUrl = `${API_BASE}/api/hotspots/latest?city=${encodeURIComponent(city)}`;
+async function fetchHotspotSnapshot(
+    city: string = HOTSPOT_CITY,
+    snapshotHash?: string | null,
+): Promise<HotspotSnapshot> {
+    const params = new URLSearchParams({ city });
+    if (snapshotHash) params.set('snapshot_hash', snapshotHash);
+    const apiUrl = `${API_BASE}/api/hotspots/latest?${params.toString()}`;
 
     try {
         const response = await fetch(apiUrl, { credentials: 'include' });
         if (response.ok) {
             const data: unknown = await response.json();
             if (isHotspotSnapshot(data)) {
-                return {
-                    ...data,
-                    meta: { ...data.meta, storage: data.meta.storage ?? 'database' },
-                };
+                // Older deployments ignore snapshot_hash and return the latest
+                // snapshot; never let that silently masquerade as a pinned one.
+                if (!snapshotHash || data.meta.snapshot_hash === snapshotHash) {
+                    return {
+                        ...data,
+                        meta: { ...data.meta, storage: data.meta.storage ?? 'database' },
+                    };
+                }
             }
         }
     } catch {
@@ -261,7 +270,9 @@ async function fetchHotspotSnapshot(city: string = HOTSPOT_CITY): Promise<Hotspo
             if (bundled.ok) {
                 const data: unknown = await bundled.json();
                 if (isHotspotSnapshot(data)) {
-                    return { ...data, meta: { ...data.meta, storage: 'bundled' } };
+                    if (!snapshotHash || data.meta.snapshot_hash === snapshotHash) {
+                        return { ...data, meta: { ...data.meta, storage: 'bundled' } };
+                    }
                 }
             }
         } catch {
@@ -269,6 +280,11 @@ async function fetchHotspotSnapshot(city: string = HOTSPOT_CITY): Promise<Hotspo
         }
     }
 
+    if (snapshotHash) {
+        throw new Error(
+            `Pinned snapshot ${snapshotHash.slice(0, 12)} is not available for ${city}.`,
+        );
+    }
     throw new Error('No real hotspot snapshot is available.');
 }
 

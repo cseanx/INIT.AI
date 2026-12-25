@@ -132,3 +132,94 @@ def test_prefers_newest_database_snapshot(client):
     payload = response.json()
     assert payload["meta"]["storage"] == "database"
     assert payload["meta"]["period_start"] == "2026-11-25"
+
+
+def _pinned_test_payload(period_start: str, period_end: str, snapshot_hash: str) -> dict:
+    return {
+        "meta": {
+            "city": "Quezon City",
+            "period_start": period_start,
+            "period_end": period_end,
+            "hotspot_count": 0,
+            "summary_version": "qc-summary-v1",
+            "method_version": "test-v1",
+            "snapshot_hash": snapshot_hash,
+        },
+        "summary": {
+            "summary_version": "qc-summary-v1",
+            "barangay_count": 0,
+            "with_data_count": 0,
+            "no_data_count": 0,
+            "hotspot_count": 0,
+            "mean_lst_c": 0,
+            "mean_p90_c": 0,
+            "median_p90_c": 0,
+            "canopy_mean_pct": 0,
+            "built_mean_pct": 0,
+            "tree_area_ha": 0,
+            "severity_counts": {"critical": 0, "high": 0, "moderate": 0, "low": 0},
+            "land_cover": [],
+            "thresholds": {},
+            "previous": None,
+            "exposure": None,
+            "exposure_note": "not available",
+        },
+        "barangays": [],
+        "items": [],
+        "recommendations": [],
+    }
+
+
+def test_pinned_snapshot_hash_returns_matching_older_snapshot(client):
+    http, TestingSession = client
+    older_hash = "a" * 64
+    newer_hash = "b" * 64
+    with TestingSession() as db:
+        db.add_all(
+            [
+                HotspotSnapshot(
+                    city="Quezon City",
+                    period_start="2026-11-17",
+                    period_end="2026-11-24",
+                    generated_at=datetime(2026, 12, 30, tzinfo=timezone.utc),
+                    source="test",
+                    method_version="test-v1",
+                    payload=_pinned_test_payload(
+                        "2026-11-17", "2026-11-24", older_hash
+                    ),
+                ),
+                HotspotSnapshot(
+                    city="Quezon City",
+                    period_start="2026-11-25",
+                    period_end="2026-12-02",
+                    generated_at=datetime(2026, 12, 31, tzinfo=timezone.utc),
+                    source="test",
+                    method_version="test-v1",
+                    payload=_pinned_test_payload(
+                        "2026-11-25", "2026-12-02", newer_hash
+                    ),
+                ),
+            ]
+        )
+        db.commit()
+
+    latest = http.get("/api/hotspots/latest", params={"city": "Quezon City"})
+    assert latest.status_code == 200
+    assert latest.json()["meta"]["snapshot_hash"] == newer_hash
+
+    pinned = http.get(
+        "/api/hotspots/latest",
+        params={"city": "Quezon City", "snapshot_hash": older_hash},
+    )
+    assert pinned.status_code == 200
+    payload = pinned.json()
+    assert payload["meta"]["snapshot_hash"] == older_hash
+    assert payload["meta"]["period_start"] == "2026-11-17"
+    assert payload["meta"]["storage"] == "database"
+
+    missing = http.get(
+        "/api/hotspots/latest",
+        params={"city": "Quezon City", "snapshot_hash": "c" * 64},
+    )
+    assert missing.status_code == 404
+    assert "matching" in missing.json()["detail"]

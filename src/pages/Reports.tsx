@@ -24,6 +24,45 @@ const NEW_REPORT_BTN_CLASSES =
 /** Reports shown per page in the Generated Reports table. */
 const PAGE_SIZE = 5;
 
+/** Skeleton rows while the report list is loading. */
+function ReportsTableSkeleton() {
+    return (
+        <div
+            className="min-h-[606px]"
+            role="status"
+            aria-busy="true"
+            aria-label="Loading generated reports"
+        >
+            <div className="flex items-center gap-4 border-b border-white/8 p-3">
+                {['w-[20%]', 'w-[10%]', 'w-[11%]', 'w-[14%]', 'w-[11%]', 'w-[14%]'].map(
+                    (width, index) => (
+                        <div
+                            key={index}
+                            className={`h-[10px] rounded-full bg-white/[.06] ${width}`}
+                        />
+                    ),
+                )}
+            </div>
+            {[0, 1, 2, 3, 4].map((row) => (
+                <div
+                    key={row}
+                    className="flex animate-pulse items-center gap-4 border-b border-white/5 p-4"
+                >
+                    <div className="flex w-[20%] flex-col gap-2">
+                        <div className="h-[12px] w-[80%] rounded-full bg-white/[.07]" />
+                        <div className="h-[9px] w-[52%] rounded-full bg-white/[.04]" />
+                    </div>
+                    <div className="h-[11px] w-[10%] rounded-full bg-white/[.05]" />
+                    <div className="h-[11px] w-[11%] rounded-full bg-white/[.05]" />
+                    <div className="h-[11px] w-[14%] rounded-full bg-white/[.05]" />
+                    <div className="h-[20px] w-[11%] rounded-full bg-white/[.06]" />
+                    <div className="h-[20px] w-[14%] rounded-full bg-white/[.06]" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
 /** Free-text match across the fields a report shows in the table. */
 function matchesSearch(report: Report, term: string): boolean {
     if (!term) return true;
@@ -204,7 +243,9 @@ export default function Reports() {
                                     onPageChange={setPage}
                                 />
                             </>
-                        ) : null}
+                        ) : (
+                            <ReportsTableSkeleton />
+                        )}
                     </div>
                 </div>
             </Card>
