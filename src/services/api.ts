@@ -21,7 +21,15 @@ import type {
     TxAttestationLookup,
     XdrPrepareParams,
 } from '../types/stellar';
-import type { ClimateAnswer, ClimateHistoryTurn, ClimateStatus } from '../types/climate';
+import type {
+    ClimateAnswer,
+    ClimateHistoryTurn,
+    ClimateMention,
+    ClimateMentionOptions,
+    ClimateStatus,
+    ClimateThreadDetail,
+    ClimateThreadSummary,
+} from '../types/climate';
 import type {
     AttestationAttempt,
     LinkedWallet,
@@ -451,7 +459,12 @@ export const api = {
         /** Grounded assistant answer (Gemini when configured, rules fallback otherwise). */
         ask: (
             question: string,
-            opts?: { city?: string; history?: ClimateHistoryTurn[] },
+            opts?: {
+                city?: string;
+                history?: ClimateHistoryTurn[];
+                mentions?: ClimateMention[];
+                threadId?: number | null;
+            },
         ): Promise<ClimateAnswer> =>
             authFetch<ClimateAnswer>('/api/climate/ask', {
                 method: 'POST',
@@ -459,6 +472,10 @@ export const api = {
                     question,
                     city: opts?.city ?? HOTSPOT_CITY,
                     history: opts?.history ?? [],
+                    mentions: opts?.mentions ?? [],
+                    ...(opts?.threadId != null
+                        ? { threadId: opts.threadId }
+                        : {}),
                 }),
             }),
 
@@ -467,6 +484,30 @@ export const api = {
             authFetch<ClimateStatus>(
                 `/api/climate/status?city=${encodeURIComponent(city)}`,
             ),
+
+        /** Canonical barangay PSGCs and stored reports available for @ mentions. */
+        mentions: (
+            city: string = HOTSPOT_CITY,
+        ): Promise<ClimateMentionOptions> =>
+            authFetch<ClimateMentionOptions>(
+                `/api/climate/mentions?city=${encodeURIComponent(city)}`,
+            ),
+
+        /** Persisted conversations for the signed-in user and active city. */
+        threads: (
+            city: string = HOTSPOT_CITY,
+        ): Promise<ClimateThreadSummary[]> =>
+            authFetch<ClimateThreadSummary[]>(
+                `/api/climate/threads?city=${encodeURIComponent(city)}`,
+            ),
+
+        thread: (id: number): Promise<ClimateThreadDetail> =>
+            authFetch<ClimateThreadDetail>(`/api/climate/threads/${id}`),
+
+        deleteThread: (id: number): Promise<void> =>
+            authFetch<void>(`/api/climate/threads/${id}`, {
+                method: 'DELETE',
+            }),
     },
 
     wallets: {
