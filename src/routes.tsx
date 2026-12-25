@@ -20,7 +20,7 @@ export const ROUTES: RouteMeta[] = [
         label: 'Dashboard',
         icon: 'fa-chart-line',
         title: 'Dashboard',
-        sub: 'Welcome back to INIT.AI',
+        sub: 'City heat briefing',
     },
     {
         path: '/heatmap',

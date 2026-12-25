@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CITY_NAMES, useCity } from '../../contexts/CityContext';
 
 const TRIGGER_CLASSES =
-    'flex cursor-pointer items-center gap-2 rounded-[14px] border border-white/8 bg-white/5 p-[10px_12px] text-[12.5px] text-white transition-all duration-200 hover:bg-white/8 sm:gap-3 sm:rounded-[16px] sm:p-[14px_18px] sm:text-[13.5px]';
+    'flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[14px] border border-white/8 bg-white/5 p-[10px] text-[12.5px] text-white transition-all duration-200 hover:bg-white/8 sm:gap-3 sm:rounded-[16px] sm:p-[14px_18px] sm:text-[13.5px] min-[900px]:min-h-0';
 
 const MENU_CLASSES =
     'city-menu absolute right-0 top-full z-50 mt-2 flex max-h-[360px] min-w-[230px] flex-col gap-0.5 overflow-hidden rounded-[14px] border border-white/10 bg-[#101010]/95 p-[6px] shadow-[0_16px_40px_rgba(0,0,0,.55)] backdrop-blur-2xl';
 
 const OPTION_CLASSES =
-    'flex w-full shrink-0 cursor-pointer items-center justify-between gap-3 rounded-[10px] p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white';
+    'flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-between gap-3 rounded-[10px] p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white';
 
 /** Glassmorphism city selector — reads/writes global CityContext for all 17 NCR LGUs. */
 export default function CitySelector() {
@@ -57,7 +57,7 @@ export default function CitySelector() {
                 aria-expanded={open}
                 aria-label={`City: ${selected}`}
             >
-                <i className="fa-solid fa-city text-[12px] text-accent sm:text-[12px]"></i>
+                <i className="fa-solid fa-city hidden text-[12px] text-accent sm:inline"></i>
                 <span>{selected}</span>
                 <i
                     className={`fa-solid fa-chevron-down text-xs text-[#888] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
@@ -78,7 +78,7 @@ export default function CitySelector() {
                             placeholder="Search NCR city…"
                             aria-label="Search city"
                             autoFocus
-                            className="w-full rounded-[10px] border border-white/8 bg-white/[.04] py-[8px] pl-[28px] pr-[8px] text-[12.5px] text-white outline-none placeholder:text-[#777] focus:border-primary"
+                            className="min-h-11 w-full rounded-[10px] border border-white/8 bg-white/[.04] py-[8px] pl-[28px] pr-[8px] text-[12.5px] text-white outline-none placeholder:text-[#777] focus:border-primary"
                         />
                     </div>
                     <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">

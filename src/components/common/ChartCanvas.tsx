@@ -15,6 +15,10 @@ interface ChartCanvasProps {
     id: string;
     config: ChartConfiguration;
     className?: string;
+    /** Accessible description for the rendered chart canvas. */
+    ariaLabel?: string;
+    /** Replay the entrance when the page becomes visible again. */
+    replayOnVisible?: boolean;
 }
 
 /**
@@ -27,10 +31,17 @@ interface ChartCanvasProps {
  * via the `page-visible` event. Instances are destroyed on unmount so
  * they never leak.
  */
-export default function ChartCanvas({ id, config, className }: ChartCanvasProps) {
+export default function ChartCanvas({
+    id,
+    config,
+    className,
+    ariaLabel,
+    replayOnVisible = true,
+}: ChartCanvasProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const chartRef = useRef<Chart | null>(null);
     const [failed, setFailed] = useState(false);
+    const [retryToken, setRetryToken] = useState(0);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -77,11 +88,12 @@ export default function ChartCanvas({ id, config, className }: ChartCanvasProps)
                 chartRef.current = null;
             }
         };
-    }, [id, config, failed]);
+    }, [id, config, failed, retryToken]);
 
     // Replay the entrance animation whenever the containing page becomes
     // visible again (page switches), without destroying the chart.
     useEffect(() => {
+        if (!replayOnVisible) return;
         function onPageVisible(e: Event) {
             const canvas = canvasRef.current;
             const chart = chartRef.current;
@@ -97,7 +109,7 @@ export default function ChartCanvas({ id, config, className }: ChartCanvasProps)
         }
         document.addEventListener('page-visible', onPageVisible);
         return () => document.removeEventListener('page-visible', onPageVisible);
-    }, []);
+    }, [replayOnVisible]);
 
     // Pause rendering while the browser tab is hidden. A stopped entrance
     // animation would otherwise freeze at its first frame, so replay it
@@ -120,12 +132,32 @@ export default function ChartCanvas({ id, config, className }: ChartCanvasProps)
 
     if (failed) {
         return (
-            <div className="chart-fallback">
-                <i className="fa-solid fa-triangle-exclamation"></i>
-                Couldn't render this chart
+            <div className="chart-fallback" role="alert">
+                <span className="inline-flex items-center gap-[10px]">
+                    <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    Couldn't render this chart
+                </span>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setFailed(false);
+                        setRetryToken((token) => token + 1);
+                    }}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center rounded-[10px] border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[900px]:min-h-[36px]"
+                >
+                    Retry chart
+                </button>
             </div>
         );
     }
 
-    return <canvas id={id} ref={canvasRef} className={className ?? 'block h-full w-full max-w-full'} />;
+    return (
+        <canvas
+            id={id}
+            ref={canvasRef}
+            role="img"
+            aria-label={ariaLabel ?? id}
+            className={className ?? 'block h-full w-full max-w-full'}
+        />
+    );
 }

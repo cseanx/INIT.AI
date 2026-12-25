@@ -1,5 +1,6 @@
 import type { StatCardData } from '../../types';
 import { STAT_ICON_TONES, TREND_TONES } from '../../utils/toneClasses';
+import InfoPopover from '../common/InfoPopover';
 import { useBentoFx } from '../common/BentoCard';
 
 const CARD_CLASSES =
@@ -18,7 +19,7 @@ export default function StatCard({
     stat: StatCardData;
     className?: string;
 }) {
-    const { ref, className: bentoClassName, style } = useBentoFx();
+    const { ref, className: bentoClassName, style } = useBentoFx({ particleCount: 0 });
 
     return (
         <div ref={ref} style={style} className={`${CARD_CLASSES} ${bentoClassName} ${className}`}>
@@ -29,8 +30,13 @@ export default function StatCard({
                 >
                     <i className={`fa-solid ${stat.icon}`}></i>
                 </span>
-                <span className="min-w-0 text-[12.5px] font-medium leading-snug text-[#999]">
+                <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium leading-snug text-[#999]">
                     {stat.label}
+                    {stat.info ? (
+                        <InfoPopover label={`About ${stat.label}`} title={stat.label}>
+                            {stat.info}
+                        </InfoPopover>
+                    ) : null}
                 </span>
             </div>
 

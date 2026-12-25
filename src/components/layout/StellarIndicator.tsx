@@ -9,7 +9,7 @@ function shortAddress(address: string): string {
 }
 
 const LINE2_CLASSES =
-    'inline-flex cursor-pointer items-center gap-[6px] rounded-full px-[10px] py-[4px] text-[12px] font-semibold transition duration-200';
+    'inline-flex min-h-11 cursor-pointer items-center gap-[6px] rounded-full px-[10px] py-[4px] text-[12px] font-semibold transition duration-200 min-[900px]:min-h-0';
 
 type OpenMenu = 'network' | 'wallet' | null;
 
@@ -61,7 +61,7 @@ export default function StellarIndicator() {
     }
 
     return (
-        <div ref={rootRef} className="relative flex flex-col items-end gap-[5px]">
+        <div ref={rootRef} className="relative flex max-w-full min-w-0 flex-row flex-wrap items-center justify-end gap-1.5 sm:gap-2 min-[900px]:flex-col min-[900px]:flex-nowrap min-[900px]:items-end min-[900px]:gap-[5px]">
             {/* Network badge — opens the Testnet/Mainnet toggle */}
             <div className="relative">
                 <button
@@ -74,14 +74,21 @@ export default function StellarIndicator() {
                             ? 'Stellar Mainnet — attestations cost real XLM. Click to switch.'
                             : 'Stellar Testnet — free test XLM. Click to switch.'
                     }
-                    className={`inline-flex cursor-pointer items-center gap-[5px] rounded-full border px-[9px] py-[3px] text-[12px] font-bold uppercase tracking-[.08em] transition duration-200 sm:px-[10px] sm:text-[12px] ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-[5px] rounded-full border px-[10px] py-[3px] text-[12px] font-bold uppercase tracking-[.08em] transition duration-200 sm:px-[10px] sm:text-[12px] min-[900px]:min-h-0 ${
                         config.isMainnet
                             ? 'border-mint/30 bg-mint/10 text-mint hover:bg-mint/20'
                             : 'border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a] hover:bg-[#ffb03a]/20'
                     }`}
                 >
-                    <i className="fa-solid fa-satellite text-[11px]"></i>
-                    {config.isMainnet ? 'Mainnet' : 'Testnet Demo'}
+                    <i className="fa-solid fa-satellite hidden text-[11px] sm:inline"></i>
+                    {config.isMainnet ? (
+                        'Mainnet'
+                    ) : (
+                        <>
+                            <span className="sm:hidden">Testnet</span>
+                            <span className="hidden sm:inline">Testnet Demo</span>
+                        </>
+                    )}
                     <i
                         className={`fa-solid fa-chevron-down text-[9px] opacity-70 transition duration-200 ${
                             openMenu === 'network' ? 'rotate-180' : ''
@@ -159,16 +166,19 @@ export default function StellarIndicator() {
                         className={`${LINE2_CLASSES} border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] text-[#ff7a94] hover:bg-[rgba(255,45,85,.16)]`}
                     >
                         <i className="fa-solid fa-triangle-exclamation text-[11.5px]"></i>
-                        Connection failed
+                        <span className="sm:hidden">Failed</span>
+                        <span className="hidden sm:inline">Connection failed</span>
                     </button>
                 ) : (
                     <button
                         type="button"
                         onClick={() => void wallet.connect()}
-                        className={`${LINE2_CLASSES} border border-white/10 bg-white/[.04] text-accent hover:bg-white/8`}
+                        aria-label="Connect Stellar wallet"
+                        className={`${LINE2_CLASSES} border border-white/10 bg-white/[.04] text-[#ccc] hover:bg-white/8 hover:text-white`}
                     >
                         <i className="fa-solid fa-wallet text-[11.5px]"></i>
-                        Connect Wallet
+                        <span className="sm:hidden">Connect</span>
+                        <span className="hidden sm:inline">Connect Wallet</span>
                     </button>
                 )
             ) : (

@@ -236,7 +236,10 @@ export default function DashboardLayout() {
                         isAtlasRoute ? 'overflow-hidden' : 'overflow-y-auto'
                     }`}
                 >
-                    <BentoSection className="flex min-h-0 flex-1 flex-col">
+                    <BentoSection
+                        className="flex min-h-0 flex-1 flex-col"
+                        enableSpotlight={false}
+                    >
                         {!isAtlasRoute ? (
                             <Topbar onOpenNav={openMobileNav} />
                         ) : null}

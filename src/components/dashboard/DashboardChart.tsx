@@ -1,65 +1,69 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ChartConfiguration } from 'chart.js';
 import type { SnapshotBarangay } from '../../types';
 import { baseChartOptions, chartTheme } from '../../utils/chartTheme';
+import {
+    correlationFit,
+    describeCorrelation,
+    scatterDomains,
+} from '../../utils/dashboardInsights';
+import { formatPopulation } from '../../utils/decisionData';
 import { usePreferences } from '../../preferences/PreferencesContext';
 import ChartCanvas from '../common/ChartCanvas';
 
-/** Least-squares fit + Pearson r over the plotted barangays. */
-function correlation(data: SnapshotBarangay[]) {
-    const n = data.length;
-    if (n < 2) return null;
-
-    const meanX = data.reduce((sum, b) => sum + b.tree_cover_pct, 0) / n;
-    const meanY = data.reduce((sum, b) => sum + (b.p90_lst ?? 0), 0) / n;
-
-    let covariance = 0;
-    let varianceX = 0;
-    let varianceY = 0;
-    for (const b of data) {
-        const dx = b.tree_cover_pct - meanX;
-        const dy = (b.p90_lst ?? 0) - meanY;
-        covariance += dx * dy;
-        varianceX += dx * dx;
-        varianceY += dy * dy;
-    }
-    if (varianceX === 0 || varianceY === 0) return null;
-
-    const slope = covariance / varianceX;
-    const intercept = meanY - slope * meanX;
-    const xs = data.map((b) => b.tree_cover_pct);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-
-    return {
-        r: covariance / Math.sqrt(varianceX * varianceY),
-        fit: [
-            { x: minX, y: intercept + slope * minX },
-            { x: maxX, y: intercept + slope * maxX },
-        ],
-    };
+function useCompactChart(): boolean {
+    const [compact, setCompact] = useState(false);
+    useEffect(() => {
+        const media = window.matchMedia('(max-width: 639px)');
+        const update = () => setCompact(media.matches);
+        update();
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
+    return compact;
 }
 
-/** Canopy % vs surface temp scatter for the dashboard panel. */
+/** Tree-canopy reference % vs p90 surface temp scatter for the dashboard panel. */
 export default function DashboardChart({ data }: { data: SnapshotBarangay[] }) {
     const { resolvedTheme } = usePreferences();
-    const stats = useMemo(() => correlation(data), [data]);
-    const yRange = useMemo(() => {
-        const values = data
-            .map((b) => b.p90_lst)
-            .filter((value): value is number => value != null);
-        if (values.length === 0) return { min: 28, max: 44, step: 4 };
-        const min = Math.min(...values);
-        const max = Math.max(...values);
-        const span = Math.max(0.8, max - min);
-        const paddedMin = Math.floor((min - span * 0.15) * 10) / 10;
-        const paddedMax = Math.ceil((max + span * 0.15) * 10) / 10;
-        const step = span <= 1.5 ? 0.2 : span <= 4 ? 0.5 : 2;
-        return { min: paddedMin, max: paddedMax, step };
-    }, [data]);
+    const compact = useCompactChart();
+    const [showTable, setShowTable] = useState(false);
+    const stats = useMemo(() => correlationFit(data), [data]);
+    const domains = useMemo(() => scatterDomains(data), [data]);
+    const priorityCount = useMemo(
+        () => data.filter((row) => row.priority).length,
+        [data],
+    );
+    const lowCanopyCount = useMemo(
+        () => data.filter((row) => row.tree_cover_pct <= 15).length,
+        [data],
+    );
+    const lowCanopyPriority = useMemo(
+        () =>
+            data.filter((row) => row.tree_cover_pct <= 15 && row.priority).length,
+        [data],
+    );
+    const tableRows = useMemo(
+        () =>
+            [...data].sort(
+                (a, b) =>
+                    (b.p90_lst ?? Number.NEGATIVE_INFINITY) -
+                        (a.p90_lst ?? Number.NEGATIVE_INFINITY) ||
+                    (b.population ?? -1) - (a.population ?? -1) ||
+                    a.name.localeCompare(b.name),
+            ),
+        [data],
+    );
+    const correlationText = describeCorrelation(stats?.r ?? null);
+    const ariaLabel = `Scatter plot of WorldCover 2021 reference tree canopy (%) against p90 daytime land-surface temperature (°C) across ${data.length} barangays. ${correlationText}${stats ? `, Pearson r = ${stats.r.toFixed(2)}` : ''}. Priority hotspots are outlined. Individual values are available in the data table below.`;
 
     const config = useMemo<ChartConfiguration>(() => {
         const th = chartTheme(resolvedTheme);
+        const neutralBorder =
+            resolvedTheme === 'light'
+                ? 'rgba(255,255,255,.85)'
+                : 'rgba(5,5,5,.55)';
+        const priorityBorder = resolvedTheme === 'light' ? '#7d5a00' : '#ffd23f';
         return {
             type: 'scatter',
             data: {
@@ -68,15 +72,24 @@ export default function DashboardChart({ data }: { data: SnapshotBarangay[] }) {
                         label: 'Barangays',
                         data: data.map((b) => ({ x: b.tree_cover_pct, y: b.p90_lst ?? 0 })),
                         backgroundColor: th.brand,
-                        borderColor:
-                            resolvedTheme === 'light'
-                                ? 'rgba(255,255,255,.85)'
-                                : 'rgba(5,5,5,.55)',
-                        borderWidth: 1,
-                        pointRadius: 4.5,
-                        pointHoverRadius: 6.5,
-                        pointHoverBorderWidth: 1.5,
-                        pointHitRadius: 14,
+                        borderColor: data.map((b) =>
+                            b.priority ? priorityBorder : neutralBorder,
+                        ),
+                        borderWidth: data.map((b) =>
+                            b.priority ? (compact ? 1.5 : 2) : 1,
+                        ),
+                        pointRadius: data.map((b) =>
+                            b.priority
+                                ? compact
+                                    ? 5
+                                    : 6
+                                : compact
+                                  ? 3.4
+                                  : 4.5,
+                        ),
+                        pointHoverRadius: compact ? 5.5 : 7,
+                        pointHoverBorderWidth: 2,
+                        pointHitRadius: 18,
                     },
                     ...(stats
                         ? [
@@ -84,9 +97,12 @@ export default function DashboardChart({ data }: { data: SnapshotBarangay[] }) {
                                   type: 'line' as const,
                                   label: 'Least-squares fit',
                                   data: stats.fit,
-                                  borderColor: th.fit,
-                                  borderWidth: 1.5,
-                                  borderDash: [4, 4],
+                                  borderColor:
+                                      resolvedTheme === 'light'
+                                          ? 'rgba(24,26,32,.48)'
+                                          : 'rgba(255,255,255,.52)',
+                                  borderWidth: 2,
+                                  borderDash: [5, 4],
                                   pointRadius: 0,
                                   pointHoverRadius: 0,
                                   fill: false,
@@ -97,8 +113,8 @@ export default function DashboardChart({ data }: { data: SnapshotBarangay[] }) {
                 ],
             },
             options: {
-                ...baseChartOptions(),
-                interaction: { mode: 'nearest', intersect: true },
+                ...baseChartOptions({ stagger: false }),
+                interaction: { mode: 'nearest', intersect: false },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -117,45 +133,60 @@ export default function DashboardChart({ data }: { data: SnapshotBarangay[] }) {
                         callbacks: {
                             title: (items) =>
                                 data[items[0]?.dataIndex ?? -1]?.name ?? '',
-                            label: (ctx) =>
-                                `${(ctx.parsed.y ?? 0).toFixed(1)}°C p90 at ${ctx.parsed.x}% canopy`,
+                            label: (ctx) => {
+                                const row = data[ctx.dataIndex];
+                                const lines = [
+                                    `${(ctx.parsed.y ?? 0).toFixed(1)}°C p90 at ${Number(ctx.parsed.x).toFixed(1)}% tree canopy (2021 ref)`,
+                                ];
+                                if (row?.priority) lines.push('Priority hotspot');
+                                if (row?.population != null) {
+                                    lines.push(
+                                        `${formatPopulation(row.population)} residents (WorldPop 2020 estimate)`,
+                                    );
+                                }
+                                return lines;
+                            },
                         },
                     },
                 },
                 scales: {
                     x: {
-                        min: 0,
-                        max: 60,
+                        min: domains.x.min,
+                        max: domains.x.max,
                         border: { display: false },
                         grid: { color: th.grid, drawTicks: false },
+                        afterBuildTicks: (axis) => {
+                            axis.ticks = domains.x.ticks.map((value) => ({ value }));
+                        },
                         ticks: {
                             color: th.text,
                             padding: 8,
-                            stepSize: 10,
                             font: { size: 11.5 },
                         },
                         title: {
                             display: true,
-                            text: 'Canopy cover (%)',
+                            text: 'Tree canopy 2021 ref (%)',
                             color: th.text,
                             padding: { top: 10 },
                             font: { size: 11.5 },
                         },
                     },
                     y: {
-                        min: yRange.min,
-                        max: yRange.max,
+                        min: domains.y.min,
+                        max: domains.y.max,
                         border: { display: false },
                         grid: { color: th.grid, drawTicks: false },
+                        afterBuildTicks: (axis) => {
+                            axis.ticks = domains.y.ticks.map((value) => ({ value }));
+                        },
                         ticks: {
                             color: th.text,
                             padding: 8,
-                            stepSize: yRange.step,
                             font: { size: 11.5 },
                         },
                         title: {
                             display: true,
-                            text: 'p90 surface temp (°C)',
+                            text: 'p90 temp (°C) · 90th-pct pixel LST',
                             color: th.text,
                             padding: { bottom: 10 },
                             font: { size: 11.5 },
@@ -164,27 +195,150 @@ export default function DashboardChart({ data }: { data: SnapshotBarangay[] }) {
                 },
             },
         };
-    }, [data, resolvedTheme, stats]);
+    }, [compact, data, domains, resolvedTheme, stats]);
 
     return (
         <div className="flex h-full min-h-0 flex-1 flex-col">
-            <div className="relative min-h-[200px] flex-1">
-                <ChartCanvas id="dashMiniChart" config={config} />
+            <div className="relative min-h-[340px] flex-1 sm:min-h-[220px]">
+                <ChartCanvas
+                    id="dashMiniChart"
+                    config={config}
+                    ariaLabel={ariaLabel}
+                    replayOnVisible={false}
+                />
             </div>
-            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-white/6 pt-3 text-[12px]">
-                <span className="text-[#888]">
-                    Inverse correlation across all monitored barangays
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-white/6 pt-3 text-[12px]">
+                <span className="text-[#999]">
+                    {correlationText} across all {data.length} monitored barangays
+                    {data.length > 0 ? (
+                        <>
+                            {' '}
+                            · {lowCanopyCount} in the 0–15% canopy band
+                            {lowCanopyPriority > 0
+                                ? ` (${lowCanopyPriority} priority)`
+                                : ''}
+                        </>
+                    ) : null}
                 </span>
-                {stats ? (
-                    <span
-                        className="font-semibold tabular-nums text-[#aaa]"
-                        title={`Pearson correlation across the ${data.length} barangays in this view`}
-                    >
-                        r = {stats.r < 0 ? '−' : ''}
-                        {Math.abs(stats.r).toFixed(2)}
-                    </span>
-                ) : null}
+                <span className="flex items-center gap-3">
+                    {priorityCount > 0 ? (
+                        <span className="inline-flex items-center gap-1.5 text-[12px] text-[#999]">
+                            <span
+                                className={`inline-block h-[9px] w-[9px] rounded-full border-[1.5px] bg-primary ${
+                                    resolvedTheme === 'light'
+                                        ? 'border-[#7d5a00]'
+                                        : 'border-[#ffd23f]'
+                                }`}
+                                aria-hidden="true"
+                            ></span>
+                            Priority hotspot
+                        </span>
+                    ) : null}
+                    {stats ? (
+                        <span
+                            className="font-semibold tabular-nums text-[#aaa]"
+                            title={`Pearson correlation across the ${data.length} barangays in this view. Correlation does not imply causation.`}
+                        >
+                            r = {stats.r < 0 ? '−' : ''}
+                            {Math.abs(stats.r).toFixed(2)}
+                        </span>
+                    ) : null}
+                </span>
             </div>
+            <button
+                type="button"
+                aria-expanded={showTable}
+                aria-controls="dashboard-scatter-table"
+                onClick={() => setShowTable((value) => !value)}
+                className="mt-2 inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 border-none bg-transparent p-0 text-[12.5px] font-semibold text-[#999] transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+                <i
+                    className={`fa-solid fa-chevron-${showTable ? 'down' : 'right'} text-[10px]`}
+                    aria-hidden="true"
+                ></i>
+                {showTable ? 'Hide data table' : 'View data table'}
+            </button>
+            {showTable ? (
+                <div
+                    id="dashboard-scatter-table"
+                    role="region"
+                    aria-label="Scatter data table"
+                    tabIndex={0}
+                    className="mt-2 max-h-[260px] overflow-auto rounded-[12px] border border-white/8 bg-white/[.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                    <table className="w-full border-collapse text-left text-[12px] tabular-nums">
+                        <caption className="sr-only">
+                            Barangay tree canopy (WorldCover 2021 reference),
+                            p90 surface temperature, priority flag, and residents.
+                        </caption>
+                        <thead>
+                            <tr className="border-b border-white/8 text-[10.5px] uppercase tracking-normal text-[#999] sm:text-[11px] sm:tracking-[.06em]">
+                                <th
+                                    scope="col"
+                                    className="px-1.5 py-2 align-bottom font-medium sm:px-3"
+                                >
+                                    Barangay
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-1.5 py-2 text-right align-bottom font-medium sm:px-3"
+                                >
+                                    Canopy 2021 ref (%)
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-1.5 py-2 text-right align-bottom font-medium sm:px-3"
+                                >
+                                    p90 temp (°C)
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-1.5 py-2 align-bottom font-medium sm:px-3"
+                                >
+                                    Priority
+                                </th>
+                                <th
+                                    scope="col"
+                                    className="px-1.5 py-2 text-right align-bottom font-medium sm:px-3"
+                                >
+                                    Residents
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {tableRows.map((row) => (
+                                <tr
+                                    key={row.psgc || row.name}
+                                    className="border-b border-white/6 text-[#ccc] last:border-b-0"
+                                >
+                                    <th
+                                        scope="row"
+                                        className="px-1.5 py-2 text-left font-medium text-white sm:px-3"
+                                    >
+                                        {row.name}
+                                    </th>
+                                    <td className="px-1.5 py-2 text-right sm:px-3">
+                                        {row.tree_cover_pct.toFixed(1)}%
+                                    </td>
+                                    <td className="px-1.5 py-2 text-right sm:px-3">
+                                        {row.p90_lst != null
+                                            ? `${row.p90_lst.toFixed(1)}°C`
+                                            : '—'}
+                                    </td>
+                                    <td className="px-1.5 py-2 sm:px-3">
+                                        {row.priority ? 'Yes' : 'No'}
+                                    </td>
+                                    <td className="px-1.5 py-2 text-right sm:px-3">
+                                        {row.population != null
+                                            ? formatPopulation(row.population)
+                                            : '—'}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : null}
         </div>
     );
 }

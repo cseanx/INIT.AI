@@ -13,6 +13,10 @@ import HotspotFilter, {
     type HotspotSortKey,
 } from '../components/hotspots/HotspotFilter';
 import { formatPopulation } from '../utils/decisionData';
+import {
+    compareHotspotsByHeat,
+    sortHotspotsByHeat,
+} from '../utils/hotspotRanking';
 import type { Barangay } from '../types';
 
 /* The search field mirrors the reports filter rail's input so both list
@@ -109,17 +113,19 @@ export default function Hotspots() {
             if (sortBy === 'population') {
                 const popDiff =
                     (b.population ?? -1) - (a.population ?? -1);
-                const cmp = popDiff !== 0 ? popDiff : b.temp - a.temp;
+                const cmp =
+                    popDiff !== 0 ? popDiff : compareHotspotsByHeat(a, b);
                 return order === 'desc' ? cmp : -cmp;
             }
-            return order === 'desc' ? b.temp - a.temp : a.temp - b.temp;
+            const cmp = compareHotspotsByHeat(a, b);
+            return order === 'desc' ? cmp : -cmp;
         });
     }, [visible, order, sortBy]);
 
     // Thermal ranking drives default selection, neighbours, and true heat
     // ranks. Residents ranking is used for rank labels when that sort is on.
     const cityRanking = useMemo(
-        () => (pool ? [...pool].sort((a, b) => b.temp - a.temp) : []),
+        () => (pool ? sortHotspotsByHeat(pool) : []),
         [pool],
     );
     const rankOrder = useMemo(() => {
@@ -127,7 +133,7 @@ export default function Hotspots() {
         return [...pool].sort(
             (a, b) =>
                 (b.population ?? -1) - (a.population ?? -1) ||
-                b.temp - a.temp,
+                compareHotspotsByHeat(a, b),
         );
     }, [pool, sortBy, cityRanking]);
 
@@ -154,9 +160,7 @@ export default function Hotspots() {
     useEffect(() => {
         if (!pool || !selected) return;
         if (visible.some((b) => b.name === selected)) return;
-        setSelected(
-            [...visible].sort((a, b) => b.temp - a.temp)[0]?.name ?? null,
-        );
+        setSelected(sortHotspotsByHeat(visible)[0]?.name ?? null);
     }, [pool, selected, visible]);
 
     function handleSearchChange(value: string) {

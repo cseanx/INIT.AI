@@ -487,6 +487,8 @@ export interface StatCardData {
     value: string;
     valueSuffix?: string;
     label: string;
+    /** Extra definition/caveat shown in an accessible info popover. */
+    info?: string;
     trendIcon: string;
     /** The delta or status itself — the part that carries meaning. */
     trend: string;

@@ -52,9 +52,9 @@ export default function Sidebar({
                         />
                     </div>
                     <div className="logo-text overflow-hidden whitespace-nowrap transition-all duration-[.25s]">
-                        <h2 className="text-[16px] font-bold leading-[1.15] tracking-[-0.01em]">
+                        <span className="block text-[16px] font-bold leading-[1.15] tracking-[-0.01em]">
                             INIT.AI
-                        </h2>
+                        </span>
                         <span className="mt-[2px] block text-[11px] font-medium leading-[1.2] text-[#888]">
                             Urban Intelligence
                         </span>

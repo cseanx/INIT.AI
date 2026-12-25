@@ -75,7 +75,8 @@ export function ensureTextContrast(hex: string, bg: string, target = 4.6): strin
  *
  * See https://www.chartjs.org/docs/latest/configuration/animations.html
  */
-export function baseChartOptions() {
+export function baseChartOptions(options: { stagger?: boolean } = {}) {
+    const { stagger = true } = options;
     // Respect the OS motion preference: render charts instantly, no stagger.
     const reducedMotion =
         typeof window !== 'undefined' &&
@@ -85,6 +86,27 @@ export function baseChartOptions() {
             responsive: true,
             maintainAspectRatio: false,
             animation: false,
+        } as const;
+    }
+    if (!stagger) {
+        // Operate surfaces: one short reveal, never a per-point cascade.
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 180,
+                easing: 'easeOutQuart',
+            },
+            animations: {
+                radius: {
+                    easing: 'easeOutQuart',
+                    duration: 160,
+                },
+                scale: {
+                    easing: 'easeOutQuart',
+                    duration: 180,
+                },
+            },
         } as const;
     }
 

@@ -7,10 +7,11 @@ const GLASS_CLASSES =
 /** Reusable glassmorphism panel (the app's standard card) with bento effects. */
 export default function Card({
     className = '',
+    particleCount = 0,
     children,
     ...rest
-}: HTMLAttributes<HTMLDivElement>) {
-    const { ref, className: bentoClassName, style } = useBentoFx();
+}: HTMLAttributes<HTMLDivElement> & { particleCount?: number }) {
+    const { ref, className: bentoClassName, style } = useBentoFx({ particleCount });
 
     return (
         <div

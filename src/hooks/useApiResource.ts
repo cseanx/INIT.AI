@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export interface ApiResource<T> {
     data: T | null;
     error: Error | null;
     loading: boolean;
+    reload: () => void;
 }
 
 /**
@@ -12,11 +13,16 @@ export interface ApiResource<T> {
  * loading" is never confused with "no real data is available".
  */
 export function useApiResource<T>(fetcher: () => Promise<T>): ApiResource<T> {
-    const [state, setState] = useState<ApiResource<T>>({
+    const [reloadKey, setReloadKey] = useState(0);
+    const [state, setState] = useState<Omit<ApiResource<T>, 'reload'>>({
         data: null,
         error: null,
         loading: true,
     });
+
+    const reload = useCallback(() => {
+        setReloadKey((key) => key + 1);
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -36,7 +42,7 @@ export function useApiResource<T>(fetcher: () => Promise<T>): ApiResource<T> {
         return () => {
             active = false;
         };
-    }, [fetcher]);
+    }, [fetcher, reloadKey]);
 
-    return state;
+    return { ...state, reload };
 }
