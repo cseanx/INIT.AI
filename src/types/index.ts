@@ -371,6 +371,9 @@ export interface Report {
     attestedCurrent?: boolean;
     /** When the current-content proof was recorded (ISO string). */
     attestedAt?: string | null;
+    /** Client-only: the attestation lookup failed, so verification state is
+     *  unknown rather than a confirmed "Unverified". */
+    attestationLookupFailed?: boolean;
 }
 
 /** Payload sent to POST /api/reports — everything except server-owned

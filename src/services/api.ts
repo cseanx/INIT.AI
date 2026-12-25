@@ -298,6 +298,64 @@ async function fetchHotspotSnapshot(
 
 /* ---------- api surface ---------- */
 
+export interface ReportListResult {
+    reports: Report[];
+    /** Locally stored drafts included in `reports`. */
+    localCount: number;
+    /** True when `GET /api/reports` could not be trusted; callers must not
+     *  present this as a confirmed empty report library. */
+    remoteFailed: boolean;
+    failureStatus?: number;
+    failureKind?: 'auth' | 'server' | 'network' | 'unexpected';
+}
+
+async function fetchReportsWithStatus(network?: string): Promise<ReportListResult> {
+    const local = loadStoredReports();
+    const qs = network ? `?network=${encodeURIComponent(network)}` : '';
+    try {
+        const response = await fetch(`${API_BASE}/api/reports${qs}`, {
+            credentials: 'include',
+        });
+        if (!response.ok) {
+            return {
+                reports: local,
+                localCount: local.length,
+                remoteFailed: true,
+                failureStatus: response.status,
+                failureKind:
+                    response.status === 401 || response.status === 403
+                        ? 'auth'
+                        : 'server',
+            };
+        }
+        const data: unknown = await response.json();
+        if (!isReportArray(data)) {
+            return {
+                reports: local,
+                localCount: local.length,
+                remoteFailed: true,
+                failureStatus: response.status,
+                failureKind: 'unexpected',
+            };
+        }
+        const remote = data.map(fromBackendReport);
+        return {
+            reports: [...local, ...remote],
+            localCount: local.length,
+            remoteFailed: false,
+        };
+    } catch {
+        // Keep locally saved drafts available, but tell the caller the remote
+        // list failed so it can show an offline/error state instead of "empty".
+        return {
+            reports: local,
+            localCount: local.length,
+            remoteFailed: true,
+            failureKind: 'network',
+        };
+    }
+}
+
 export const api = {
     getHealth: (): Promise<HealthResponse> =>
         fromApi('/api/health', { status: 'ok' }, (d): d is HealthResponse =>
@@ -306,22 +364,9 @@ export const api = {
     getHotspots: async (city: string = HOTSPOT_CITY): Promise<Barangay[]> =>
         (await fetchHotspotSnapshot(city)).items,
     getHotspotSnapshot: fetchHotspotSnapshot,
-    getReports: async (network?: string): Promise<Report[]> => {
-        const local = loadStoredReports();
-        const qs = network ? `?network=${encodeURIComponent(network)}` : '';
-        try {
-            const response = await fetch(`${API_BASE}/api/reports${qs}`, {
-                credentials: 'include',
-            });
-            if (!response.ok) return local;
-            const data: unknown = await response.json();
-            const remote = isReportArray(data) ? data.map(fromBackendReport) : [];
-            return [...local, ...remote];
-        } catch {
-            // No mock report list: offline users see only reports they saved.
-            return local;
-        }
-    },
+    getReportsWithStatus: fetchReportsWithStatus,
+    getReports: async (network?: string): Promise<Report[]> =>
+        (await fetchReportsWithStatus(network)).reports,
     getReport: async (id: number | string, network?: string): Promise<Report> =>
         fromBackendReport(
             await authFetch<unknown>(
