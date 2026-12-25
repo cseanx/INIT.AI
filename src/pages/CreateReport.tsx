@@ -8,6 +8,7 @@ import MenuSelect from '../components/settings/MenuSelect';
 import { useApiResource } from '../hooks/useApiResource';
 import { api } from '../services/api';
 import { useAuth } from '../auth/AuthContext';
+import { useCity } from '../contexts/CityContext';
 import type { ReportCoverage, ReportDatasetKey, ReportDraft, ReportSectionKey, ReportType } from '../types';
 import {
     COVERAGE_OPTIONS,
@@ -129,9 +130,13 @@ function SectionCard({
 export default function CreateReport() {
     const navigate = useNavigate();
     const { user } = useAuth();
+    const { selected: activeCity } = useCity();
     const initialDraft = useRef<ReportDraft | null>(null);
     if (!initialDraft.current) {
-        initialDraft.current = newDraft({ preparedBy: user?.name ?? '' });
+        initialDraft.current = newDraft({
+            city: activeCity,
+            preparedBy: user?.name ?? '',
+        });
     }
     const [draft, setDraft] = useState<ReportDraft>(() => initialDraft.current as ReportDraft);
     const snapshotFetcher = useCallback(
