@@ -522,8 +522,51 @@ html:not([data-theme='light']) .text-\[\#777\] {
 
 .sidebar-head {
     position: relative;
+    flex: none;
     height: 48px;
+    min-height: 48px;
     transition: height 200ms ease-out;
+}
+
+.sidebar-bottom {
+    flex: none;
+}
+
+/* The middle navigation is the only flexible region: the brand and account
+   stay pinned while short desktop and phone viewports scroll the links. */
+.sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    scrollbar-gutter: stable;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .18);
+    border-radius: 50px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, .3);
+}
+
+[data-theme='light'] .sidebar-nav {
+    scrollbar-color: rgba(20, 25, 35, .22) transparent;
+}
+
+[data-theme='light'] .sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(20, 25, 35, .22);
+}
+
+[data-theme='light'] .sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 25, 35, .35);
 }
 
 .sidebar-head .logo {
@@ -761,9 +804,11 @@ nav a span,
         width: 28px;
     }
 
-    .sidebar.collapsed nav {
+    .sidebar.collapsed .sidebar-nav {
+        flex: 0 1 auto;
         gap: 4px;
         margin-top: 12px;
+        overflow: visible;
     }
 
     .sidebar.collapsed nav a,
@@ -889,15 +934,53 @@ nav a span,
     }
 }
 
-/* Short desktop windows: trim vertical gaps so the account card stays in view. */
+/* Short desktop windows: trim gaps and let the navigation scroll while the
+   brand and account card remain fully visible. */
 @media (min-width: 900px) and (max-height: 760px) {
-    .sidebar nav {
+    .sidebar-nav {
         gap: 4px;
+        margin-top: 10px;
     }
 
     .sidebar-bottom {
         gap: 6px;
-        padding-top: 12px;
+        padding-top: 10px;
+    }
+}
+
+@media (min-width: 900px) and (max-height: 700px) {
+    .sidebar.collapsed {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .sidebar.collapsed .sidebar-head {
+        height: 68px;
+    }
+
+    .sidebar.collapsed .sidebar-head .toggle-btn {
+        top: 38px;
+    }
+
+    .sidebar.collapsed .sidebar-nav {
+        gap: 2px;
+        margin-top: 8px;
+    }
+
+    .sidebar.collapsed nav a,
+    .sidebar.collapsed .sidebar-bottom a {
+        padding-top: 7px;
+        padding-bottom: 7px;
+    }
+
+    .sidebar.collapsed .sidebar-bottom {
+        gap: 4px;
+        padding-top: 8px;
+    }
+
+    .sidebar.collapsed .account-trigger {
+        padding-top: 3px;
+        padding-bottom: 3px;
     }
 }
 
@@ -1547,14 +1630,60 @@ p {
 
     /* Short phones scroll the primary links so Settings and the account
        card stay reachable at the bottom of the drawer. */
-    .sidebar nav {
+    .sidebar-nav {
         min-height: 0;
+        flex: 1 1 auto;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
 
     .sidebar .nav-tooltip {
         display: none;
+    }
+}
+
+/* Landscape phones and 200% zoom: keep the header/account intact while
+   compacting the surrounding rhythm so the scrollable nav keeps useful space. */
+@media (max-width: 899px) and (max-height: 520px) {
+    .sidebar {
+        padding: 12px 14px;
+    }
+
+    .sidebar-head,
+    .sidebar.collapsed .sidebar-head {
+        height: 44px;
+        min-height: 44px;
+    }
+
+    .sidebar-head .logo {
+        height: 44px;
+        gap: 10px;
+    }
+
+    .sidebar-head .logo-circle {
+        width: 36px;
+        height: 36px;
+    }
+
+    .sidebar-nav {
+        margin-top: 8px;
+        gap: 2px;
+    }
+
+    .sidebar nav a,
+    .sidebar .sidebar-bottom a {
+        min-height: 44px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .sidebar-bottom {
+        gap: 4px;
+        padding-top: 8px;
+    }
+
+    .sidebar.collapsed .account-trigger {
+        padding: 5px 9px;
     }
 }
 

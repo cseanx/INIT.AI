@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
     NAV_LINK_CLASSES,
     ROUTES,
@@ -29,6 +30,29 @@ export default function Sidebar({
     overlayOpen = false,
     railHidden = false,
 }: SidebarProps) {
+    const navRef = useRef<HTMLElement>(null);
+
+    // Keep the active destination visible when the drawer opens on a short
+    // phone viewport (for example 390×667 Transactions).
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const frame = window.requestAnimationFrame(() => {
+            const nav = navRef.current;
+            if (!nav) return;
+            const active = nav.querySelector<HTMLElement>('a.active');
+            if (!active) return;
+            const navRect = nav.getBoundingClientRect();
+            const activeRect = active.getBoundingClientRect();
+            if (activeRect.top >= navRect.top && activeRect.bottom <= navRect.bottom) return;
+            const centered =
+                nav.scrollTop +
+                (activeRect.top - navRect.top) -
+                (navRect.height - activeRect.height) / 2;
+            nav.scrollTop = Math.max(0, centered);
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [mobileOpen]);
+
     return (
         <aside
             id="sidebar"
@@ -42,7 +66,7 @@ export default function Sidebar({
             aria-hidden={railHidden || undefined}
             inert={railHidden || undefined}
         >
-            <div className="sidebar-head">
+            <div className="sidebar-head shrink-0">
                 <div className="logo flex items-center">
                     <div className="logo-circle flex h-12 w-12 shrink-0 items-center justify-center">
                         <img
@@ -85,7 +109,11 @@ export default function Sidebar({
                 </button>
             </div>
 
-            <nav className="mt-[18px] flex flex-col gap-2" aria-label="Primary">
+            <nav
+                ref={navRef}
+                className="sidebar-nav mt-[18px] flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain"
+                aria-label="Primary"
+            >
                 {ROUTES.map((route) => (
                     <SidebarNavLink
                         key={route.path}
@@ -98,7 +126,7 @@ export default function Sidebar({
                 ))}
             </nav>
 
-            <div className="sidebar-bottom mt-auto flex flex-col gap-[10px] pt-5">
+            <div className="sidebar-bottom mt-auto flex shrink-0 flex-col gap-[10px] pt-5">
                 <a
                     href={USER_GUIDE_URL}
                     target="_blank"

@@ -32,16 +32,21 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
         const trigger = triggerRef.current;
         if (!trigger) return;
         const rect = trigger.getBoundingClientRect();
-        const menuWidth = Math.max(rect.width, 210);
+        const compactRail =
+            collapsed && window.matchMedia('(min-width: 900px)').matches;
+        const maxAvailable = Math.max(160, window.innerWidth - 16);
+        const menuWidth = Math.min(Math.max(rect.width, 210), maxAvailable);
         const style: CSSProperties = {
             width: `${menuWidth}px`,
-            bottom: `${window.innerHeight - rect.top + 8}px`,
         };
-        if (collapsed) {
+        if (compactRail) {
             style.left = `${rect.right + 12}px`;
-            style.bottom = `${window.innerHeight - rect.bottom}px`;
+            style.bottom = `${Math.max(8, window.innerHeight - rect.bottom)}px`;
         } else {
-            style.left = `${rect.left}px`;
+            const preferredLeft = rect.left;
+            const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
+            style.left = `${Math.min(Math.max(8, preferredLeft), maxLeft)}px`;
+            style.bottom = `${Math.max(8, window.innerHeight - rect.top + 8)}px`;
         }
         setMenuStyle(style);
     }
