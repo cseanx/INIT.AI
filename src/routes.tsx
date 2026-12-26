@@ -73,6 +73,28 @@ export const ROUTES: RouteMeta[] = [
     },
 ];
 
+function routesForPaths(paths: string[]): RouteMeta[] {
+    return paths
+        .map((path) => ROUTES.find((route) => route.path === path))
+        .filter((route): route is RouteMeta => !!route);
+}
+
+/** Workflow grouping for the sidebar; all roles can still reach every route. */
+export const NAV_GROUPS: Array<{ label: string; routes: RouteMeta[] }> = [
+    {
+        label: 'Monitor',
+        routes: routesForPaths(['/dashboard', '/heatmap', '/hotspots']),
+    },
+    {
+        label: 'Analyze & act',
+        routes: routesForPaths(['/canopy', '/mitigation', '/climate-intelligence']),
+    },
+    {
+        label: 'Report & verify',
+        routes: routesForPaths(['/reports', '/transactions']),
+    },
+];
+
 export const SETTINGS_ROUTE: RouteMeta = {
     path: '/settings',
     label: 'Settings',

@@ -560,6 +560,15 @@ html:not([data-theme='light']) .text-\[\#777\] {
     background: rgba(255, 255, 255, .3);
 }
 
+.sidebar.collapsed .nav-group-label {
+    display: none;
+}
+
+.sidebar.collapsed .nav-group,
+.sidebar.collapsed .nav-group-links {
+    gap: 4px;
+}
+
 [data-theme='light'] .sidebar-nav {
     scrollbar-color: rgba(20, 25, 35, .22) transparent;
 }
@@ -814,6 +823,15 @@ nav a span,
         overflow: visible;
     }
 
+    .sidebar.collapsed .nav-group-label {
+        display: none;
+    }
+
+    .sidebar.collapsed .nav-group,
+    .sidebar.collapsed .nav-group-links {
+        gap: 4px;
+    }
+
     .sidebar.collapsed nav a,
     .sidebar.collapsed .sidebar-bottom a {
         padding: 10px 12px;
@@ -941,8 +959,16 @@ nav a span,
    brand and account card remain fully visible. */
 @media (min-width: 900px) and (max-height: 760px) {
     .sidebar-nav {
-        gap: 4px;
+        gap: 8px;
         margin-top: 10px;
+    }
+
+    .sidebar .nav-group {
+        gap: 2px;
+    }
+
+    .sidebar .nav-group-links {
+        gap: 4px;
     }
 
     .sidebar-bottom {
@@ -1621,6 +1647,18 @@ p {
         display: inline-block;
     }
 
+    .sidebar.collapsed .nav-group-label {
+        display: block;
+    }
+
+    .sidebar.collapsed .nav-group {
+        gap: 4px;
+    }
+
+    .sidebar.collapsed .nav-group-links {
+        gap: 8px;
+    }
+
     .sidebar.collapsed .account-info,
     .sidebar.collapsed .account-chevron {
         display: block;
@@ -1670,6 +1708,16 @@ p {
 
     .sidebar-nav {
         margin-top: 8px;
+        gap: 4px;
+    }
+
+    .sidebar .nav-group,
+    .sidebar.collapsed .nav-group {
+        gap: 2px;
+    }
+
+    .sidebar .nav-group-links,
+    .sidebar.collapsed .nav-group-links {
         gap: 2px;
     }
 

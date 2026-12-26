@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import {
+    NAV_GROUPS,
     NAV_LINK_CLASSES,
-    ROUTES,
     SETTINGS_ROUTE,
     SidebarNavLink,
 } from '../../routes';
@@ -114,18 +114,35 @@ export default function Sidebar({
 
             <nav
                 ref={navRef}
-                className="sidebar-nav mt-[18px] flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain"
+                className="sidebar-nav mt-[18px] flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain"
                 aria-label="Primary"
             >
-                {ROUTES.map((route) => (
-                    <SidebarNavLink
-                        key={route.path}
-                        to={route.path}
-                        icon={route.icon}
-                        onClick={onNavigate}
+                {NAV_GROUPS.map((group) => (
+                    <div
+                        key={group.label}
+                        role="group"
+                        aria-label={group.label}
+                        className="nav-group flex flex-col gap-1"
                     >
-                        {route.label}
-                    </SidebarNavLink>
+                        <p
+                            className="nav-group-label px-3 text-[12px] font-semibold uppercase tracking-[.08em] text-[#888]"
+                            aria-hidden="true"
+                        >
+                            {group.label}
+                        </p>
+                        <div className="nav-group-links flex flex-col gap-2">
+                            {group.routes.map((route) => (
+                                <SidebarNavLink
+                                    key={route.path}
+                                    to={route.path}
+                                    icon={route.icon}
+                                    onClick={onNavigate}
+                                >
+                                    {route.label}
+                                </SidebarNavLink>
+                            ))}
+                        </div>
+                    </div>
                 ))}
             </nav>
 
