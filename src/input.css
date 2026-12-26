@@ -538,9 +538,9 @@ html:not([data-theme='light']) .text-\[\#777\] {
 /* The middle navigation is the only flexible region: the brand and account
    stay pinned while short desktop and phone viewports scroll the links. */
 .sidebar-nav {
+    overflow-x: hidden;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, .2) transparent;
-    scrollbar-gutter: stable;
 }
 
 .sidebar-nav::-webkit-scrollbar {
@@ -1030,12 +1030,32 @@ nav a span,
     color: #fff;
 }
 
+/* The muted base label colour is an unlayered override, so hover/focus colour
+   needs the same treatment to win over it in both themes. */
+.sidebar nav a:hover,
+.sidebar nav a:focus-visible,
+.sidebar .sidebar-bottom a:hover,
+.sidebar .sidebar-bottom a:focus-visible {
+    color: #fff;
+}
+
+[data-theme='light'] .sidebar nav a:hover,
+[data-theme='light'] .sidebar nav a:focus-visible,
+[data-theme='light'] .sidebar .sidebar-bottom a:hover,
+[data-theme='light'] .sidebar .sidebar-bottom a:focus-visible {
+    color: #181a20;
+}
+
 /* ==========================
    ACCOUNT SWITCHER OPEN
 ========================== */
 
 .account-section.open .account-chevron {
     transform: rotate(180deg);
+}
+
+.account-menu {
+    transform: translateY(6px);
 }
 
 .account-menu.open {

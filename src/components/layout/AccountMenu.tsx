@@ -186,7 +186,7 @@ export default function AccountMenu({
                 <div
                     ref={menuRef}
                     id="account-menu"
-                    className={`account-menu invisible fixed z-[999] flex translate-y-[6px] flex-col gap-0.5 rounded-[14px] border border-white/10 bg-[#101010] p-[6px] opacity-0 shadow-[0_16px_40px_rgba(0,0,0,.55)] transition duration-200 ${open ? 'open' : ''}`}
+                    className={`account-menu invisible fixed z-[999] flex flex-col gap-0.5 rounded-[14px] border border-white/10 bg-[#101010] p-[6px] opacity-0 shadow-[0_16px_40px_rgba(0,0,0,.55)] transition duration-200 ${open ? 'open' : ''}`}
                     style={menuStyle}
                     role="menu"
                     aria-labelledby="accountMenuTrigger"
