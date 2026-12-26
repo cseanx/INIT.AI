@@ -131,7 +131,7 @@ export function metaFor(pathname: string): RouteMeta {
 
 /* Shared link styling for the sidebar nav anchors. */
 export const NAV_LINK_CLASSES =
-    'relative flex items-center gap-4 rounded-[18px] p-3 text-[#b4b4b4] no-underline transition-all duration-[.35s] hover:bg-white/5 hover:text-white';
+    'relative flex items-center gap-4 rounded-[18px] p-3 text-[15px] font-medium leading-snug text-[#b4b4b4] no-underline transition-all duration-[.35s] hover:bg-white/5 hover:text-white';
 
 export function SidebarNavLink({
     to,
