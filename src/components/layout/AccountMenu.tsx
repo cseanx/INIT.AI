@@ -164,7 +164,7 @@ export default function AccountMenu({
                         : undefined
                 }
             >
-                <div className="account-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange to-primary text-[12.5px] font-bold">
+                <div className="account-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange to-primary text-[12.5px] font-bold text-[#181a20]">
                     {user ? initialsOf(user.name) : '?'}
                 </div>
                 <div className="account-info min-w-0 flex-1 text-left">
@@ -240,7 +240,7 @@ export default function AccountMenu({
                         type="button"
                         id="logoutBtn"
                         role="menuitem"
-                        className={`${MENU_ITEM_CLASSES} danger`}
+                        className={`${MENU_ITEM_CLASSES} account-menu-item danger`}
                         onClick={handleLogout}
                         disabled={loggingOut}
                     >

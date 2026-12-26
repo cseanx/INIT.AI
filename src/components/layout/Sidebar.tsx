@@ -159,7 +159,7 @@ export default function Sidebar({
                         User Guide
                     </span>
                     <i
-                        className="fa-solid fa-arrow-up-right-from-square nav-external-icon ml-auto shrink-0 text-[10px] opacity-50"
+                        className="fa-solid fa-arrow-up-right-from-square nav-external-icon ml-auto shrink-0 text-[12px] opacity-80"
                         aria-hidden="true"
                     ></i>
                     <div className="nav-tooltip" role="tooltip">

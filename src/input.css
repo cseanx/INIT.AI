@@ -1044,6 +1044,15 @@ nav a span,
     background: rgba(var(--accent-glow), .12);
 }
 
+[data-theme='light'] .account-menu .account-menu-item.danger {
+    color: #b3123a;
+}
+
+[data-theme='light'] .account-menu .account-menu-item.danger:hover {
+    background: rgba(var(--accent-glow), .12);
+    color: #b3123a;
+}
+
 /* ==========================
    CHIP BUTTON ACTIVE
 ========================== */
