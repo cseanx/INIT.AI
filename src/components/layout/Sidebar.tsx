@@ -152,6 +152,7 @@ export default function Sidebar({
                     target="_blank"
                     rel="noreferrer"
                     aria-label="User Guide (opens in a new tab)"
+                    title="User Guide (opens in a new tab)"
                     className={NAV_LINK_CLASSES}
                 >
                     <i className="fa-solid fa-book-open w-[22px] shrink-0 text-center text-lg"></i>
@@ -163,7 +164,7 @@ export default function Sidebar({
                         aria-hidden="true"
                     ></i>
                     <div className="nav-tooltip" role="tooltip">
-                        User Guide
+                        User Guide — opens in a new tab
                     </div>
                 </a>
 
