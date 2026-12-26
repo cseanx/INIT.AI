@@ -188,8 +188,13 @@ export default function DashboardLayout() {
 
     const openMobileNav = useCallback(() => {
         const active = document.activeElement;
-        previousMobileFocusRef.current =
-            active instanceof HTMLElement ? active : null;
+        const trigger =
+            active instanceof HTMLElement && active !== document.body
+                ? active
+                : document.querySelector<HTMLElement>(
+                      'button[aria-label="Open navigation"]',
+                  );
+        previousMobileFocusRef.current = trigger;
         setMobileNavOpen(true);
     }, []);
 

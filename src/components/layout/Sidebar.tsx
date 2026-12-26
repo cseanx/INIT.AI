@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
     NAV_GROUPS,
-    NAV_LINK_CLASSES,
     SETTINGS_ROUTE,
     SidebarNavLink,
 } from '../../routes';
-import { USER_GUIDE_URL } from '../../links';
 import AccountMenu from './AccountMenu';
 
 interface SidebarProps {
@@ -31,11 +30,11 @@ export default function Sidebar({
     railHidden = false,
 }: SidebarProps) {
     const navRef = useRef<HTMLElement>(null);
+    const { pathname } = useLocation();
 
-    // Keep the active destination visible when the drawer opens on a short
-    // phone viewport (for example 390×667 Transactions).
+    // Keep the active destination visible when the drawer opens or the route
+    // changes on a short viewport (for example 390×667 Transactions).
     useEffect(() => {
-        if (!mobileOpen) return;
         const frame = window.requestAnimationFrame(() => {
             const nav = navRef.current;
             if (!nav) return;
@@ -43,7 +42,14 @@ export default function Sidebar({
             if (!active) return;
             const navRect = nav.getBoundingClientRect();
             const activeRect = active.getBoundingClientRect();
-            if (activeRect.top >= navRect.top && activeRect.bottom <= navRect.bottom) return;
+            const edgeMargin = mobileOpen ? 12 : 0;
+            if (
+                activeRect.top >= navRect.top + edgeMargin &&
+                activeRect.bottom <= navRect.bottom - edgeMargin
+            ) {
+                return;
+            }
+            if (nav.scrollHeight <= nav.clientHeight + 1) return;
             const centered =
                 nav.scrollTop +
                 (activeRect.top - navRect.top) -
@@ -51,7 +57,7 @@ export default function Sidebar({
             nav.scrollTop = Math.max(0, centered);
         });
         return () => window.cancelAnimationFrame(frame);
-    }, [mobileOpen]);
+    }, [mobileOpen, pathname]);
 
     return (
         <aside
@@ -148,27 +154,6 @@ export default function Sidebar({
 
             <div className="sidebar-bottom mt-auto flex shrink-0 flex-col gap-[10px] pt-5">
                 <nav aria-label="Utilities" className="flex flex-col gap-[10px]">
-                    <a
-                        href={USER_GUIDE_URL}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="User Guide (opens in a new tab)"
-                        title="User Guide (opens in a new tab)"
-                        className={NAV_LINK_CLASSES}
-                    >
-                        <i className="fa-solid fa-book-open w-[22px] shrink-0 text-center text-lg"></i>
-                        <span className="whitespace-nowrap transition-all duration-[.25s]">
-                            User Guide
-                        </span>
-                        <i
-                            className="fa-solid fa-arrow-up-right-from-square nav-external-icon ml-auto shrink-0 text-[12px] opacity-80"
-                            aria-hidden="true"
-                        ></i>
-                        <div className="nav-tooltip" role="tooltip">
-                            User Guide — opens in a new tab
-                        </div>
-                    </a>
-
                     <SidebarNavLink
                         to={SETTINGS_ROUTE.path}
                         icon={SETTINGS_ROUTE.icon}

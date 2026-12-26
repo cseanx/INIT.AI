@@ -539,6 +539,7 @@ html:not([data-theme='light']) .text-\[\#777\] {
    stay pinned while short desktop and phone viewports scroll the links. */
 .sidebar-nav {
     overflow-x: hidden;
+    padding-bottom: 12px;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, .2) transparent;
 }
@@ -758,10 +759,6 @@ nav a span,
     opacity: 0;
     max-width: 0;
     overflow: hidden;
-}
-
-.sidebar.collapsed .nav-external-icon {
-    display: none;
 }
 
 .sidebar.collapsed .account-info,
@@ -1678,10 +1675,6 @@ p {
     .sidebar.collapsed .sidebar-bottom span {
         opacity: 1;
         max-width: 200px;
-    }
-
-    .sidebar.collapsed .nav-external-icon {
-        display: inline-block;
     }
 
     .sidebar.collapsed .nav-group-label {
