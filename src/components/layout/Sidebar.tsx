@@ -63,6 +63,9 @@ export default function Sidebar({
             } ${overlayOpen ? 'is-overlay-open' : ''} ${
                 railHidden ? 'is-rail-hidden' : ''
             }`}
+            role={mobileOpen ? 'dialog' : undefined}
+            aria-modal={mobileOpen ? true : undefined}
+            aria-label="Workspace sidebar"
             aria-hidden={railHidden || undefined}
             inert={railHidden || undefined}
         >
@@ -155,7 +158,7 @@ export default function Sidebar({
                     {SETTINGS_ROUTE.label}
                 </SidebarNavLink>
 
-                <AccountMenu collapsed={collapsed} />
+                <AccountMenu collapsed={collapsed} drawerOpen={mobileOpen} />
             </div>
         </aside>
     );

@@ -4,6 +4,7 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from 'react';
@@ -38,6 +39,9 @@ interface PreferencesContextValue {
     resolvedTheme: ResolvedTheme;
     setTheme: (theme: ThemePreference) => void;
     setSidebarCollapsed: (collapsed: boolean) => void;
+    saveError: string | null;
+    savingPreference: boolean;
+    retryPreferenceSave: () => void;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -66,6 +70,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
         resolveTheme(preferences.theme),
     );
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [savingPreference, setSavingPreference] = useState(false);
+    const preferencesRef = useRef(preferences);
+
+    useEffect(() => {
+        preferencesRef.current = preferences;
+    }, [preferences]);
 
     // Cache locally so a refresh (login page included) applies the saved
     // theme instantly instead of flashing the default.
@@ -113,19 +124,45 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         applyTheme(resolvedTheme);
     }, [resolvedTheme]);
 
-    const setTheme = useCallback((theme: ThemePreference) => {
-        setPreferences((prev) => ({ ...prev, theme }));
-        api.preferences.update({ theme }).catch(() => {
-            /* offline — local value still applies for this session */
-        });
-    }, []);
+    const persistPreferences = useCallback(
+        async (patch: Partial<UserPreferences>) => {
+            setSavingPreference(true);
+            try {
+                await api.preferences.update(patch);
+                setSaveError(null);
+            } catch {
+                setSaveError(
+                    'Preference changes were not saved. They still apply for this session.',
+                );
+            } finally {
+                setSavingPreference(false);
+            }
+        },
+        [],
+    );
 
-    const setSidebarCollapsed = useCallback((sidebar_collapsed: boolean) => {
-        setPreferences((prev) => ({ ...prev, sidebar_collapsed }));
-        api.preferences.update({ sidebar_collapsed }).catch(() => {
-            /* offline — local value still applies for this session */
+    const setTheme = useCallback(
+        (theme: ThemePreference) => {
+            setPreferences((prev) => ({ ...prev, theme }));
+            void persistPreferences({ theme });
+        },
+        [persistPreferences],
+    );
+
+    const setSidebarCollapsed = useCallback(
+        (sidebar_collapsed: boolean) => {
+            setPreferences((prev) => ({ ...prev, sidebar_collapsed }));
+            void persistPreferences({ sidebar_collapsed });
+        },
+        [persistPreferences],
+    );
+
+    const retryPreferenceSave = useCallback(() => {
+        void persistPreferences({
+            theme: preferencesRef.current.theme,
+            sidebar_collapsed: preferencesRef.current.sidebar_collapsed,
         });
-    }, []);
+    }, [persistPreferences]);
 
     const value = useMemo(
         () => ({
@@ -134,8 +171,20 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             resolvedTheme,
             setTheme,
             setSidebarCollapsed,
+            saveError,
+            savingPreference,
+            retryPreferenceSave,
         }),
-        [preferences, ready, resolvedTheme, setTheme, setSidebarCollapsed],
+        [
+            preferences,
+            ready,
+            resolvedTheme,
+            setTheme,
+            setSidebarCollapsed,
+            saveError,
+            savingPreference,
+            retryPreferenceSave,
+        ],
     );
 
     return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

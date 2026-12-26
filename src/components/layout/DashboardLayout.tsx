@@ -40,6 +40,42 @@ function loadAtlasRailExpanded(): boolean {
         return false;
     }
 }
+
+function focusableIn(container: HTMLElement | null): HTMLElement[] {
+    if (!container) return [];
+    return Array.from(
+        container.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+    ).filter(
+        (element) =>
+            element.getClientRects().length > 0 &&
+            !element.closest('[inert]') &&
+            element.getAttribute('aria-hidden') !== 'true',
+    );
+}
+
+function trapTabKey(event: KeyboardEvent, container: HTMLElement | null): void {
+    if (event.key !== 'Tab' || !container) return;
+    const items = focusableIn(container);
+    if (items.length === 0) {
+        event.preventDefault();
+        container.focus();
+        return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey) {
+        if (active === first || !container.contains(active)) {
+            event.preventDefault();
+            last.focus();
+        }
+    } else if (active === last || !container.contains(active)) {
+        event.preventDefault();
+        first.focus();
+    }
+}
 const PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
     dashboard: lazy(() => import('../../pages/Dashboard')),
     heatmap: lazy(() => import('../../pages/HeatMap')),
@@ -84,7 +120,13 @@ function PageSlot({ active, children }: { active: boolean; children: ReactNode }
 
 export default function DashboardLayout() {
     const { pathname } = useLocation();
-    const { preferences, setSidebarCollapsed } = usePreferences();
+    const {
+        preferences,
+        setSidebarCollapsed,
+        saveError,
+        savingPreference,
+        retryPreferenceSave,
+    } = usePreferences();
     const standardCollapsed = preferences.sidebar_collapsed;
     const [visited, setVisited] = useState<Set<string>>(
         () => new Set([pageKey(pathname)]),
@@ -93,6 +135,8 @@ export default function DashboardLayout() {
     const [atlasRailExpanded, setAtlasRailExpanded] = useState(loadAtlasRailExpanded);
     const [atlasRailHidden, setAtlasRailHidden] = useState(false);
     const mainRef = useRef<HTMLElement>(null);
+    const previousMobileFocusRef = useRef<HTMLElement | null>(null);
+    const mobileWasOpenRef = useRef(false);
     const current = pageKey(pathname);
     const isAtlasRoute = current === 'heatmap';
     const atlasOverlayOpen =
@@ -102,6 +146,8 @@ export default function DashboardLayout() {
     useEffect(() => {
         setVisited((prev) => (prev.has(current) ? prev : new Set(prev).add(current)));
     }, [current]);
+
+    const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 
     useEffect(() => {
         setMobileNavOpen(false);
@@ -140,29 +186,123 @@ export default function DashboardLayout() {
         setAtlasRailHidden((hidden) => !hidden);
     }, []);
 
-    const openMobileNav = useCallback(() => setMobileNavOpen(true), []);
+    const openMobileNav = useCallback(() => {
+        const active = document.activeElement;
+        previousMobileFocusRef.current =
+            active instanceof HTMLElement ? active : null;
+        setMobileNavOpen(true);
+    }, []);
 
     // Keep the drawer from surviving a resize into desktop layout.
     useEffect(() => {
         const media = window.matchMedia('(min-width: 900px)');
         const closeOnDesktop = () => {
-            if (media.matches) setMobileNavOpen(false);
+            if (media.matches) closeMobileNav();
         };
         media.addEventListener('change', closeOnDesktop);
         return () => media.removeEventListener('change', closeOnDesktop);
-    }, []);
+    }, [closeMobileNav]);
 
-    // Escape closes whichever temporary navigation layer is open.
+    // Mobile drawer: real modal semantics, focus transfer/trap, inert
+    // background, Escape handling, and focus restoration to the opener.
     useEffect(() => {
-        if (!mobileNavOpen && !atlasOverlayOpen) return;
+        if (!mobileNavOpen) return;
+        const main = mainRef.current;
+        const sidebar = document.getElementById('sidebar');
+        const previousOverflow = main?.style.overflow ?? '';
+        if (main) {
+            main.inert = true;
+            main.setAttribute('aria-hidden', 'true');
+            main.style.overflow = 'hidden';
+        }
+        const frame = window.requestAnimationFrame(() => {
+            const closeButton =
+                sidebar?.querySelector<HTMLElement>('.sidebar-close');
+            (
+                closeButton ??
+                focusableIn(sidebar)[0] ??
+                sidebar
+            )?.focus();
+        });
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape') return;
-            if (mobileNavOpen) setMobileNavOpen(false);
-            else if (atlasOverlayOpen) collapseAtlasRail();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeMobileNav();
+                return;
+            }
+            if (event.key === 'Tab') trapTabKey(event, sidebar);
         };
         document.addEventListener('keydown', onKeyDown);
-        return () => document.removeEventListener('keydown', onKeyDown);
-    }, [mobileNavOpen, atlasOverlayOpen, collapseAtlasRail]);
+        return () => {
+            window.cancelAnimationFrame(frame);
+            document.removeEventListener('keydown', onKeyDown);
+            if (main) {
+                main.inert = false;
+                main.removeAttribute('aria-hidden');
+                main.style.overflow = previousOverflow;
+            }
+        };
+    }, [mobileNavOpen, closeMobileNav]);
+
+    useEffect(() => {
+        if (mobileNavOpen) {
+            mobileWasOpenRef.current = true;
+            return;
+        }
+        if (!mobileWasOpenRef.current) return;
+        mobileWasOpenRef.current = false;
+        const previous = previousMobileFocusRef.current;
+        previousMobileFocusRef.current = null;
+        if (!previous || !document.contains(previous)) return;
+        const frame = window.requestAnimationFrame(() => previous.focus());
+        return () => window.cancelAnimationFrame(frame);
+    }, [mobileNavOpen]);
+
+    // Heat Map expanded overlay: keep the covered map out of the focus order
+    // and restore focus to the rail toggle when the overlay collapses.
+    useEffect(() => {
+        if (!atlasOverlayOpen) return;
+        if (!window.matchMedia('(min-width: 900px)').matches) return;
+        const main = mainRef.current;
+        const sidebar = document.getElementById('sidebar');
+        const previousOverflow = main?.style.overflow ?? '';
+        if (main) {
+            main.inert = true;
+            main.setAttribute('aria-hidden', 'true');
+            main.style.overflow = 'hidden';
+        }
+        const frame = window.requestAnimationFrame(() => {
+            const activeLink = sidebar?.querySelector<HTMLElement>('a.active');
+            const firstLink = sidebar?.querySelector<HTMLElement>('nav a[href]');
+            (
+                activeLink ??
+                firstLink ??
+                document.getElementById('toggleSidebar')
+            )?.focus();
+        });
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                collapseAtlasRail();
+                return;
+            }
+            if (event.key === 'Tab') trapTabKey(event, sidebar);
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.cancelAnimationFrame(frame);
+            document.removeEventListener('keydown', onKeyDown);
+            if (main) {
+                main.inert = false;
+                main.removeAttribute('aria-hidden');
+                main.style.overflow = previousOverflow;
+            }
+            const toggle = document.getElementById('toggleSidebar');
+            if (toggle && document.contains(toggle)) {
+                window.requestAnimationFrame(() => toggle.focus());
+            }
+        };
+    }, [atlasOverlayOpen, collapseAtlasRail]);
 
     const atlasShellValue = useMemo(
         () => ({
@@ -198,8 +338,10 @@ export default function DashboardLayout() {
                     <button
                         type="button"
                         aria-label="Close navigation"
+                        tabIndex={-1}
+                        aria-hidden="true"
                         className="fixed inset-0 z-50 cursor-default border-none bg-black/65 backdrop-blur-[2px] min-[900px]:hidden"
-                        onClick={() => setMobileNavOpen(false)}
+                        onClick={closeMobileNav}
                     />
                 ) : null}
 
@@ -207,6 +349,8 @@ export default function DashboardLayout() {
                     <button
                         type="button"
                         aria-label="Collapse sidebar"
+                        tabIndex={-1}
+                        aria-hidden="true"
                         className="atlas-rail-scrim"
                         onClick={collapseAtlasRail}
                     />
@@ -223,8 +367,8 @@ export default function DashboardLayout() {
                     collapsed={collapsed}
                     mobileOpen={mobileNavOpen}
                     onToggle={handleSidebarToggle}
-                    onClose={() => setMobileNavOpen(false)}
-                    onNavigate={() => setMobileNavOpen(false)}
+                    onClose={closeMobileNav}
+                    onNavigate={closeMobileNav}
                     atlasMode={isAtlasRoute}
                     overlayOpen={atlasOverlayOpen}
                     railHidden={isAtlasRoute && atlasRailHidden}
@@ -255,6 +399,27 @@ export default function DashboardLayout() {
                         })}
                     </BentoSection>
                 </main>
+                {saveError ? (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="keep-dark fixed bottom-4 right-4 z-[110] flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2.5 rounded-[14px] border border-[#ffb03a]/30 bg-[#151011] p-3 text-[12px] leading-relaxed text-[#ffb03a] shadow-[0_16px_40px_rgba(0,0,0,.5)]"
+                    >
+                        <i
+                            className="fa-solid fa-triangle-exclamation mt-0.5 text-[12px]"
+                            aria-hidden="true"
+                        ></i>
+                        <span className="min-w-0 flex-1">{saveError}</span>
+                        <button
+                            type="button"
+                            onClick={retryPreferenceSave}
+                            disabled={savingPreference}
+                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-[10px] border border-current bg-transparent px-2.5 text-[12px] font-semibold text-[#ffb03a] transition hover:bg-[#ffb03a]/10 disabled:cursor-wait disabled:opacity-60 lg:min-h-[32px]"
+                        >
+                            {savingPreference ? 'Retrying…' : 'Retry'}
+                        </button>
+                    </div>
+                ) : null}
             </div>
         </AtlasShellContext.Provider>
     );

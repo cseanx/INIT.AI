@@ -5,10 +5,11 @@ import { useAuth } from '../../auth/AuthContext';
 
 interface AccountMenuProps {
     collapsed: boolean;
+    drawerOpen?: boolean;
 }
 
 const MENU_ITEM_CLASSES =
-    'flex cursor-pointer items-center gap-[10px] rounded-[10px] border-none bg-transparent p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white';
+    'flex cursor-pointer items-center gap-[10px] rounded-[10px] border-none bg-transparent p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white disabled:cursor-wait disabled:opacity-65';
 
 function initialsOf(name: string): string {
     return name
@@ -19,13 +20,19 @@ function initialsOf(name: string): string {
         .join('');
 }
 
-export default function AccountMenu({ collapsed }: AccountMenuProps) {
+export default function AccountMenu({
+    collapsed,
+    drawerOpen = false,
+}: AccountMenuProps) {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const sectionRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
+    const drawerWasOpenRef = useRef(false);
     const [open, setOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState<string | null>(null);
     const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
 
     function positionMenu() {
@@ -53,7 +60,10 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
 
     function toggleOpen() {
         const next = !open;
-        if (next) positionMenu();
+        if (next) {
+            setLogoutError(null);
+            positionMenu();
+        }
         setOpen(next);
     }
 
@@ -70,6 +80,7 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
         }
         function onResize() {
             setOpen(false);
+            setLogoutError(null);
         }
         document.addEventListener('click', onDocumentClick);
         window.addEventListener('resize', onResize);
@@ -79,10 +90,58 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
         };
     }, []);
 
-    async function handleLogout() {
+    // Escape closes the account menu first (capture phase) so an open mobile
+    // drawer stays open instead of losing its menu as an orphaned portal.
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDownCapture = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            setOpen(false);
+            triggerRef.current?.focus();
+        };
+        document.addEventListener('keydown', onKeyDownCapture, true);
+        return () => document.removeEventListener('keydown', onKeyDownCapture, true);
+    }, [open]);
+
+    // Closing the mobile drawer must always close its portaled account menu.
+    useEffect(() => {
+        if (drawerOpen) {
+            drawerWasOpenRef.current = true;
+            return;
+        }
+        if (!drawerWasOpenRef.current) return;
+        drawerWasOpenRef.current = false;
         setOpen(false);
-        await logout();
-        navigate('/login', { replace: true });
+        setLogoutError(null);
+    }, [drawerOpen]);
+
+    // Move focus into the menu when it opens and when a retry becomes possible.
+    useEffect(() => {
+        if (!open || loggingOut) return;
+        const frame = window.requestAnimationFrame(() => {
+            menuRef.current
+                ?.querySelector<HTMLElement>('[role="menuitem"]')
+                ?.focus();
+        });
+        return () => window.cancelAnimationFrame(frame);
+    }, [open, loggingOut]);
+
+    async function handleLogout() {
+        if (loggingOut) return;
+        setLoggingOut(true);
+        setLogoutError(null);
+        try {
+            await logout();
+            setOpen(false);
+            navigate('/login', { replace: true });
+        } catch {
+            setLogoutError('Could not log out. Check your connection and try again.');
+        } finally {
+            setLoggingOut(false);
+        }
     }
 
     return (
@@ -92,12 +151,18 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
         >
             <button
                 type="button"
+                id="accountMenuTrigger"
                 className="account-trigger flex w-full cursor-pointer items-center gap-3 rounded-[16px] border border-white/8 bg-white/[.04] p-[9px] text-white transition-all duration-[.35s] hover:bg-white/8"
                 ref={triggerRef}
                 onClick={toggleOpen}
                 aria-haspopup="menu"
                 aria-expanded={open}
-                title={collapsed ? (user?.name ?? 'Account') : undefined}
+                aria-controls={open ? 'account-menu' : undefined}
+                aria-label={
+                    collapsed
+                        ? `Account: ${user?.name ?? 'Guest'}`
+                        : undefined
+                }
             >
                 <div className="account-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange to-primary text-[12.5px] font-bold">
                     {user ? initialsOf(user.name) : '?'}
@@ -114,24 +179,84 @@ export default function AccountMenu({ collapsed }: AccountMenuProps) {
             </button>
 
             <div className="nav-tooltip" role="tooltip">
-                Account
+                {user?.name ? `Account: ${user.name}` : 'Account'}
             </div>
 
             {createPortal(
                 <div
                     ref={menuRef}
+                    id="account-menu"
                     className={`account-menu invisible fixed z-[999] flex translate-y-[6px] flex-col gap-0.5 rounded-[14px] border border-white/10 bg-[#101010] p-[6px] opacity-0 shadow-[0_16px_40px_rgba(0,0,0,.55)] transition duration-200 ${open ? 'open' : ''}`}
                     style={menuStyle}
                     role="menu"
+                    aria-labelledby="accountMenuTrigger"
+                    aria-busy={loggingOut || undefined}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Tab') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setOpen(false);
+                            triggerRef.current?.focus();
+                            return;
+                        }
+                        if (
+                            event.key === 'ArrowDown' ||
+                            event.key === 'ArrowUp' ||
+                            event.key === 'Home' ||
+                            event.key === 'End'
+                        ) {
+                            event.preventDefault();
+                            const items = Array.from(
+                                menuRef.current?.querySelectorAll<HTMLElement>(
+                                    '[role="menuitem"]:not([disabled])',
+                                ) ?? [],
+                            );
+                            if (items.length === 0) return;
+                            const current = items.indexOf(
+                                document.activeElement as HTMLElement,
+                            );
+                            let next = 0;
+                            if (event.key === 'ArrowDown') {
+                                next = (current + 1 + items.length) % items.length;
+                            } else if (event.key === 'ArrowUp') {
+                                next =
+                                    (current - 1 + items.length) % items.length;
+                            } else if (event.key === 'End') {
+                                next = items.length - 1;
+                            }
+                            items[next]?.focus();
+                        }
+                    }}
                 >
+                    {logoutError ? (
+                        <p
+                            role="alert"
+                            className="mx-1 mb-1 rounded-[8px] border border-[rgba(255,45,85,.25)] bg-[rgba(255,45,85,.08)] px-2 py-1.5 text-[12px] leading-snug text-[#ff7a94]"
+                        >
+                            {logoutError}
+                        </p>
+                    ) : null}
                     <button
                         type="button"
                         id="logoutBtn"
+                        role="menuitem"
                         className={`${MENU_ITEM_CLASSES} danger`}
                         onClick={handleLogout}
+                        disabled={loggingOut}
                     >
-                        <i className="fa-solid fa-right-from-bracket w-4 text-center text-[13px]"></i>
-                        Log Out
+                        <i
+                            className={`fa-solid ${
+                                loggingOut
+                                    ? 'fa-spinner fa-spin'
+                                    : 'fa-right-from-bracket'
+                            } w-4 text-center text-[13px]`}
+                            aria-hidden="true"
+                        ></i>
+                        {loggingOut
+                            ? 'Logging Out…'
+                            : logoutError
+                              ? 'Try Log Out Again'
+                              : 'Log Out'}
                     </button>
                 </div>,
                 document.body,

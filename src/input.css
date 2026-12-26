@@ -324,8 +324,11 @@ html:not([data-theme='light']) .text-\[\#777\] {
 }
 
 .sidebar.collapsed nav a:hover .nav-tooltip,
+.sidebar.collapsed nav a:focus-visible .nav-tooltip,
 .sidebar.collapsed .sidebar-bottom a:hover .nav-tooltip,
+.sidebar.collapsed .sidebar-bottom a:focus-visible .nav-tooltip,
 .sidebar.collapsed .account-section:hover .nav-tooltip,
+.sidebar.collapsed .account-section:focus-within .nav-tooltip,
 .sidebar.collapsed .sidebar-head .toggle-btn:hover .nav-tooltip,
 .sidebar.collapsed .sidebar-head .toggle-btn:focus-visible .nav-tooltip {
     opacity: 1;
