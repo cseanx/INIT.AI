@@ -540,25 +540,12 @@ html:not([data-theme='light']) .text-\[\#777\] {
 .sidebar-nav {
     overflow-x: hidden;
     padding-bottom: 12px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .2) transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 .sidebar-nav::-webkit-scrollbar {
-    width: 5px;
-}
-
-.sidebar-nav::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.sidebar-nav::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, .18);
-    border-radius: 50px;
-}
-
-.sidebar-nav::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, .3);
+    display: none;
 }
 
 .sidebar.collapsed .nav-group-label {
@@ -568,18 +555,6 @@ html:not([data-theme='light']) .text-\[\#777\] {
 .sidebar.collapsed .nav-group,
 .sidebar.collapsed .nav-group-links {
     gap: 4px;
-}
-
-[data-theme='light'] .sidebar-nav {
-    scrollbar-color: rgba(20, 25, 35, .22) transparent;
-}
-
-[data-theme='light'] .sidebar-nav::-webkit-scrollbar-thumb {
-    background: rgba(20, 25, 35, .22);
-}
-
-[data-theme='light'] .sidebar-nav::-webkit-scrollbar-thumb:hover {
-    background: rgba(20, 25, 35, .35);
 }
 
 .sidebar-head .logo {
