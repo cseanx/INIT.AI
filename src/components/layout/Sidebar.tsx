@@ -106,7 +106,7 @@ export default function Sidebar({
                     type="button"
                     onClick={onClose}
                     aria-label="Close navigation"
-                    className="sidebar-close absolute right-0 top-1/2 flex h-[42px] w-[42px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-[14px] border-none bg-white/5 text-white transition hover:bg-white/8 min-[900px]:hidden"
+                    className="sidebar-close absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[14px] border-none bg-white/5 text-white transition hover:bg-white/8 min-[900px]:hidden"
                 >
                     <i className="fa-solid fa-xmark text-[18px]"></i>
                 </button>
@@ -147,34 +147,36 @@ export default function Sidebar({
             </nav>
 
             <div className="sidebar-bottom mt-auto flex shrink-0 flex-col gap-[10px] pt-5">
-                <a
-                    href={USER_GUIDE_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="User Guide (opens in a new tab)"
-                    title="User Guide (opens in a new tab)"
-                    className={NAV_LINK_CLASSES}
-                >
-                    <i className="fa-solid fa-book-open w-[22px] shrink-0 text-center text-lg"></i>
-                    <span className="whitespace-nowrap transition-all duration-[.25s]">
-                        User Guide
-                    </span>
-                    <i
-                        className="fa-solid fa-arrow-up-right-from-square nav-external-icon ml-auto shrink-0 text-[12px] opacity-80"
-                        aria-hidden="true"
-                    ></i>
-                    <div className="nav-tooltip" role="tooltip">
-                        User Guide — opens in a new tab
-                    </div>
-                </a>
+                <nav aria-label="Utilities" className="flex flex-col gap-[10px]">
+                    <a
+                        href={USER_GUIDE_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="User Guide (opens in a new tab)"
+                        title="User Guide (opens in a new tab)"
+                        className={NAV_LINK_CLASSES}
+                    >
+                        <i className="fa-solid fa-book-open w-[22px] shrink-0 text-center text-lg"></i>
+                        <span className="whitespace-nowrap transition-all duration-[.25s]">
+                            User Guide
+                        </span>
+                        <i
+                            className="fa-solid fa-arrow-up-right-from-square nav-external-icon ml-auto shrink-0 text-[12px] opacity-80"
+                            aria-hidden="true"
+                        ></i>
+                        <div className="nav-tooltip" role="tooltip">
+                            User Guide — opens in a new tab
+                        </div>
+                    </a>
 
-                <SidebarNavLink
-                    to={SETTINGS_ROUTE.path}
-                    icon={SETTINGS_ROUTE.icon}
-                    onClick={onNavigate}
-                >
-                    {SETTINGS_ROUTE.label}
-                </SidebarNavLink>
+                    <SidebarNavLink
+                        to={SETTINGS_ROUTE.path}
+                        icon={SETTINGS_ROUTE.icon}
+                        onClick={onNavigate}
+                    >
+                        {SETTINGS_ROUTE.label}
+                    </SidebarNavLink>
+                </nav>
 
                 <AccountMenu collapsed={collapsed} drawerOpen={mobileOpen} />
             </div>

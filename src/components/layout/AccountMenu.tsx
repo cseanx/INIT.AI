@@ -9,7 +9,7 @@ interface AccountMenuProps {
 }
 
 const MENU_ITEM_CLASSES =
-    'flex cursor-pointer items-center gap-[10px] rounded-[10px] border-none bg-transparent p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white disabled:cursor-wait disabled:opacity-65';
+    'flex min-h-11 cursor-pointer items-center gap-[10px] rounded-[10px] border-none bg-transparent p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white disabled:cursor-wait disabled:opacity-65';
 
 function initialsOf(name: string): string {
     return name

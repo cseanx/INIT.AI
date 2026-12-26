@@ -843,6 +843,10 @@ nav a span,
         padding-top: 12px;
     }
 
+    .sidebar.collapsed .sidebar-bottom nav {
+        gap: 8px;
+    }
+
     .sidebar.collapsed a.active {
         box-shadow:
             0 0 0 1px rgba(var(--accent-glow), .28),
@@ -1005,6 +1009,10 @@ nav a span,
     .sidebar.collapsed .sidebar-bottom {
         gap: 4px;
         padding-top: 8px;
+    }
+
+    .sidebar.collapsed .sidebar-bottom nav {
+        gap: 4px;
     }
 
     .sidebar.collapsed .account-trigger {
@@ -1740,6 +1748,10 @@ p {
     .sidebar-bottom {
         gap: 4px;
         padding-top: 8px;
+    }
+
+    .sidebar-bottom nav {
+        gap: 4px;
     }
 
     .sidebar.collapsed .account-trigger {
