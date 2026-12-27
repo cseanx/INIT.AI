@@ -1,18 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../services/api';
+import { api, hotspotSlug } from '../services/api';
 import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
 import { usePreferences } from '../preferences/PreferencesContext';
 import Page from '../components/layout/Page';
-import StatGrid from '../components/layout/StatGrid';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
 import Toast, { type ToastMessage } from '../components/common/Toast';
-import StatCard from '../components/dashboard/StatCard';
-import LandCoverDonut from '../components/canopy/LandCoverDonut';
+import InfoPopover from '../components/common/InfoPopover';
 import CanopyMap from '../components/canopy/CanopyMap';
 import CanopyInspector from '../components/canopy/CanopyInspector';
+import CanopyMetricStrip from '../components/canopy/CanopyMetricStrip';
+import CanopyValidationCard from '../components/canopy/CanopyValidationCard';
+import CanopyLandCoverCard from '../components/canopy/CanopyLandCoverCard';
 import { SplitPanel } from '../components/common/LayoutPrimitives';
 import {
     loadBarangayBoundaries,
@@ -20,12 +28,16 @@ import {
 } from '../components/map/barangayBorders';
 import { downloadCsvFile } from '../utils/reportExport';
 import {
+    applyCanopyPreset,
     availableCanopyYears,
     buildCanopyCsv,
     canopyCsvFilename,
     canopyYearLabel,
     compareCanopyYears,
     getCanopyValue,
+    selectCanopyBaseYear,
+    selectCanopyCompareYear,
+    type CanopyYearPreset,
 } from '../utils/canopySeries';
 import {
     formatCanopyChange,
@@ -34,23 +46,49 @@ import {
 import type { SnapshotBarangay, StatCardData } from '../types';
 
 type SortKey = 'loss' | 'gain' | 'name' | 'high' | 'low';
+type TableFilter =
+    | 'all'
+    | 'priority'
+    | 'losing'
+    | 'gaining'
+    | 'unchanged'
+    | 'unavailable';
 
-const SELECT_CLASSES =
-    'h-[40px] w-full cursor-pointer rounded-[10px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] text-[#ddd] outline-none transition hover:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/35 sm:w-auto sm:max-w-[290px]';
+const PAGE_SIZE = 15;
+const FOCUS_RING =
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0';
+const SELECT_CLASSES = `min-h-[44px] w-full cursor-pointer rounded-[10px] border border-white/10 bg-white/[.04] px-3 py-2 text-[13px] text-[#ddd] outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[40px] sm:w-auto sm:max-w-[290px]`;
 const PRESET_CLASSES = (active: boolean) =>
-    `inline-flex min-h-[36px] cursor-pointer items-center rounded-[9px] border px-3 text-[12px] font-medium transition duration-200 ${
+    `inline-flex min-h-[44px] cursor-pointer items-center rounded-[9px] border px-3 text-[12.5px] font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[36px] ${
         active
-            ? 'border-mint/40 bg-mint/10 text-mint'
+            ? 'border-mint/40 bg-mint/5 text-mint'
             : 'border-white/10 bg-white/[.04] text-[#bbb] hover:bg-white/8 hover:text-white'
     }`;
 const SEGMENT_CLASSES = (active: boolean) =>
-    `inline-flex min-h-[36px] cursor-pointer items-center rounded-[8px] px-3 text-[12px] font-semibold transition duration-200 ${
+    `inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] px-3 text-[12.5px] font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[36px] ${
         active
-            ? 'bg-gradient-to-r from-primary to-accent text-white shadow-[0_4px_14px_rgba(var(--accent-glow),.28)]'
-            : 'text-[#999] hover:bg-white/[.06] hover:text-white'
+            ? 'border border-mint/40 bg-mint/5 text-mint'
+            : 'border border-white/10 bg-white/[.04] text-[#bbb] hover:bg-white/8 hover:text-white'
     }`;
-const EXPORT_BTN_CLASSES =
-    'inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/[.14] bg-white/5 p-[9px_14px] text-[12.5px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/9';
+const EXPORT_BTN_CLASSES = `inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/[.14] bg-white/5 p-[9px_14px] text-[12.5px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/9 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:bg-white/5 sm:min-h-[40px] ${FOCUS_RING}`;
+const SMALL_ACTION_CLASSES = `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[9px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-medium text-[#ddd] transition hover:bg-white/8 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[34px] ${FOCUS_RING}`;
+
+const SORT_LABELS: Record<SortKey, string> = {
+    loss: 'Largest decrease',
+    gain: 'Largest increase',
+    high: 'Highest cover',
+    low: 'Lowest cover',
+    name: 'Name A–Z',
+};
+
+const FILTER_LABELS: Record<TableFilter, string> = {
+    all: 'All barangays',
+    priority: 'Priority areas',
+    losing: 'Losing canopy proxy',
+    gaining: 'Gaining canopy proxy',
+    unchanged: 'No change',
+    unavailable: 'Unavailable comparison',
+};
 
 function sortValue(
     row: SnapshotBarangay,
@@ -77,14 +115,24 @@ export default function Canopy() {
 
     const [baseYear, setBaseYear] = useState(2021);
     const [compareYear, setCompareYear] = useState(2026);
+    const [activePreset, setActivePreset] = useState<CanopyYearPreset | null>(null);
     const [mode, setMode] = useState<'cover' | 'change'>('change');
     const [selectedPsgc, setSelectedPsgc] = useState<string | null>(null);
     const [search, setSearch] = useState('');
+    const deferredSearch = useDeferredValue(search);
+    const [filter, setFilter] = useState<TableFilter>('all');
     const [sortBy, setSortBy] = useState<SortKey>('loss');
+    const [page, setPage] = useState(1);
     const [boundaries, setBoundaries] = useState<BarangayBoundaries | null>(null);
     const [boundariesLoading, setBoundariesLoading] = useState(false);
     const [boundariesError, setBoundariesError] = useState(false);
+    const [boundariesReloadKey, setBoundariesReloadKey] = useState(0);
     const [toast, setToast] = useState<ToastMessage | null>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
+    const pendingRevealRef = useRef(false);
+    const [revealTick, setRevealTick] = useState(0);
+    const lastSnapshotKeyRef = useRef<string | null>(null);
 
     const years = useMemo(
         () => (snapshot ? availableCanopyYears(snapshot) : []),
@@ -101,18 +149,37 @@ export default function Canopy() {
 
     useEffect(() => {
         if (!snapshot) return;
+        const snapshotKey = `${snapshot.meta.city}:${
+            snapshot.meta.snapshot_hash ?? snapshot.meta.generated_at
+        }`;
+        if (lastSnapshotKeyRef.current === snapshotKey) return;
+        lastSnapshotKeyRef.current = snapshotKey;
         const nextYears = availableCanopyYears(snapshot);
         if (!nextYears.length) return;
-        const nextBase = snapshot.summary.canopy_series?.baseline_year ?? nextYears[0];
+        const nextBase =
+            snapshot.summary.canopy_series?.baseline_year ?? nextYears[0];
         const nextCompare =
             snapshot.summary.canopy_series?.latest_year ??
             nextYears[nextYears.length - 1];
         setBaseYear(nextBase);
         setCompareYear(nextCompare);
+        const nextMin = nextYears[0];
+        const nextMax = nextYears[nextYears.length - 1];
+        const span = nextCompare - nextBase;
+        setActivePreset(
+            nextBase === nextMin && nextCompare === nextMax
+                ? 'max'
+                : span === 1 || span === 3 || span === 5
+                  ? span
+                  : null,
+        );
         setMode('change');
         setSelectedPsgc(null);
         setSearch('');
+        setFilter('all');
         setSortBy('loss');
+        setPage(1);
+        pendingRevealRef.current = false;
     }, [snapshot]);
 
     useEffect(() => {
@@ -133,7 +200,7 @@ export default function Canopy() {
         return () => {
             active = false;
         };
-    }, [activeCity]);
+    }, [activeCity, boundariesReloadKey]);
 
     useEffect(() => {
         if (!snapshot || selectedPsgc != null) return;
@@ -175,17 +242,9 @@ export default function Canopy() {
             (row) => String(row.psgc) === String(selectedPsgc),
         ) ?? null;
 
-    const yearDetails = series?.year_details ?? [];
-    const sceneMin = yearDetails.length
-        ? Math.min(...yearDetails.map((detail) => detail.scenes))
-        : null;
-    const sceneMax = yearDetails.length
-        ? Math.max(...yearDetails.map((detail) => detail.scenes))
-        : null;
-
     const tableRows = useMemo(() => {
         if (!snapshot) return [];
-        const term = search.trim().toLowerCase();
+        const term = deferredSearch.trim().toLowerCase();
         const rows = snapshot.barangays
             .map((row) => ({
                 row,
@@ -193,7 +252,19 @@ export default function Canopy() {
                 compare: getCanopyValue(row, safeCompare),
                 change: sortValue(row, safeBase, safeCompare),
             }))
-            .filter(({ row }) => !term || row.name.toLowerCase().includes(term));
+            .filter(({ row, change }) => {
+                const matchesTerm =
+                    !term ||
+                    row.name.toLowerCase().includes(term) ||
+                    String(row.psgc).includes(term);
+                if (!matchesTerm) return false;
+                if (filter === 'priority') return row.priority;
+                if (filter === 'losing') return change != null && change < 0;
+                if (filter === 'gaining') return change != null && change > 0;
+                if (filter === 'unchanged') return change === 0;
+                if (filter === 'unavailable') return change == null;
+                return true;
+            });
         rows.sort((a, b) => {
             if (sortBy === 'name') {
                 return a.row.name.localeCompare(b.row.name, undefined, {
@@ -218,66 +289,124 @@ export default function Canopy() {
             if (av == null) return 1;
             if (bv == null) return -1;
             return sortBy === 'loss'
-                ? av - bv || a.row.name.localeCompare(b.row.name, undefined, { numeric: true })
-                : bv - av || a.row.name.localeCompare(b.row.name, undefined, { numeric: true });
+                ? av - bv ||
+                      a.row.name.localeCompare(b.row.name, undefined, {
+                          numeric: true,
+                      })
+                : bv - av ||
+                      a.row.name.localeCompare(b.row.name, undefined, {
+                          numeric: true,
+                      });
         });
         return rows;
-    }, [snapshot, search, sortBy, safeBase, safeCompare]);
+    }, [snapshot, deferredSearch, filter, sortBy, safeBase, safeCompare]);
 
-    function applyPreset(preset: number | 'max') {
-        if (preset === 'max') {
-            setBaseYear(minYear);
-            setCompareYear(maxYear);
-            return;
+    const pageCount = Math.max(1, Math.ceil(tableRows.length / PAGE_SIZE));
+    const safePage = Math.min(page, pageCount);
+    const tableRowsRef = useRef(tableRows);
+    const safePageRef = useRef(safePage);
+    tableRowsRef.current = tableRows;
+    safePageRef.current = safePage;
+    const pagedRows = tableRows.slice(
+        (safePage - 1) * PAGE_SIZE,
+        safePage * PAGE_SIZE,
+    );
+    const selectedIndex = tableRows.findIndex(
+        (item) => String(item.row.psgc) === String(selectedPsgc),
+    );
+    const selectedInTable = selectedIndex >= 0;
+    const selectedPage =
+        selectedInTable ? Math.floor(selectedIndex / PAGE_SIZE) + 1 : null;
+    const selectedHiddenByFilter =
+        Boolean(selectedRow) &&
+        !selectedInTable &&
+        (deferredSearch.trim() !== '' || filter !== 'all');
+    const selectedOffPage =
+        Boolean(selectedRow) &&
+        selectedInTable &&
+        selectedPage != null &&
+        selectedPage !== safePage;
+
+    useEffect(() => {
+        if (page > pageCount) setPage(pageCount);
+    }, [page, pageCount]);
+
+    useEffect(() => {
+        if (!pendingRevealRef.current) return;
+        pendingRevealRef.current = false;
+        if (!selectedPsgc) return;
+        const rowElement = rowRefs.current.get(String(selectedPsgc));
+        if (rowElement) {
+            rowElement.scrollIntoView({ block: 'nearest' });
         }
-        const anchor = safeCompare;
-        let nextBase = Math.max(minYear, anchor - preset);
-        if (nextBase === anchor && nextBase > minYear) nextBase -= 1;
-        setBaseYear(nextBase);
-    }
+    }, [selectedPsgc, safePage, revealTick, tableRows]);
 
-    function nearestOtherYear(year: number): number {
-        return (
-            [...years]
-                .filter((candidate) => candidate !== year)
-                .sort(
-                    (a, b) =>
-                        Math.abs(a - year) - Math.abs(b - year) || a - b,
-                )[0] ?? year
-        );
+    function handlePreset(preset: CanopyYearPreset) {
+        const pair = applyCanopyPreset(years, preset, safeCompare);
+        setBaseYear(pair.baseYear);
+        setCompareYear(pair.compareYear);
+        setActivePreset(preset);
     }
 
     function handleBaseChange(year: number) {
-        setBaseYear(year);
-        if (year === safeCompare) setCompareYear(nearestOtherYear(year));
+        const pair = selectCanopyBaseYear(years, year, safeCompare);
+        setBaseYear(pair.baseYear);
+        setCompareYear(pair.compareYear);
+        setActivePreset(null);
     }
 
     function handleCompareChange(year: number) {
-        setCompareYear(year);
-        if (year === safeBase) setBaseYear(nearestOtherYear(year));
+        const pair = selectCanopyCompareYear(years, safeBase, year);
+        setBaseYear(pair.baseYear);
+        setCompareYear(pair.compareYear);
+        setActivePreset(null);
     }
 
-    const activePreset: number | 'max' | null =
-        safeBase === minYear && safeCompare === maxYear
-            ? 'max'
-            : [1, 3, 5].includes(safeCompare - safeBase)
-              ? safeCompare - safeBase
-              : null;
+    const handleMapSelect = useCallback((psgc: string) => {
+        setSelectedPsgc(psgc);
+        pendingRevealRef.current = true;
+        setRevealTick((tick) => tick + 1);
+        const index = tableRowsRef.current.findIndex(
+            (item) => String(item.row.psgc) === String(psgc),
+        );
+        if (index >= 0) {
+            const targetPage = Math.floor(index / PAGE_SIZE) + 1;
+            if (targetPage !== safePageRef.current) setPage(targetPage);
+        }
+    }, []);
+
+    const handleRetryBoundaries = useCallback(() => {
+        setBoundariesReloadKey((key) => key + 1);
+    }, []);
+
+    function clearTableFilters() {
+        setSearch('');
+        setFilter('all');
+        setPage(1);
+        window.requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+
+    function goToPage(nextPage: number) {
+        setPage(Math.max(1, Math.min(pageCount, nextPage)));
+    }
 
     function handleExportCsv() {
         if (!snapshot || !series) return;
         try {
+            const orderedRows = tableRows.map(({ row }) => row);
             downloadCsvFile(
                 canopyCsvFilename(
                     snapshot.meta.city,
                     safeBase,
                     safeCompare,
                 ),
-                buildCanopyCsv(snapshot, safeBase, safeCompare),
+                buildCanopyCsv(snapshot, safeBase, safeCompare, {
+                    barangays: orderedRows,
+                }),
             );
             setToast({
                 id: Date.now(),
-                text: `Canopy CSV exported (${snapshot.barangays.length} barangays, ${safeBase}→${safeCompare}).`,
+                text: `Canopy CSV exported (${orderedRows.length} barangay${orderedRows.length === 1 ? '' : 's'}, ${safeBase}→${safeCompare}${orderedRows.length !== snapshot.barangays.length ? ', current view' : ''}).`,
                 tone: 'success',
             });
         } catch {
@@ -289,11 +418,11 @@ export default function Canopy() {
         }
     }
 
-    const stats: StatCardData[] = [];
-    if (snapshot && comparison && series) {
+    const stats = useMemo<StatCardData[]>(() => {
+        if (!snapshot || !comparison || !series) return [];
         const validation = series.validation;
         const change = comparison.changePp;
-        stats.push(
+        return [
             {
                 icon: 'fa-leaf',
                 tone: 'green',
@@ -302,39 +431,32 @@ export default function Canopy() {
                         ? comparison.compareMean.toFixed(1)
                         : '—',
                 valueSuffix: '%',
-                label: `Canopy Proxy Cover · ${safeCompare}`,
-                trendIcon:
-                    change == null
-                        ? 'fa-minus'
-                        : change < 0
-                          ? 'fa-arrow-trend-down'
-                          : change > 0
-                            ? 'fa-arrow-trend-up'
-                            : 'fa-minus',
-                trend:
-                    change == null ? 'Unavailable' : formatCanopyChange(change),
-                trendNote: change == null ? '' : `vs ${safeBase}`,
-                trendTone:
-                    change == null
-                        ? 'neutral'
-                        : change < 0
-                          ? 'negative'
-                          : change > 0
-                            ? 'positive'
-                            : 'neutral',
+                label: `Canopy proxy cover · ${safeCompare}`,
+                info: `Area-weighted mean of barangay Sentinel-2 dry-season canopy proxy estimates for ${safeCompare}. Screening estimate, not an official tree-cover census.`,
+                trendIcon: 'fa-satellite',
+                trend: `Jan–May ${safeCompare} dry season`,
+                trendNote: 'Sentinel-2 median',
+                trendTone: 'neutral',
             },
             {
                 icon: 'fa-arrows-left-right',
                 tone:
-                    change == null ? 'blue' : change < 0 ? 'red' : change > 0 ? 'green' : 'blue',
+                    change == null
+                        ? 'blue'
+                        : change < 0
+                          ? 'red'
+                          : change > 0
+                            ? 'green'
+                            : 'blue',
                 value:
                     change == null
                         ? '—'
                         : formatCanopyChange(change).replace(' pp', ''),
                 valueSuffix: change == null ? undefined : 'pp',
-                label: `Proxy Change · ${safeBase}→${safeCompare}`,
+                label: `Proxy change · ${safeBase}→${safeCompare}`,
+                info: `Change in area-weighted mean canopy proxy from ${safeBase} to ${safeCompare}, in percentage points (pp). Lower, higher, and unchanged counts are among the ${comparison.compared} barangays with both years observed.`,
                 trendIcon: 'fa-layer-group',
-                trend: `${comparison.losing} lower · ${comparison.gaining} higher`,
+                trend: `${comparison.losing} lower · ${comparison.gaining} higher · ${comparison.stable} unchanged`,
                 trendNote: `${comparison.compared} barangays compared`,
                 trendTone:
                     change == null
@@ -354,10 +476,11 @@ export default function Canopy() {
                         : '—',
                 valueSuffix:
                     comparison.compareMean != null ? ' ha' : undefined,
-                label: `Proxy Tree Area · ${safeCompare}`,
+                label: `Proxy tree area · ${safeCompare}`,
+                info: `Estimated canopy area = sum of each barangay's land area × its ${safeCompare} canopy proxy percentage. Screening estimate, not a tree inventory.`,
                 trendIcon: 'fa-satellite',
                 trend: `Jan–May ${safeCompare}`,
-                trendNote: 'Sentinel-2 dry-season median',
+                trendNote: 'area-weighted canopy area',
                 trendTone: 'neutral',
             },
             {
@@ -368,7 +491,8 @@ export default function Canopy() {
                         ? validation.mae_pp.toFixed(1)
                         : '—',
                 valueSuffix: validation.mae_pp != null ? 'pp MAE' : undefined,
-                label: `2021 Proxy Check · NCR`,
+                label: '2021 proxy check · NCR',
+                info: `NCR-wide validation of the 2021 Sentinel-2 proxy against ESA WorldCover 2021 tree cover. MAE = mean absolute error in percentage points (pp); r = correlation. This checks the proxy against the reference map, not year-to-year change.`,
                 trendIcon: 'fa-chart-line',
                 trend:
                     validation.correlation != null
@@ -379,88 +503,121 @@ export default function Canopy() {
                     : '',
                 trendTone: 'neutral',
             },
-        );
-    }
+        ];
+    }, [snapshot, comparison, series, safeBase, safeCompare]);
+
+    const mitigationHref = `/mitigation?city=${encodeURIComponent(hotspotSlug(activeCity))}${
+        selectedRow ? `&barangay=${encodeURIComponent(selectedRow.psgc)}` : ''
+    }`;
 
     return (
         <Page>
-            {resource.error ? (
-                <div className="mb-4 flex items-center gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 px-4 py-3 text-[12.5px] text-[#ffcf8a]">
-                    <i className="fa-solid fa-triangle-exclamation text-[12px]"></i>
-                    No real snapshot could be loaded. Canopy values are unavailable, not
-                    estimated.
-                </div>
-            ) : null}
-
-            {!snapshot && resource.loading ? (
-                <Card>
-                    <div className="py-12 text-center text-[13px] text-[#888]">
-                        Loading the real {activeCity} canopy snapshot…
-                    </div>
-                </Card>
-            ) : !snapshot ? (
-                <Card>
-                    <PanelHead title="Canopy Analysis" />
-                    <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
-                        <i className="fa-solid fa-satellite-dish text-[20px] text-[#777]"></i>
-                        <p className="text-[13px] font-semibold text-[#ddd]">
-                            Canopy values are unavailable for {activeCity}
-                        </p>
-                        <p className="max-w-[46ch] text-[12px] leading-[1.6] text-[#888]">
-                            No real snapshot could be loaded for this city.
-                        </p>
-                    </div>
-                </Card>
+            {!snapshot ? (
+                resource.loading ? (
+                    <Card>
+                        <div className="py-12 text-center text-[13px] text-[#999]">
+                            Loading the real {activeCity} canopy snapshot…
+                        </div>
+                    </Card>
+                ) : (
+                    <Card>
+                        <PanelHead level={2} title="Canopy Analysis" />
+                        <div className="flex flex-col items-center gap-2 border-y border-dashed border-white/10 py-10 text-center">
+                            <i
+                                className="fa-solid fa-satellite-dish text-[20px] text-[#888]"
+                                aria-hidden="true"
+                            ></i>
+                            <p className="text-[13px] font-semibold text-[#ddd]">
+                                {resource.error
+                                    ? `The real ${activeCity} canopy snapshot could not be loaded`
+                                    : `Canopy values are unavailable for ${activeCity}`}
+                            </p>
+                            <p className="max-w-[52ch] text-[12.5px] leading-[1.6] text-[#999]">
+                                {resource.error
+                                    ? 'No values were estimated. Retry loading the snapshot; your city selection stays in place.'
+                                    : 'No real snapshot could be loaded for this city.'}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={resource.reload}
+                                className={`mt-1 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[10px] border border-white/15 bg-white/5 px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-white/10 sm:min-h-[36px] ${FOCUS_RING}`}
+                            >
+                                <i
+                                    className="fa-solid fa-rotate-right text-[12px]"
+                                    aria-hidden="true"
+                                ></i>
+                                Retry snapshot
+                            </button>
+                        </div>
+                    </Card>
+                )
             ) : !series || years.length === 0 ? (
                 <Card>
-                    <PanelHead title="Canopy Analysis" />
-                    <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
-                        <i className="fa-solid fa-clock-rotate-left text-[20px] text-[#777]"></i>
+                    <PanelHead level={2} title="Canopy Analysis" />
+                    <div className="flex flex-col items-center gap-2 border-y border-dashed border-white/10 py-10 text-center">
+                        <i
+                            className="fa-solid fa-clock-rotate-left text-[20px] text-[#888]"
+                            aria-hidden="true"
+                        ></i>
                         <p className="text-[13px] font-semibold text-[#ddd]">
                             Annual canopy series is unavailable for this snapshot
                         </p>
-                        <p className="max-w-[56ch] text-[12px] leading-[1.6] text-[#888]">
-                            Reference canopy cover is {summary?.canopy_mean_pct.toFixed(1)}%
-                            from ESA WorldCover 2021. Updated snapshots carry the
-                            Sentinel-2 dry-season proxy series for 2019–2026; older
-                            pinned snapshots do not, and nothing is estimated here.
+                        <p className="max-w-[52ch] text-[12.5px] leading-[1.6] text-[#999]">
+                            Reference canopy cover is{' '}
+                            {summary?.canopy_mean_pct.toFixed(1)}% from ESA WorldCover
+                            2021. Updated snapshots carry the Sentinel-2 dry-season
+                            proxy series for 2019–2026; older pinned snapshots do not,
+                            and nothing is estimated here.
                         </p>
+                        <button
+                            type="button"
+                            onClick={resource.reload}
+                            className={`mt-1 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[10px] border border-white/15 bg-white/5 px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-white/10 sm:min-h-[36px] ${FOCUS_RING}`}
+                        >
+                            <i
+                                className="fa-solid fa-rotate-right text-[12px]"
+                                aria-hidden="true"
+                            ></i>
+                            Retry snapshot
+                        </button>
                     </div>
                 </Card>
             ) : (
                 <>
-                    <p className="mb-4 flex items-start gap-2 text-[12px] leading-[1.6] text-[#888]">
-                        <i className="fa-solid fa-satellite mt-[2px] text-[11.5px] text-mint"></i>
-                        <span>
-                            Annual canopy proxy from Sentinel-2 L2A dry-season (Jan–May)
-                            imagery, {series.resolution_m} m sampling, calibrated to ESA
-                            WorldCover 2021 tree cover. Reference map remains WorldCover
-                            2021; the two sources are not mixed in one statistic. Use the
-                            year controls below to compare any two epochs from {minYear} to{' '}
-                            {maxYear}.
-                        </span>
-                    </p>
-
-                    <StatGrid columns={4}>
-                        {stats.map((stat) => (
-                            <StatCard key={stat.label} stat={stat} />
-                        ))}
-                    </StatGrid>
-
                     <Card>
                         <PanelHead
+                            level={2}
                             title="Canopy Explorer"
                             actions={
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="rounded-full border border-white/8 bg-white/5 p-[6px_12px] text-[11.5px] text-[#bbb]">
-                                        {safeBase} → {safeCompare}
+                                    <span className="rounded-full border border-white/8 bg-white/5 px-3 py-1.5 text-[12px] text-[#bbb]">
+                                        {safeBase} → {safeCompare} ·{' '}
+                                        {safeCompare - safeBase} yr span
                                     </span>
-                                    <span className="hidden rounded-full border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[6px_12px] text-[11.5px] text-[#ffb03a] sm:inline-flex">
-                                        Sentinel-2 proxy
-                                    </span>
+                                    <InfoPopover
+                                        label="About the canopy proxy"
+                                        title="Canopy proxy"
+                                        triggerText="Sentinel-2 proxy"
+                                    >
+                                        Sentinel-2 L2A dry-season (Jan–May) annual
+                                        median NDVI, thresholded and calibrated to ESA
+                                        WorldCover 2021 tree cover at{' '}
+                                        {series.resolution_m} m. Screening estimate; the
+                                        WorldCover 2021 reference map stays separate.
+                                        Missing barangay-years stay unavailable. Use the
+                                        controls to compare any two years {minYear}–
+                                        {maxYear}.
+                                    </InfoPopover>
                                     <button
                                         type="button"
                                         onClick={handleExportCsv}
+                                        disabled={tableRows.length === 0}
+                                        aria-label="Export current filtered table as CSV"
+                                        title={
+                                            tableRows.length === 0
+                                                ? 'No rows to export'
+                                                : `Export ${tableRows.length} filtered and sorted barangay rows`
+                                        }
                                         className={EXPORT_BTN_CLASSES}
                                     >
                                         <i
@@ -473,9 +630,11 @@ export default function Canopy() {
                             }
                         />
 
-                        <div className="mb-4 flex flex-col gap-4 border-b border-white/6 pb-4">
+                        <CanopyMetricStrip stats={stats} />
+
+                        <div className="mt-4 flex flex-col gap-4 border-b border-white/8 pb-4">
                             <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-                                <label className="flex min-w-0 flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#999]">
+                                <label className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999] sm:flex-none sm:basis-auto">
                                     Baseline year
                                     <select
                                         value={safeBase}
@@ -485,13 +644,17 @@ export default function Canopy() {
                                         className={SELECT_CLASSES}
                                     >
                                         {years.map((year) => (
-                                            <option key={year} value={year}>
+                                            <option
+                                                key={year}
+                                                value={year}
+                                                disabled={year === maxYear}
+                                            >
                                                 {canopyYearLabel(snapshot, year)}
                                             </option>
                                         ))}
                                     </select>
                                 </label>
-                                <label className="flex min-w-0 flex-col gap-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#999]">
+                                <label className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999] sm:flex-none sm:basis-auto">
                                     Comparison year
                                     <select
                                         value={safeCompare}
@@ -501,23 +664,27 @@ export default function Canopy() {
                                         className={SELECT_CLASSES}
                                     >
                                         {years.map((year) => (
-                                            <option key={year} value={year}>
+                                            <option
+                                                key={year}
+                                                value={year}
+                                                disabled={year === minYear}
+                                            >
                                                 {canopyYearLabel(snapshot, year)}
                                             </option>
                                         ))}
                                     </select>
                                 </label>
                                 <div className="flex flex-col gap-1.5">
-                                    <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#999]">
+                                    <span className="text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
                                         Quick range
                                     </span>
                                     <div className="flex flex-wrap gap-1.5">
-                                        {[1, 3, 5].map((preset) => (
+                                        {([1, 3, 5] as const).map((preset) => (
                                             <button
                                                 key={preset}
                                                 type="button"
                                                 aria-pressed={activePreset === preset}
-                                                onClick={() => applyPreset(preset)}
+                                                onClick={() => handlePreset(preset)}
                                                 className={PRESET_CLASSES(
                                                     activePreset === preset,
                                                 )}
@@ -528,7 +695,7 @@ export default function Canopy() {
                                         <button
                                             type="button"
                                             aria-pressed={activePreset === 'max'}
-                                            onClick={() => applyPreset('max')}
+                                            onClick={() => handlePreset('max')}
                                             className={PRESET_CLASSES(
                                                 activePreset === 'max',
                                             )}
@@ -538,13 +705,13 @@ export default function Canopy() {
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1.5">
-                                    <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-[#999]">
+                                    <span className="text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
                                         Map layer
                                     </span>
                                     <div
                                         role="group"
                                         aria-label="Map layer"
-                                        className="inline-flex w-fit rounded-[10px] border border-white/10 bg-white/[.04] p-0.5"
+                                        className="inline-flex w-fit items-center gap-1"
                                     >
                                         <button
                                             type="button"
@@ -569,53 +736,36 @@ export default function Canopy() {
                             {comparison &&
                             (comparison.validBase < comparison.totalRows ||
                                 comparison.validCompare < comparison.totalRows) ? (
-                                <p className="flex items-start gap-2 rounded-[10px] border border-[#ffb03a]/20 bg-[#ffb03a]/[.06] px-3 py-2 text-[11.5px] leading-relaxed text-[#ffcf8a]">
+                                <p className="flex max-w-[52ch] items-start gap-2 border-t border-white/6 pt-3 text-[12px] leading-relaxed text-[#ccc]">
                                     <i
-                                        className="fa-solid fa-circle-info mt-[2px] text-[10.5px]"
+                                        className="fa-solid fa-circle-info mt-[2px] text-[12px] text-[#999]"
                                         aria-hidden="true"
                                     ></i>
                                     <span>
                                         {comparison.totalRows - comparison.validCompare}{' '}
-                                        barangays have no clear {safeCompare} proxy
-                                        observation and{' '}
-                                        {comparison.totalRows - comparison.validBase} have no{' '}
-                                        {safeBase} observation. Missing values are shown
-                                        as unavailable, never filled in.
+                                        barangays have no clear {safeCompare} observation
+                                        and{' '}
+                                        {comparison.totalRows - comparison.validBase} have
+                                        no {safeBase} observation.
                                     </span>
                                 </p>
                             ) : null}
-
-                            <p className="flex items-start gap-2 text-[11.5px] leading-relaxed text-[#888]">
-                                <i
-                                    className="fa-solid fa-circle-info mt-[0.5px] text-[11px] text-accent"
-                                    aria-hidden="true"
-                                ></i>
-                                <span>
-                                    {series.note} The reference map remains ESA
-                                    WorldCover 2021 v200 and is validated NCR-wide
-                                    against the 2021 proxy (MAE{' '}
-                                    {series.validation.mae_pp != null
-                                        ? `${series.validation.mae_pp.toFixed(1)} pp`
-                                        : '—'}
-                                    {series.validation.correlation != null
-                                        ? `, r = ${series.validation.correlation.toFixed(2)}`
-                                        : ''}
-                                    ).
-                                </span>
-                            </p>
                         </div>
 
                         <SplitPanel
                             left={
                                 <div className="min-w-0">
                                     <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                                        <h4 className="text-[12.5px] font-semibold text-white">
+                                        <h3 className="text-[13px] font-semibold text-white">
                                             {mode === 'cover'
                                                 ? `Canopy cover proxy · ${safeCompare}`
                                                 : `Canopy proxy change · ${safeBase}→${safeCompare}`}
-                                        </h4>
-                                        <span className="text-[10.5px] font-medium uppercase tracking-[.08em] text-[#888]">
-                                            {snapshot.meta.city} · click a barangay
+                                        </h3>
+                                        <span className="text-[12px] font-medium text-[#999]">
+                                            {snapshot.meta.city}
+                                            {selectedRow
+                                                ? ` · Selected: ${selectedRow.name}`
+                                                : ' · No barangay selected'}
                                         </span>
                                     </div>
                                     <CanopyMap
@@ -623,12 +773,13 @@ export default function Canopy() {
                                         boundaries={boundaries}
                                         boundariesLoading={boundariesLoading}
                                         boundariesError={boundariesError}
+                                        onRetryBoundaries={handleRetryBoundaries}
                                         baseYear={safeBase}
                                         compareYear={safeCompare}
                                         mode={mode}
                                         years={years}
                                         selectedPsgc={selectedPsgc}
-                                        onSelect={setSelectedPsgc}
+                                        onSelect={handleMapSelect}
                                         resolvedTheme={resolvedTheme}
                                     />
                                 </div>
@@ -647,341 +798,415 @@ export default function Canopy() {
 
                     <Card>
                         <PanelHead
-                            title={`Canopy by Barangay · ${safeBase}→${safeCompare}`}
+                            level={2}
+                            title={`Canopy proxy by barangay · ${safeBase}→${safeCompare}`}
                             actions={
-                                <span className="rounded-full border border-white/8 bg-white/5 p-[6px_12px] text-[11.5px] text-[#999]">
-                                    {comparison?.compared ?? 0} of{' '}
-                                    {snapshot.barangays.length} compared
+                                <span className="rounded-full border border-white/8 bg-white/5 px-3 py-1.5 text-[12px] text-[#999]">
+                                    {tableRows.length} of {snapshot.barangays.length}{' '}
+                                    shown
                                 </span>
                             }
                         />
 
-                        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="relative w-full sm:max-w-[320px]">
-                                <i
-                                    className="fa-solid fa-magnifying-glass pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-[11.5px] text-[#888]"
-                                    aria-hidden="true"
-                                ></i>
-                                <input
-                                    type="search"
-                                    value={search}
-                                    onChange={(event) => setSearch(event.target.value)}
-                                    placeholder="Search barangay…"
-                                    aria-label="Search canopy table"
-                                    className="w-full rounded-[10px] border border-white/10 bg-white/[.04] py-2.5 pl-[34px] pr-8 text-[13px] text-white outline-none placeholder:text-[#888] focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)]"
-                                />
-                                {search ? (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearch('')}
-                                        aria-label="Clear barangay search"
-                                        className="absolute right-[7px] top-1/2 flex h-[26px] w-[26px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#bbb] transition hover:bg-white/10 hover:text-white"
-                                    >
+                        <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-end">
+                                <label className="block min-w-0 flex-1 sm:max-w-[320px]">
+                                    <span className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
+                                        Search barangay
+                                    </span>
+                                    <span className="relative block">
                                         <i
-                                            className="fa-solid fa-xmark text-[11.5px]"
+                                            className="fa-solid fa-magnifying-glass pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2 text-[12px] text-[#888]"
                                             aria-hidden="true"
                                         ></i>
-                                    </button>
-                                ) : null}
-                            </div>
-                            <label className="flex items-center gap-2 text-[11.5px] text-[#999]">
-                                <span className="font-semibold uppercase tracking-[.08em]">
+                                        <input
+                                            ref={searchInputRef}
+                                            type="search"
+                                            value={search}
+                                            onChange={(event) => {
+                                                setSearch(event.target.value);
+                                                setPage(1);
+                                            }}
+                                            placeholder="Name or PSGC…"
+                                            aria-label="Search canopy table"
+                                            className="min-h-[44px] w-full rounded-[10px] border border-white/10 bg-white/[.04] py-2.5 pl-[34px] pr-12 text-[13px] text-white outline-none placeholder:text-[#888] focus:border-primary focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[40px]"
+                                        />
+                                        {search ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSearch('');
+                                                    setPage(1);
+                                                    window.requestAnimationFrame(() =>
+                                                        searchInputRef.current?.focus(),
+                                                    );
+                                                }}
+                                                aria-label="Clear barangay search"
+                                                className="absolute right-[2px] top-1/2 flex h-[44px] w-[44px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#bbb] transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[32px] sm:w-[32px]"
+                                            >
+                                                <i
+                                                    className="fa-solid fa-xmark text-[12px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                            </button>
+                                        ) : null}
+                                    </span>
+                                </label>
+                                <label className="flex min-w-0 flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
+                                    Filter
+                                    <select
+                                        value={filter}
+                                        onChange={(event) => {
+                                            setFilter(event.target.value as TableFilter);
+                                            setPage(1);
+                                        }}
+                                        aria-label="Filter canopy table"
+                                        className={SELECT_CLASSES}
+                                    >
+                                        {(Object.keys(FILTER_LABELS) as TableFilter[]).map(
+                                            (key) => (
+                                                <option key={key} value={key}>
+                                                    {FILTER_LABELS[key]}
+                                                </option>
+                                            ),
+                                        )}
+                                    </select>
+                                </label>
+                                <label className="flex min-w-0 flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
                                     Sort
-                                </span>
-                                <select
-                                    value={sortBy}
-                                    onChange={(event) =>
-                                        setSortBy(event.target.value as SortKey)
-                                    }
-                                    aria-label="Sort canopy table"
-                                    className="h-[36px] cursor-pointer rounded-[9px] border border-white/10 bg-white/[.04] px-2.5 text-[12px] text-[#ddd] outline-none transition hover:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/35"
-                                >
-                                    <option value="loss">Largest decrease</option>
-                                    <option value="gain">Largest increase</option>
-                                    <option value="high">Highest cover</option>
-                                    <option value="low">Lowest cover</option>
-                                    <option value="name">Name A–Z</option>
-                                </select>
-                            </label>
+                                    <select
+                                        value={sortBy}
+                                        onChange={(event) => {
+                                            setSortBy(event.target.value as SortKey);
+                                            setPage(1);
+                                        }}
+                                        aria-label="Sort canopy table"
+                                        className={SELECT_CLASSES}
+                                    >
+                                        {(Object.keys(SORT_LABELS) as SortKey[]).map(
+                                            (key) => (
+                                                <option key={key} value={key}>
+                                                    {SORT_LABELS[key]}
+                                                </option>
+                                            ),
+                                        )}
+                                    </select>
+                                </label>
+                            </div>
                         </div>
 
+                        {selectedRow && (selectedHiddenByFilter || selectedOffPage) ? (
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-y border-white/8 bg-white/[.03] px-3 py-2 text-[12px] text-[#bbb]">
+                                <span>
+                                    Selected:{' '}
+                                    <strong className="font-medium text-white">
+                                        {selectedRow.name}
+                                    </strong>{' '}
+                                    {selectedHiddenByFilter
+                                        ? 'is hidden by the current search or filter.'
+                                        : `is on page ${selectedPage}.`}
+                                </span>
+                                {selectedHiddenByFilter ? (
+                                    <button
+                                        type="button"
+                                        onClick={clearTableFilters}
+                                        className={SMALL_ACTION_CLASSES}
+                                    >
+                                        Clear search &amp; filter
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            selectedPage != null &&
+                                            goToPage(selectedPage)
+                                        }
+                                        className={SMALL_ACTION_CLASSES}
+                                    >
+                                        Show selected
+                                    </button>
+                                )}
+                            </div>
+                        ) : null}
+
                         {tableRows.length === 0 ? (
-                            <div className="rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-6 py-10 text-center text-[12.5px] text-[#888]">
-                                No barangay matches “{search}”.
+                            <div className="flex flex-col items-center gap-2 border-y border-dashed border-white/10 px-6 py-10 text-center text-[12.5px] text-[#999]">
+                                <p>
+                                    {deferredSearch.trim()
+                                        ? `No barangay name or PSGC matches “${deferredSearch.trim()}” with the current filter.`
+                                        : 'No barangays match the current filter.'}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={clearTableFilters}
+                                    className={SMALL_ACTION_CLASSES}
+                                >
+                                    Clear search &amp; filter
+                                </button>
                             </div>
                         ) : (
-                            <div className="inspector-scroll max-h-[480px] overflow-y-auto rounded-[14px] border border-white/6">
-                                <div className="sticky top-0 z-10 hidden grid-cols-[minmax(0,1fr)_88px_88px_104px] items-center gap-x-3 border-b border-white/8 bg-white/[.04] px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[.08em] text-[#888] backdrop-blur-xl sm:grid">
-                                    <span>Barangay</span>
-                                    <span className="text-right">{safeBase}</span>
-                                    <span className="text-right">{safeCompare}</span>
-                                    <span className="text-right">Proxy change</span>
+                            <>
+                                <div className="border-y border-white/8">
+                                    <table className="w-full border-collapse text-left">
+                                        <caption className="sr-only">
+                                            Canopy proxy by barangay for {safeBase} to{' '}
+                                            {safeCompare}. Sorted by{' '}
+                                            {SORT_LABELS[sortBy].toLowerCase()}.
+                                        </caption>
+                                        <thead>
+                                            <tr className="border-b border-white/8 text-[12px] font-semibold uppercase tracking-[.06em] text-[#999]">
+                                                <th
+                                                    scope="col"
+                                                    className="px-2 py-3 font-semibold sm:px-4"
+                                                >
+                                                    Barangay
+                                                </th>
+                                                <th
+                                                    scope="col"
+                                                    className="hidden px-2 py-3 text-right font-semibold sm:table-cell sm:px-3"
+                                                >
+                                                    {safeBase} proxy
+                                                </th>
+                                                <th
+                                                    scope="col"
+                                                    className="hidden px-2 py-3 text-right font-semibold sm:table-cell sm:px-3"
+                                                >
+                                                    {safeCompare} proxy
+                                                </th>
+                                                <th
+                                                    scope="col"
+                                                    className="px-2 py-3 text-right font-semibold sm:w-[128px] sm:px-4"
+                                                >
+                                                    Proxy change
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {pagedRows.map(({ row, base, compare, change }) => {
+                                                const selected =
+                                                    String(row.psgc) ===
+                                                    String(selectedPsgc);
+                                                const loss = change != null && change < 0;
+                                                const gain = change != null && change > 0;
+                                                const changeClass = loss
+                                                    ? 'text-[#ff5577]'
+                                                    : gain
+                                                      ? 'text-mint'
+                                                      : 'text-[#999]';
+                                                const populationText =
+                                                    row.population != null
+                                                        ? `${formatPopulation(row.population, { compact: true })} residents`
+                                                        : '';
+                                                const ariaSummary = [
+                                                    row.name,
+                                                    fmtPair(base, compare),
+                                                    formatCanopyChange(change),
+                                                    row.priority ? 'Priority area' : '',
+                                                    populationText,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(', ');
+                                                return (
+                                                    <tr
+                                                        key={row.psgc || row.name}
+                                                        ref={(node) => {
+                                                            if (node) {
+                                                                rowRefs.current.set(
+                                                                    String(row.psgc),
+                                                                    node,
+                                                                );
+                                                            } else {
+                                                                rowRefs.current.delete(
+                                                                    String(row.psgc),
+                                                                );
+                                                            }
+                                                        }}
+                                                        onClick={() =>
+                                                            setSelectedPsgc(row.psgc)
+                                                        }
+                                                        className={`border-b border-white/5 transition duration-150 last:border-b-0 ${
+                                                            selected
+                                                                ? 'bg-white/[.07]'
+                                                                : 'hover:bg-white/[.035]'
+                                                        }`}
+                                                    >
+                                                        <td className="min-w-0 px-2 py-1 sm:px-4">
+                                                            <button
+                                                                type="button"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    setSelectedPsgc(row.psgc);
+                                                                }}
+                                                                aria-pressed={selected}
+                                                                aria-label={ariaSummary}
+                                                                className={`flex min-h-[44px] w-full cursor-pointer flex-col items-start justify-center gap-0.5 rounded-[6px] text-left ${FOCUS_RING}`}
+                                                            >
+                                                                <span className="max-w-full truncate text-[13px] font-medium text-[#ddd]">
+                                                                    {row.name}
+                                                                </span>
+                                                                <span className="text-[12px] leading-snug text-[#999] sm:hidden">
+                                                                    {fmtPair(base, compare)}
+                                                                    {row.p90_lst != null
+                                                                        ? ` · ${row.p90_lst.toFixed(1)}°C p90`
+                                                                        : ' · No LST'}
+                                                                    {row.priority
+                                                                        ? ' · Priority'
+                                                                        : ''}
+                                                                    {populationText
+                                                                        ? ` · ${populationText}`
+                                                                        : ''}
+                                                                </span>
+                                                                <span className="hidden text-[12px] leading-snug text-[#888] sm:block">
+                                                                    {row.p90_lst != null
+                                                                        ? `${row.p90_lst.toFixed(1)}°C p90`
+                                                                        : 'No LST reading'}
+                                                                    {row.priority
+                                                                        ? ' · Priority'
+                                                                        : ''}
+                                                                    {populationText
+                                                                        ? ` · ${populationText}`
+                                                                        : ''}
+                                                                </span>
+                                                            </button>
+                                                        </td>
+                                                        <td className="hidden px-2 py-2.5 text-right text-[12.5px] tabular-nums text-[#bbb] sm:table-cell sm:px-3">
+                                                            {base != null
+                                                                ? `${base.toFixed(1)}%`
+                                                                : '—'}
+                                                        </td>
+                                                        <td className="hidden px-2 py-2.5 text-right text-[12.5px] tabular-nums text-[#ccc] sm:table-cell sm:px-3">
+                                                            {compare != null
+                                                                ? `${compare.toFixed(1)}%`
+                                                                : '—'}
+                                                        </td>
+                                                        <td className="px-2 py-2.5 text-right sm:px-4">
+                                                            <strong
+                                                                className={`text-[13px] font-semibold tabular-nums ${changeClass}`}
+                                                            >
+                                                                {formatCanopyChange(change)}
+                                                            </strong>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
                                 </div>
-                                {tableRows.map(({ row, base, compare, change }) => {
-                                    const selected =
-                                        String(row.psgc) === String(selectedPsgc);
-                                    const loss = change != null && change < 0;
-                                    const gain = change != null && change > 0;
-                                    const changeClass = loss
-                                        ? 'text-[#ff5577]'
-                                        : gain
-                                          ? 'text-mint'
-                                          : 'text-[#999]';
-                                    return (
-                                        <button
-                                            key={row.psgc || row.name}
-                                            type="button"
-                                            onClick={() => setSelectedPsgc(row.psgc)}
-                                            aria-pressed={selected}
-                                            className={`flex w-full cursor-pointer items-center justify-between gap-3 border-b border-white/5 px-4 py-3 text-left text-[12px] transition duration-150 last:border-b-0 sm:grid sm:grid-cols-[minmax(0,1fr)_88px_88px_104px] sm:gap-x-3 ${
-                                                selected
-                                                    ? 'bg-white/[.07]'
-                                                    : 'hover:bg-white/[.035]'
-                                            }`}
+
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-[12px] text-[#999]">
+                                        Showing{' '}
+                                        {(safePage - 1) * PAGE_SIZE + 1}–
+                                        {Math.min(safePage * PAGE_SIZE, tableRows.length)}{' '}
+                                        of {tableRows.length} · {PAGE_SIZE} per page
+                                    </p>
+                                    {pageCount > 1 ? (
+                                        <nav
+                                            aria-label="Canopy table pagination"
+                                            className="flex flex-wrap items-center gap-1.5"
                                         >
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block truncate font-medium text-[#ddd]">
-                                                    {row.name}
-                                                </span>
-                                                <span className="block text-[10.5px] text-[#777] sm:hidden">
-                                                    {base != null
-                                                        ? `${base.toFixed(1)}% → `
-                                                        : '— → '}
-                                                    {compare != null
-                                                        ? `${compare.toFixed(1)}%`
-                                                        : '—'}
-                                                    {row.p90_lst != null
-                                                        ? ` · ${row.p90_lst.toFixed(1)}°C p90`
-                                                        : ''}
-                                                </span>
-                                                <span className="hidden truncate text-[10.5px] text-[#777] sm:block">
-                                                    {row.p90_lst != null
-                                                        ? `${row.p90_lst.toFixed(1)}°C p90`
-                                                        : 'No LST reading'}
-                                                    {row.priority ? ' · Priority' : ''}
-                                                    {row.population != null
-                                                        ? ` · ${formatPopulation(row.population, { compact: true })} residents`
-                                                        : ''}
-                                                </span>
-                                            </span>
-                                            <span className="hidden text-right tabular-nums text-[#aaa] sm:block">
-                                                {base != null
-                                                    ? `${base.toFixed(1)}%`
-                                                    : '—'}
-                                            </span>
-                                            <span className="hidden text-right tabular-nums text-[#ccc] sm:block">
-                                                {compare != null
-                                                    ? `${compare.toFixed(1)}%`
-                                                    : '—'}
-                                            </span>
-                                            <strong
-                                                className={`shrink-0 text-right tabular-nums ${changeClass}`}
+                                            <button
+                                                type="button"
+                                                onClick={() => goToPage(1)}
+                                                disabled={safePage <= 1}
+                                                aria-label="First page"
+                                                className={SMALL_ACTION_CLASSES}
                                             >
-                                                {formatCanopyChange(change)}
-                                            </strong>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                                                <i
+                                                    className="fa-solid fa-angles-left text-[12px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => goToPage(safePage - 1)}
+                                                disabled={safePage <= 1}
+                                                aria-label="Previous page"
+                                                className={SMALL_ACTION_CLASSES}
+                                            >
+                                                <i
+                                                    className="fa-solid fa-angle-left text-[12px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                                <span className="sr-only sm:not-sr-only">
+                                                    Prev
+                                                </span>
+                                            </button>
+                                            <span
+                                                className="px-2 text-[12px] tabular-nums text-[#bbb]"
+                                                aria-current="page"
+                                            >
+                                                Page {safePage} of {pageCount}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => goToPage(safePage + 1)}
+                                                disabled={safePage >= pageCount}
+                                                aria-label="Next page"
+                                                className={SMALL_ACTION_CLASSES}
+                                            >
+                                                <span className="sr-only sm:not-sr-only">
+                                                    Next
+                                                </span>
+                                                <i
+                                                    className="fa-solid fa-angle-right text-[12px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => goToPage(pageCount)}
+                                                disabled={safePage >= pageCount}
+                                                aria-label="Last page"
+                                                className={SMALL_ACTION_CLASSES}
+                                            >
+                                                <i
+                                                    className="fa-solid fa-angles-right text-[12px]"
+                                                    aria-hidden="true"
+                                                ></i>
+                                            </button>
+                                        </nav>
+                                    ) : null}
+                                </div>
+                            </>
                         )}
-                        <p className="mt-3 flex items-start gap-2 border-t border-white/6 pt-3 text-[11.5px] leading-relaxed text-[#888]">
-                            <i
-                                className="fa-solid fa-circle-info mt-[1px] text-[11px] text-accent"
-                                aria-hidden="true"
-                            ></i>
-                            <span>
-                                Table ordered by the selected sort; change is comparison
-                                minus baseline in percentage points. Missing proxy values
-                                stay unavailable rather than being imputed. Reference
-                                WorldCover 2021 cover is used for heat-priority logic and
-                                is not part of this proxy table.
-                            </span>
+                        <p className="mt-3 max-w-[52ch] border-t border-white/6 pt-3 text-[12px] leading-relaxed text-[#888]">
+                            Change is comparison minus baseline in percentage points;
+                            p90 is 90th-percentile land-surface temperature. Missing
+                            values stay unavailable. Select a row to inspect it on the
+                            map and in the inspector.
                         </p>
                     </Card>
 
-                    <Card>
-                        <PanelHead
-                            title="Proxy Validation & Caveats"
-                            actions={
-                                <span className="rounded-full border border-white/8 bg-white/5 p-[6px_12px] text-[11.5px] text-[#999]">
-                                    NCR-wide · 2021 check
-                                </span>
-                            }
-                        />
-                        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-                            <div className="min-w-0">
-                                <h4 className="text-[11px] font-semibold uppercase tracking-[.09em] text-[#999]">
-                                    Validation against ESA WorldCover 2021 v200
-                                </h4>
-                                <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-white/6 bg-white/[.08] sm:grid-cols-3">
-                                    {[
-                                        {
-                                            label: 'Pixel F1',
-                                            value:
-                                                series.validation.f1 != null
-                                                    ? series.validation.f1.toFixed(3)
-                                                    : '—',
-                                        },
-                                        {
-                                            label: 'Precision',
-                                            value:
-                                                series.validation.precision != null
-                                                    ? series.validation.precision.toFixed(3)
-                                                    : '—',
-                                        },
-                                        {
-                                            label: 'Recall',
-                                            value:
-                                                series.validation.recall != null
-                                                    ? series.validation.recall.toFixed(3)
-                                                    : '—',
-                                        },
-                                        {
-                                            label: 'Barangay MAE',
-                                            value:
-                                                series.validation.mae_pp != null
-                                                    ? `${series.validation.mae_pp.toFixed(1)} pp`
-                                                    : '—',
-                                        },
-                                        {
-                                            label: 'Mean bias',
-                                            value:
-                                                series.validation.bias_pp != null
-                                                    ? `${series.validation.bias_pp >= 0 ? '+' : '−'}${Math.abs(series.validation.bias_pp).toFixed(1)} pp`
-                                                    : '—',
-                                        },
-                                        {
-                                            label: 'Correlation',
-                                            value:
-                                                series.validation.correlation != null
-                                                    ? `r = ${series.validation.correlation.toFixed(2)}`
-                                                    : '—',
-                                        },
-                                    ].map((metric) => (
-                                        <div
-                                            key={metric.label}
-                                            className="bg-white/[.02] px-3 py-2.5"
-                                        >
-                                            <dt className="text-[10px] font-medium uppercase tracking-[.07em] text-[#888]">
-                                                {metric.label}
-                                            </dt>
-                                            <dd className="mt-0.5 text-[14px] font-semibold tabular-nums text-white">
-                                                {metric.value}
-                                            </dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                                <p className="mt-3 text-[11.5px] leading-relaxed text-[#888]">
-                                    Pixel metrics compare the 2021 thresholded NDVI mask
-                                    (NDVI ≥ {series.threshold.toFixed(2)}) against
-                                    WorldCover tree pixels; barangay metrics compare 2021
-                                    proxy and WorldCover tree-cover percentages across{' '}
-                                    {series.validation.valid_barangays?.toLocaleString() ??
-                                        '—'}{' '}
-                                    NCR barangays.
-                                </p>
-                                {series.baseline_mean_pct != null &&
-                                summary?.canopy_mean_pct != null ? (
-                                    <p className="mt-2 text-[11.5px] leading-relaxed text-[#999]">
-                                        In {activeCity}, the area-weighted 2021 proxy reads{' '}
-                                        <strong className="font-semibold text-[#ddd]">
-                                            {series.baseline_mean_pct.toFixed(1)}%
-                                        </strong>{' '}
-                                        against{' '}
-                                        <strong className="font-semibold text-[#ddd]">
-                                            {summary.canopy_mean_pct.toFixed(1)}%
-                                        </strong>{' '}
-                                        on the WorldCover 2021 reference map. The threshold
-                                        favors tree recall over precision, so proxy levels can
-                                        run above the reference: compare years within the
-                                        proxy series and keep WorldCover 2021 as the
-                                        reference map for heat-priority logic.
-                                    </p>
-                                ) : null}
-                            </div>
-                            <div className="min-w-0 lg:border-l lg:border-white/8 lg:pl-5">
-                                <h4 className="text-[11px] font-semibold uppercase tracking-[.09em] text-[#999]">
-                                    Annual observation coverage
-                                </h4>
-                                <ul className="mt-3 flex flex-wrap gap-1.5">
-                                    {yearDetails.map((detail) => (
-                                        <li
-                                            key={detail.year}
-                                            className="rounded-[9px] border border-white/8 bg-white/[.04] px-2.5 py-1.5 text-[11px] tabular-nums text-[#ccc]"
-                                            title={`${detail.year}: ${detail.valid_barangays} of ${summary?.barangay_count ?? snapshot.barangays.length} barangays with a clear observation; ${detail.scenes} scenes; ${detail.season}`}
-                                        >
-                                            <span className="font-semibold text-white">
-                                                {detail.year}
-                                            </span>
-                                            <span className="ml-1.5 text-[#888]">
-                                                {detail.valid_barangays}/
-                                                {summary?.barangay_count ??
-                                                    snapshot.barangays.length}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <p className="mt-2 text-[11px] leading-relaxed text-[#777]">
-                                    {sceneMin != null && sceneMax != null
-                                        ? `${sceneMin === sceneMax ? sceneMin : `${sceneMin}–${sceneMax}`} Sentinel-2 L2A scenes per year · Jan–May median NDVI · ${series.resolution_m} m grid`
-                                        : `Jan–May median NDVI · ${series.resolution_m} m grid`}
-                                    . Barangay-years without a clear scene over the grid are
-                                    left unavailable and never imputed.
-                                </p>
-                                <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-4 text-[11.5px] leading-relaxed text-[#999]">
-                                    <li>
-                                        These are screening estimates from Sentinel-2 dry-season
-                                        imagery, not an official tree-cover census or verified
-                                        tree loss.
-                                    </li>
-                                    <li>
-                                        Year-to-year shifts include phenology, atmosphere, and
-                                        cloud-mask noise; small differences should be read as
-                                        signals for review, not confirmed change.
-                                    </li>
-                                    <li>
-                                        WorldCover 2021 remains the static reference map for
-                                        heat, hotspot, and priority metrics; the proxy series is
-                                        reported separately.
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
-                    </Card>
+                    <CanopyValidationCard
+                        snapshot={snapshot}
+                        series={series}
+                        summary={summary}
+                    />
 
                     {summary ? (
-                        <Card>
-                            <PanelHead
-                                title="Land Cover Composition"
-                                actions={
-                                    <span className="rounded-full border border-white/8 bg-white/5 p-[6px_14px] text-[12px] text-[#999]">
-                                        City-wide · ESA WorldCover 2021 reference
-                                    </span>
-                                }
-                            />
-                            <LandCoverDonut data={summary.land_cover} />
-                            <p className="mt-4 flex items-start gap-2 border-t border-white/6 pt-3 text-[12px] leading-relaxed text-[#999]">
-                                <i
-                                    className="fa-solid fa-tree mt-[2px] text-[11px] text-accent"
-                                    aria-hidden="true"
-                                ></i>
-                                <span>
-                                    Built-up cover is {summary.built_mean_pct.toFixed(1)}% and
-                                    reference tree cover is {summary.canopy_mean_pct.toFixed(1)}%
-                                    across {activeCity} in ESA WorldCover 2021. The annual
-                                    Sentinel-2 proxy series above is a separate monitoring
-                                    estimate and is not mixed into this land-cover breakdown.
-                                </span>
-                            </p>
-                        </Card>
+                        <CanopyLandCoverCard
+                            data={summary.land_cover}
+                            city={activeCity}
+                        />
                     ) : null}
 
-                    <p className="mt-4 flex flex-wrap items-center gap-2 text-[11.5px] text-[#777]">
-                        <i className="fa-solid fa-satellite text-[10.5px] text-mint"></i>
-                        Canopy proxy snapshot {snapshot.meta.snapshot_hash?.slice(0, 12) ?? '—'} ·
-                        Heat period {snapshot.meta.period_start} to {snapshot.meta.period_end} ·
-                        Proxy series {minYear}–{maxYear} ·{' '}
-                        <Link to="/mitigation" className="text-accent hover:underline">
+                    <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#888]">
+                        <i
+                            className="fa-solid fa-satellite text-[12px] text-mint"
+                            aria-hidden="true"
+                        ></i>
+                        <span>
+                            Canopy proxy snapshot{' '}
+                            {snapshot.meta.snapshot_hash?.slice(0, 12) ?? '—'} · Heat
+                            period {snapshot.meta.period_start} to{' '}
+                            {snapshot.meta.period_end} · Proxy series {minYear}–
+                            {maxYear} ·{' '}
+                        </span>
+                        <Link
+                            to={mitigationHref}
+                            className={`inline-flex min-h-[44px] items-center text-accent underline-offset-2 hover:underline sm:min-h-[32px] ${FOCUS_RING}`}
+                        >
                             Track mitigation
                         </Link>
                     </p>
@@ -990,4 +1215,10 @@ export default function Canopy() {
             <Toast message={toast} />
         </Page>
     );
+}
+
+function fmtPair(base: number | null, compare: number | null): string {
+    return `${
+        base != null ? `${base.toFixed(1)}%` : '—'
+    } → ${compare != null ? `${compare.toFixed(1)}%` : '—'}`;
 }
