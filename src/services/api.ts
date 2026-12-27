@@ -241,7 +241,9 @@ export function hotspotSlug(city: string): string {
     return HOTSPOT_SLUGS[city] ?? city.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
-async function fetchHotspotSnapshot(
+const latestSnapshotRequests = new Map<string, Promise<HotspotSnapshot>>();
+
+async function fetchHotspotSnapshotUncached(
     city: string = HOTSPOT_CITY,
     snapshotHash?: string | null,
 ): Promise<HotspotSnapshot> {
@@ -294,6 +296,29 @@ async function fetchHotspotSnapshot(
         );
     }
     throw new Error('No real hotspot snapshot is available.');
+}
+
+/**
+ * Deduplicate latest-snapshot requests per city so mounted keep-alive pages,
+ * React StrictMode remounts, and city switches share one in-flight/completed
+ * snapshot payload. Pinned snapshot lookups stay uncached so provenance is
+ * always checked against the requested hash.
+ */
+function fetchHotspotSnapshot(
+    city: string = HOTSPOT_CITY,
+    snapshotHash?: string | null,
+): Promise<HotspotSnapshot> {
+    if (snapshotHash) return fetchHotspotSnapshotUncached(city, snapshotHash);
+    const existing = latestSnapshotRequests.get(city);
+    if (existing) return existing;
+    const request = fetchHotspotSnapshotUncached(city);
+    latestSnapshotRequests.set(city, request);
+    request.catch(() => {
+        if (latestSnapshotRequests.get(city) === request) {
+            latestSnapshotRequests.delete(city);
+        }
+    });
+    return request;
 }
 
 /* ---------- api surface ---------- */

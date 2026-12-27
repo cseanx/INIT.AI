@@ -121,4 +121,22 @@ describe('api.getHotspotSnapshot pinned provenance', () => {
         expect(result.meta.snapshot_hash).toBe(OTHER);
         expect(String(fetchMock.mock.calls[0][0])).not.toContain('snapshot_hash');
     });
+
+    it('deduplicates concurrent and repeated latest-snapshot requests per city', async () => {
+        const fetchMock = mockFetch((url) => {
+            if (url.includes('/api/hotspots/latest')) {
+                return jsonOk(snapshot(OTHER, 'Manila'));
+            }
+            return new Response('', { status: 404 });
+        });
+        const [first, second] = await Promise.all([
+            api.getHotspotSnapshot('Manila'),
+            api.getHotspotSnapshot('Manila'),
+        ]);
+        const third = await api.getHotspotSnapshot('Manila');
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(first).toBe(second);
+        expect(third).toBe(first);
+        expect(first.meta.city).toBe('Manila');
+    });
 });
