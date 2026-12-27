@@ -40,8 +40,8 @@ const PAD_DEG = 1.8;
 /** Vertical breathing room between stacked callouts. */
 const GAP = 40;
 const COMPACT_GAP = 34;
-/** Average Outfit glyph width at 11.5px, for label-column sizing. */
-const CHAR_W = 6.1;
+/** Average Outfit glyph width at 12px, for label-column sizing. */
+const CHAR_W = 6.4;
 
 interface Callout {
     key: string;
@@ -76,15 +76,17 @@ const fmt = (n: number) => Math.round(n * 10) / 10;
 function layoutDonut(data: LandCoverDatum[], width: number, theme: ResolvedTheme): DonutLayout {
     const cx = width / 2;
     const compact = width < 540;
-    const labelGap = compact ? 24 : 34;
+    const narrow = compact && width < 340;
+    const labelGap = compact ? (narrow ? 14 : 24) : 34;
     const maxNameW = Math.max(60, ...data.map((d) => d.label.length * CHAR_W));
     // The ring fills the frame: it grows with the card up to a generous cap,
     // and the canvas height follows so the figure never looks like a small
-    // chart adrift in a wide card.
-    const r = Math.max(
-        compact ? 50 : 72,
-        Math.min(compact ? 92 : width > 940 ? 170 : 104, cx - maxNameW - labelGap - 26),
-    );
+    // chart adrift in a wide card. Narrow phones shrink the ring so both
+    // label columns stay inside the frame instead of clipping.
+    const minRing = compact ? (narrow ? 34 : 50) : 72;
+    const maxRing = compact ? 92 : width > 940 ? 170 : 104;
+    const fitRing = cx - maxNameW - labelGap - 18;
+    const r = Math.max(minRing, Math.min(maxRing, fitRing));
     const h = Math.max(300, 2 * r + 70);
     const cy = h / 2;
     const rInner = r * 0.62;
@@ -123,12 +125,13 @@ function layoutDonut(data: LandCoverDatum[], width: number, theme: ResolvedTheme
         const [edgeX, edgeY] = p(mid, r + 1);
         const [elbowX, elbowY] = p(mid, r + 9);
         const side: 'left' | 'right' = Math.cos((mid * Math.PI) / 180) >= 0 ? 'right' : 'left';
+        const resolvedColor = landCoverColor(d.label, d.color);
         drafts.push({
             key: d.label,
             name: d.label,
             value: d.value,
-            color: landCoverColor(d.label, d.color),
-            valueColor: ensureTextContrast(d.color, surface),
+            color: resolvedColor,
+            valueColor: ensureTextContrast(resolvedColor, surface),
             path: `M ${fmt(ox0)} ${fmt(oy0)} A ${r} ${r} 0 ${large} 1 ${fmt(ox1)} ${fmt(oy1)} L ${fmt(ix1)} ${fmt(iy1)} A ${rInner} ${rInner} 0 ${large} 0 ${fmt(ix0)} ${fmt(iy0)} Z`,
             labelX: side === 'right' ? cx + r + labelGap : cx - r - labelGap,
             labelY: Math.min(Math.max(elbowY, yTop), yBottom),
@@ -244,7 +247,7 @@ export default function LandCoverDonut({ data }: { data: LandCoverDatum[] }) {
                                 y={s.labelY + 6}
                                 textAnchor={s.side === 'right' ? 'start' : 'end'}
                                 fill={layout.nameColor}
-                                fontSize="11.5"
+                                fontSize="12"
                                 fontWeight="600"
                                 fontFamily="'Outfit', system-ui, sans-serif"
                             >
