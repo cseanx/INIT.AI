@@ -1,0 +1,19 @@
+# INIT.AI — public crawl policy
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /heatmap
+Disallow: /hotspots
+Disallow: /canopy
+Disallow: /mitigation
+Disallow: /climate-intelligence
+Disallow: /reports
+Disallow: /report/
+Disallow: /transactions
+Disallow: /settings
+Disallow: /verify-email
+Disallow: /verify-email-change
+Disallow: /reset-password
+
+# Auth pages stay crawlable so their noindex directives can be read.
+Sitemap: https://www.initai.site/sitemap.xml

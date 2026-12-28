@@ -1,0 +1,26 @@
+# INIT.AI
+
+> INIT.AI is an urban heat intelligence platform for Philippine local government units. It turns NASA MODIS land-surface temperature, ESA canopy data, Sentinel-2 canopy proxies, and WorldPop exposure into barangay-level heat maps, mitigation planning, grounded climate Q&A, and reports whose integrity can be independently checked on Stellar.
+
+## Canonical pages
+
+- [Home](https://www.initai.site/): Product overview, data sources, scope, limitations, and FAQ.
+- [Public proof verifier](https://www.initai.site/verify): Check an INIT.AI report digest, Stellar transaction hash, proof link, Stellar Expert URL, or proof receipt with Soroban `verify(hash)` readback on Stellar Testnet.
+- [User guide](https://docs.initai.site/): English and Filipino guides for the workspace, data sources, verification, and troubleshooting.
+- [API documentation](https://api.initai.site/docs): FastAPI/OpenAPI documentation for snapshots, reports, and public Stellar attestation lookups.
+
+## Coverage and data sources
+
+- Live pilot: 17 cities and municipalities of Metro Manila (NCR), 1,715 barangays; Quezon City is the primary demo dataset.
+- Land-surface temperature: NASA MODIS Aqua `MYD11A2` 8-day daytime LST with `QC_Day` clear-sky filtering; p90 per barangay on PSA/NAMRIA boundaries.
+- Land cover and canopy: ESA WorldCover 2021 plus a 2019–2026 Sentinel-2 dry-season canopy proxy with published validation caveats.
+- Population exposure: WorldPop 2020.
+- Proof layer: Stellar Testnet Soroban contract with wallet-submitted attestations recording report SHA-256 digest, submitter, ledger time, and optional previous hash.
+
+## Trust boundary and limits
+
+- A Stellar attestation proves a wallet submitted a specific digest at a ledger time; it does not prove scientific accuracy or represent official LGU certification.
+- The live deployment runs on Stellar Testnet. No Mainnet contract, production audit, or official endorsement is claimed.
+- A 1 km MODIS pixel is not a barangay sensor; clear-sky coverage varies and severity thresholds are city-relative quantiles.
+- Cooling impact and cost-effectiveness are not modeled. Tracked mitigation projects are entered records.
+- Expansion beyond Metro Manila is future work.

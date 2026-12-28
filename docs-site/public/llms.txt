@@ -1,0 +1,19 @@
+# INIT.AI User Guide
+
+> Documentation for INIT.AI — urban heat intelligence, mitigation planning, and verifiable reports for Philippine cities.
+
+## Main site
+
+- [INIT.AI workspace](https://www.initai.site/)
+- [Public proof verifier](https://www.initai.site/verify)
+- [API documentation](https://api.initai.site/docs)
+
+## Guide sections
+
+- [Welcome](https://docs.initai.site/): Product overview and guide map.
+- [Quick start](https://docs.initai.site/getting-started/): Sign in, choose a city, and explore the workspace.
+- [Workspace basics](https://docs.initai.site/workspace-basics/): Navigation, reports, and demo roles.
+- [Heat Map](https://docs.initai.site/heat-map/), [Hotspots](https://docs.initai.site/hotspots/), [Canopy Analysis](https://docs.initai.site/canopy-analysis/), [Mitigation](https://docs.initai.site/mitigation/), [Climate Intelligence](https://docs.initai.site/climate-intelligence/), [Reports](https://docs.initai.site/reports/), [Transactions](https://docs.initai.site/transactions/).
+- [Verify a proof](https://docs.initai.site/verify-a-proof/): How report hashes, wallet attestations, and Stellar Testnet verification work.
+- [Data sources & limits](https://docs.initai.site/data-and-limits/): NASA MODIS, ESA WorldCover, Sentinel-2 canopy proxy, WorldPop, and known limitations.
+- [Troubleshooting & FAQ](https://docs.initai.site/troubleshooting/): Common questions and fixes.

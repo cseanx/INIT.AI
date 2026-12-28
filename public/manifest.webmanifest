@@ -1,0 +1,26 @@
+{
+    "name": "INIT.AI — Urban Heat Intelligence",
+    "short_name": "INIT.AI",
+    "description": "Urban heat, canopy, mitigation, and Stellar-verifiable reports for Philippine LGUs.",
+    "lang": "en-PH",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#050505",
+    "theme_color": "#050505",
+    "categories": ["government", "weather", "utilities"],
+    "icons": [
+        {
+            "src": "/assets/images/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
+        {
+            "src": "/assets/images/logo.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ]
+}
