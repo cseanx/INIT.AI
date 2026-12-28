@@ -37,6 +37,15 @@ npm run docs:build # static build -> docs-site/dist
 
 > Backend is deployed at `https://api.initai.site` — `npm run dev` can also run against it, but local backend development defaults to an isolated SQLite database. Never point a local `backend/.env` at the production Neon database; use a Neon dev branch instead. For local API/database work see [`backend/README.md`](backend/README.md).
 
+## Search and discovery
+
+- `index.html` carries a unique title and meta description, canonical URL, Open Graph/Twitter cards, `robots`/`googlebot` directives, and JSON-LD structured data (`WebSite`, `Organization`, `WebApplication`, and `FAQPage`), plus a crawlable semantic fallback for non-JavaScript crawlers.
+- `/` is a public landing page covering capabilities, data sources, coverage, limitations, verification flow, LGU roles, and FAQ; signed-in users still redirect to `/dashboard`.
+- `/verify` is public and indexable with its own route title, description, and canonical URL. `/login`, `/register`, password/email flows, and authenticated workspace routes emit `noindex` directives.
+- `public/robots.txt`, `public/sitemap.xml`, `public/manifest.webmanifest`, and `public/llms.txt` publish crawl and discovery metadata. `docs-site/public/robots.txt` and `docs-site/public/llms.txt` cover the Starlight guide, whose build already emits `sitemap-index.xml`.
+- Stale-chunk failures reload once via `vite:preloadError`; the runtime error fallback sets `noindex, nofollow` and offers home/verify recovery links.
+- After deploying, refresh `https://www.initai.site/sitemap.xml` and `https://docs.initai.site/sitemap-index.xml` in Google Search Console and request indexing for `/` and `/verify` so the refreshed snippet replaces any cached error page.
+
 ## Notes
 
 - All chart instances are destroyed on unmount (`components/common/ChartCanvas.tsx`).
@@ -747,7 +756,7 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
 - Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, persisted per-user chat history, accessible `@` mention autocomplete for barangays (PSGC) and stored reports (IDs), conversation memory for follow-ups, citation/number validation, exposure and 2019–2026 canopy-proxy answers with caveats, explicit out-of-scope refusals, and per-user daily quotas.
 - Mitigation tracking: planned, in-progress, and completed interventions per barangay with team-entered PHP budget, ownership, and optional links to saved reports; cooling impact and cost-effectiveness are not modeled.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 228 backend tests, and 171 passing frontend tests.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 228 backend tests, and 182 passing frontend tests.
 - Production usage: 13 on-chain attestations on v3 (3 smoke-test records + 9 production wallet-submitted attestations across 8 distinct wallets).
 
 **In progress / not yet available**
