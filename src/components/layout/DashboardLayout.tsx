@@ -16,6 +16,7 @@ import Topbar from './Topbar';
 import { AtlasShellContext } from './AtlasShellContext';
 import { BentoSection } from '../common/BentoCard';
 import { usePreferences } from '../../preferences/PreferencesContext';
+import { PRIVATE_ROBOTS, setPageRobots } from '../../hooks/usePageSeo';
 
 /**
  * Shared application shell: sidebar + topbar + routed page content.
@@ -142,6 +143,11 @@ export default function DashboardLayout() {
     const atlasOverlayOpen =
         isAtlasRoute && atlasRailExpanded && !atlasRailHidden;
     const collapsed = isAtlasRoute ? !atlasRailExpanded : standardCollapsed;
+
+    useEffect(() => {
+        // Authenticated workspace routes are private application surfaces.
+        setPageRobots(PRIVATE_ROBOTS);
+    }, [pathname]);
 
     useEffect(() => {
         setVisited((prev) => (prev.has(current) ? prev : new Set(prev).add(current)));

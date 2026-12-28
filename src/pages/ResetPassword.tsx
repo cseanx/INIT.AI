@@ -2,11 +2,18 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import Particles from '../components/common/Particles';
 import { api } from '../services/api';
+import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
 const INPUT_CLASSES =
     'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[15px] text-[15px] text-white outline-none transition duration-300 focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
 
 export default function ResetPassword() {
+    usePageSeo({
+        title: 'Choose a new password | INIT.AI',
+        description: 'Set a new password for your INIT.AI account.',
+        path: '/reset-password',
+        robots: NOINDEX_ROBOTS,
+    });
     const [params] = useSearchParams();
     const navigate = useNavigate();
     const tokenFromUrl = params.get('token') ?? '';

@@ -2,8 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Particles from '../components/common/Particles';
 import { api } from '../services/api';
+import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
 export default function VerifyEmail() {
+    usePageSeo({
+        title: 'Verify your email | INIT.AI',
+        description: 'Confirm your email address for INIT.AI.',
+        path: '/verify-email',
+        robots: NOINDEX_ROBOTS,
+    });
     const [params] = useSearchParams();
     const token = params.get('token') ?? '';
     const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');

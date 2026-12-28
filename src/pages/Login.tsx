@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import { USER_GUIDE_URL } from '../links';
+import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
 const INPUT_CLASSES =
     'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[15px] text-[16px] text-white outline-none transition duration-300 focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
@@ -45,6 +46,14 @@ export default function Login() {
     const [info, setInfo] = useState<string | null>(null);
     const [cooldown, setCooldown] = useState(0);
     const [showResend, setShowResend] = useState(false);
+
+    usePageSeo({
+        title: 'Sign in | INIT.AI',
+        description:
+            'Sign in to the INIT.AI urban heat intelligence workspace for Philippine local government units.',
+        path: '/login',
+        robots: NOINDEX_ROBOTS,
+    });
 
     useEffect(() => {
         if (cooldown <= 0) return;
@@ -129,11 +138,15 @@ export default function Login() {
 
             <main className="relative z-10 flex min-h-[100dvh] w-full items-center justify-center p-4 sm:p-6">
                 <section className="w-full max-w-[480px] rounded-[24px] border border-white/8 bg-white/5 p-6 shadow-[0_0_60px_rgba(var(--accent-glow),.12),0_20px_80px_rgba(0,0,0,.45)] backdrop-blur-[25px] sm:rounded-[28px] sm:p-[40px]">
-                    <div className="flex items-center gap-[14px]">
+                    <Link
+                        to="/"
+                        aria-label="INIT.AI home"
+                        className="inline-flex w-fit items-center gap-[14px] rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                    >
                         <div className="logo-circle flex h-[52px] w-[52px] shrink-0 items-center justify-center">
                             <img
                                 src="/assets/images/logo.svg"
-                                alt="INIT.AI logo"
+                                alt=""
                                 className="h-full w-full object-contain drop-shadow-[0_0_14px_rgba(var(--accent-glow),.35)]"
                             />
                         </div>
@@ -143,7 +156,7 @@ export default function Login() {
                                 Urban Intelligence Platform
                             </p>
                         </div>
-                    </div>
+                    </Link>
 
                     <h2 className="mt-7 text-[24px] font-semibold leading-tight">Welcome back</h2>
                     <p className="mt-2 text-[13px] leading-relaxed text-[#a8a8a8]">
@@ -307,6 +320,15 @@ export default function Login() {
                                 className="text-accent hover:text-white hover:underline"
                             >
                                 Verify a proof
+                            </Link>
+                            <span aria-hidden="true" className="text-white/25">
+                                ·
+                            </span>
+                            <Link
+                                to="/"
+                                className="text-accent hover:text-white hover:underline"
+                            >
+                                About INIT.AI
                             </Link>
                         </p>
                     </footer>

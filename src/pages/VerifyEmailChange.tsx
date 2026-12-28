@@ -3,8 +3,15 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Particles from '../components/common/Particles';
 import { api } from '../services/api';
 import { useAuth } from '../auth/AuthContext';
+import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
 export default function VerifyEmailChange() {
+    usePageSeo({
+        title: 'Confirm your new email | INIT.AI',
+        description: 'Confirm your new email address for INIT.AI.',
+        path: '/verify-email-change',
+        robots: NOINDEX_ROBOTS,
+    });
     const [params] = useSearchParams();
     const token = params.get('token') ?? '';
     const { refresh } = useAuth();

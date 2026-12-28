@@ -4,6 +4,7 @@ import Particles from '../components/common/Particles';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../services/api';
 import MenuSelect from '../components/settings/MenuSelect';
+import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
 const INPUT_CLASSES =
     'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[15px] text-[15px] text-white outline-none transition duration-300 focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
@@ -21,6 +22,13 @@ const ROLE_HELP: Record<string, string> = {
 export default function Register() {
     const navigate = useNavigate();
     const { register } = useAuth();
+    usePageSeo({
+        title: 'Create an account | INIT.AI',
+        description:
+            'Create an INIT.AI account for your Philippine local government unit and urban heat intelligence workspace.',
+        path: '/register',
+        robots: NOINDEX_ROBOTS,
+    });
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [organization, setOrganization] = useState('');

@@ -15,6 +15,7 @@ import {
 import { fetchChainAttestation } from '../services/stellar/attestation';
 import { crossCheckProof } from '../services/stellar/proof';
 import { parseProofInput } from '../services/stellar/verifyInput';
+import { INDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 import {
     buildProofReceipt,
     buildReceiptComparisonRows,
@@ -154,6 +155,14 @@ function TrustBoundary() {
 export default function PublicVerify() {
     const [params, setParams] = useSearchParams();
     const { network, config, available, setNetwork } = useStellarNetwork();
+
+    usePageSeo({
+        title: 'Verify an INIT.AI report proof on Stellar | INIT.AI',
+        description:
+            'Independently verify an INIT.AI report digest, transaction hash, proof link, or receipt file against Stellar Testnet with Soroban verify(hash) readback.',
+        path: '/verify',
+        robots: INDEX_ROBOTS,
+    });
 
     const rawHash = params.get('hash') ?? params.get('digest') ?? '';
     const rawTx = params.get('tx') ?? '';
@@ -671,12 +680,20 @@ export default function PublicVerify() {
                                     </button>
                                 ))}
                             </div>
-                            <Link
-                                to="/login"
-                                className="text-[12px] font-medium text-accent hover:text-white hover:underline"
-                            >
-                                Back to INIT.AI
-                            </Link>
+                            <div className="flex items-center gap-3 text-[12px] font-medium">
+                                <Link
+                                    to="/"
+                                    className="text-accent hover:text-white hover:underline"
+                                >
+                                    Back to INIT.AI
+                                </Link>
+                                <Link
+                                    to="/login"
+                                    className="text-accent hover:text-white hover:underline"
+                                >
+                                    Sign in
+                                </Link>
+                            </div>
                         </div>
                     </div>
 
