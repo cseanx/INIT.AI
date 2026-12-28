@@ -33,5 +33,5 @@ The page labels itself **Prototype module** and repeats the honesty line beneath
 
 ## Related pages
 
-- [Mitigation](/mitigation/): the real rule-based recommendations available today.
-- [Workspace basics](/workspace-basics/): where Climate Intelligence sits in the navigation.
+- [Mitigation](/docs/mitigation/): the real rule-based recommendations available today.
+- [Workspace basics](/docs/workspace-basics/): where Climate Intelligence sits in the navigation.

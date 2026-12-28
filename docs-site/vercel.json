@@ -1,5 +1,17 @@
 {
     "framework": "astro",
     "buildCommand": "npm run build",
-    "outputDirectory": "dist"
+    "outputDirectory": "dist",
+    "redirects": [
+        {
+            "source": "/",
+            "destination": "https://www.initai.site/docs/",
+            "permanent": true
+        },
+        {
+            "source": "/:path*",
+            "destination": "https://www.initai.site/docs/:path*",
+            "permanent": true
+        }
+    ]
 }

@@ -33,7 +33,7 @@ Select any row to open its reading. The rail includes:
 - Canopy share, built-up share, and area where available
 - Previous-period change when a prior snapshot exists
 - The main heat driver
-- Recommended intervention ideas linked to the [Mitigation](/mitigation/) logic
+- Recommended intervention ideas linked to the [Mitigation](/docs/mitigation/) logic
 - The next hotter and next cooler barangay in the city ranking, so you can step through the distribution
 
 ## Severity is city-relative
@@ -48,6 +48,6 @@ Severity labels are quantiles of the **current Quezon City snapshot**, not an ab
 
 ## Related pages
 
-- [Heat Map](/heat-map/): see the hotspot layer in geographic context.
-- [Mitigation](/mitigation/): interventions derived from the hotspot and canopy snapshot.
-- [Data sources & limits](/data-and-limits/): the full method and caveats.
+- [Heat Map](/docs/heat-map/): see the hotspot layer in geographic context.
+- [Mitigation](/docs/mitigation/): interventions derived from the hotspot and canopy snapshot.
+- [Data sources & limits](/docs/data-and-limits/): the full method and caveats.

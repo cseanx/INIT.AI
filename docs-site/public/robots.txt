@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://docs.initai.site/sitemap-index.xml
+Sitemap: https://www.initai.site/docs/sitemap-index.xml

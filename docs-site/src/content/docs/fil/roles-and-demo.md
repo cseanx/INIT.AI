@@ -41,7 +41,7 @@ Pagkatapos mag-register, hihilingin ng INIT.AI na tingnan ang iyong email para s
 2. Ilagay ang email ng iyong account.
 3. Gamitin ang reset code o link na ibinigay ng deployment para pumili ng bagong password.
 
-Kung naka-sign in ka na, mababago mo ang password sa [Settings](/fil/settings/) sa pamamagitan ng paglagay ng kasalukuyang password at bagong password na may hindi bababa sa 8 character.
+Kung naka-sign in ka na, mababago mo ang password sa [Settings](/docs/fil/settings/) sa pamamagitan ng paglagay ng kasalukuyang password at bagong password na may hindi bababa sa 8 character.
 
 ## Pag-troubleshoot sa sign-in
 
@@ -51,4 +51,4 @@ Kung naka-sign in ka na, mababago mo ang password sa [Settings](/fil/settings/) 
 
 ## Pagbabago ng details
 
-Buksan ang [Settings](/fil/settings/) para baguhin ang display name, humiling ng pagbabago sa email address, palitan ang password, mag-link ng Stellar wallet, at ayusin ang appearance preferences. Read-only ang role at organisasyon sa prototype na ito.
+Buksan ang [Settings](/docs/fil/settings/) para baguhin ang display name, humiling ng pagbabago sa email address, palitan ang password, mag-link ng Stellar wallet, at ayusin ang appearance preferences. Read-only ang role at organisasyon sa prototype na ito.

@@ -64,5 +64,5 @@ Gamitin ang mga on-map control para mag-zoom, i-reset ang view, at i-toggle ang 
 
 ## Mga kaugnay na pahina
 
-- [Hotspots](/fil/hotspots/): ang buong ranked list sa likod ng map layer.
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): pixel resolution, clear-sky filtering, at severity rules.
+- [Hotspots](/docs/fil/hotspots/): ang buong ranked list sa likod ng map layer.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): pixel resolution, clear-sky filtering, at severity rules.

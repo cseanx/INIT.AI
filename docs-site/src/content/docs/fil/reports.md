@@ -69,10 +69,10 @@ Lumilitaw ang **Stellar attestation** panel sa mga saved report. Sa madaling sal
 
 Kapag confirmed na, ipinapakita ng panel ang report digest, transaction hash, wallet address, contract ID, ledger time, at mga link sa Stellar Expert. Maaari mo ring **i-download ang proof receipt** bilang JSON file at buksan ang public verification link sa `/verify?hash=…`.
 
-Para sa buong step-by-step, trust boundary, at pag-troubleshoot, tingnan ang [Mga wallet at verification](/fil/wallets-and-verification/).
+Para sa buong step-by-step, trust boundary, at pag-troubleshoot, tingnan ang [Mga wallet at verification](/docs/fil/wallets-and-verification/).
 
 ## Mga kaugnay na pahina
 
-- [Mga wallet at verification](/fil/wallets-and-verification/): pag-connect ng wallet at pag-sign ng attestation.
-- [I-verify ang proof](/fil/verify-a-proof/): pagsuri sa report nang walang account.
-- [Transactions](/fil/transactions/): audit trail ng mga attestation attempt.
+- [Mga wallet at verification](/docs/fil/wallets-and-verification/): pag-connect ng wallet at pag-sign ng attestation.
+- [I-verify ang proof](/docs/fil/verify-a-proof/): pagsuri sa report nang walang account.
+- [Transactions](/docs/fil/transactions/): audit trail ng mga attestation attempt.

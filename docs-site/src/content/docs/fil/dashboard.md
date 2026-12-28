@@ -21,7 +21,7 @@ Sa kanan, itinatampok ng hero ang pinakamainit na barangay sa kasalukuyang snaps
 - Ilang valid na 1 km pixel ang pinagbatayan ng reading at ang sample confidence.
 - Marker sa **City Scale** (28–42 °C) para makita kung saan ito nakapuwesto kumpara sa distribution ng lungsod.
 - Ang pagbabago kumpara sa nakaraang 8-day period, kung mayroon, at ang canopy share ng barangay.
-- **Inspect hotspot:** binubuksan ang [Hotspots](/fil/hotspots/) na naka-filter na sa barangay na iyon.
+- **Inspect hotspot:** binubuksan ang [Hotspots](/docs/fil/hotspots/) na naka-filter na sa barangay na iyon.
 
 > **Tandaan:** Nakalimbag ang snapshot period sa ilalim ng hero actions (halimbawa, start at end date ng 8-day composite). Kapag mas luma kaysa inaasahan ang snapshot, may amber banner na nagpapaalala na kailangan na itong i-refresh.
 
@@ -40,7 +40,7 @@ Domain-aware ang kulay ng trend: negatibo (pula) ang tumataas na heat o mas mara
 
 Sa ibaba ng mga card:
 
-- **Priority Hotspots** ay naglilista ng mga barangay na may pinakamataas na priority, kasama ang temperatura at maikling buod ng driver. Binubuksan ng **View all** ang buong pahina ng [Hotspots](/fil/hotspots/).
+- **Priority Hotspots** ay naglilista ng mga barangay na may pinakamataas na priority, kasama ang temperatura at maikling buod ng driver. Binubuksan ng **View all** ang buong pahina ng [Hotspots](/docs/fil/hotspots/).
 - **Canopy vs Heat** ay naglalagay ng tree cover ng barangay laban sa surface temperature. Sa Quezon City pilot, pababa ang relasyon: mas kaunting canopy ang kadalasang kasabay ng mas mataas na surface temperature. Hindi proof ng causation ang correlation; basahin ito kasama ng mga pahina ng hotspot at mitigation.
 
 ## Kapag hindi available ang snapshot
@@ -50,6 +50,6 @@ Sa ibaba ng mga card:
 
 ## Mga kaugnay na pahina
 
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): mga depinisyon, sample rules, at ano ang nananatiling unavailable.
-- [Heat Map](/fil/heat-map/): tingnan kung saan nakapuwesto ang mga numero sa mapa.
-- [Reports](/fil/reports/): gawing report ang kasalukuyang snapshot nang may provenance.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): mga depinisyon, sample rules, at ano ang nananatiling unavailable.
+- [Heat Map](/docs/fil/heat-map/): tingnan kung saan nakapuwesto ang mga numero sa mapa.
+- [Reports](/docs/fil/reports/): gawing report ang kasalukuyang snapshot nang may provenance.

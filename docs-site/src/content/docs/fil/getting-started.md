@@ -12,7 +12,7 @@ Pumunta sa [www.initai.site](https://www.initai.site). Mapupunta ka sa sign-in s
 - Ilagay ang iyong email at password, **o**
 - Pumili sa tatlong **Demo access** button: **Admin**, **Analyst**, o **Coordinator**.
 
-Awtomatikong magsi-sign in ang mga demo button gamit ang sample LGU account. Tingnan ang [Mga demo role at pag-access](/fil/roles-and-demo/) para malaman kung ano ang kinakatawan ng bawat role.
+Awtomatikong magsi-sign in ang mga demo button gamit ang sample LGU account. Tingnan ang [Mga demo role at pag-access](/docs/fil/roles-and-demo/) para malaman kung ano ang kinakatawan ng bawat role.
 
 ## 2. Tiyaking nasa Quezon City pilot ka
 
@@ -44,11 +44,11 @@ Kapag lumipat ka sa Manila, Pasig, o Caloocan, hindi manghihiram ang INIT.AI ng 
 
 ## 5. Opsyonal: mag-connect ng wallet
 
-Kapag handa ka nang mag-attest ng report, gamitin ang **Connect Wallet** sa top bar at pumili ng sinusuportahang Stellar wallet. Panatilihin ang network sa **Testnet** para sa prototype na ito. Tingnan ang [Mga wallet at verification](/fil/wallets-and-verification/).
+Kapag handa ka nang mag-attest ng report, gamitin ang **Connect Wallet** sa top bar at pumili ng sinusuportahang Stellar wallet. Panatilihin ang network sa **Testnet** para sa prototype na ito. Tingnan ang [Mga wallet at verification](/docs/fil/wallets-and-verification/).
 
 ## Saan pumunta sunod
 
-- [Mga pangunahing kaalaman sa workspace](/fil/workspace-basics/): nabigasyon, controls, at layout.
-- [Heat Map](/fil/heat-map/): paano basahin ang satellite imagery at ang inspector.
-- [Reports](/fil/reports/): mula draft hanggang wallet-submitted attestation.
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): ano ang kaya at hindi kayang suportahan ng mga numero.
+- [Mga pangunahing kaalaman sa workspace](/docs/fil/workspace-basics/): nabigasyon, controls, at layout.
+- [Heat Map](/docs/fil/heat-map/): paano basahin ang satellite imagery at ang inspector.
+- [Reports](/docs/fil/reports/): mula draft hanggang wallet-submitted attestation.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): ano ang kaya at hindi kayang suportahan ng mga numero.

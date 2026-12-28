@@ -7,7 +7,7 @@ INIT.AI uses Stellar as a verification layer, not as its database. Environmental
 
 ## Connect a wallet
 
-1. Select **Connect Wallet** in the top bar (or link a wallet from [Settings](/settings/)).
+1. Select **Connect Wallet** in the top bar (or link a wallet from [Settings](/docs/settings/)).
 2. Choose a supported Stellar wallet.
 3. Keep the network on **Testnet** for this prototype. Mainnet is not deployed for this build.
 4. Approve the wallet connection in the wallet extension or app.
@@ -25,7 +25,7 @@ In Settings (or Transactions), **Link this wallet** asks you to sign a one-time 
 
 ## Attest a saved report
 
-1. Open a saved report from [Reports](/reports/).
+1. Open a saved report from [Reports](/docs/reports/).
 2. Confirm you are its owner or an LGU Administrator. Only those accounts can attest it.
 3. Go to the **Stellar attestation** panel and select **Verify on Stellar**.
 4. INIT.AI prepares the attestation data, including the digest to attest and the previous digest when this is a revision.
@@ -74,6 +74,6 @@ Report content, report titles, barangay names, coordinates, GeoJSON, imagery, re
 
 ## Related pages
 
-- [Reports](/reports/): creating and editing the report being attested.
-- [Transactions](/transactions/): history of linked wallets and attestation attempts.
-- [Verify a proof](/verify-a-proof/): public verification without signing in.
+- [Reports](/docs/reports/): creating and editing the report being attested.
+- [Transactions](/docs/transactions/): history of linked wallets and attestation attempts.
+- [Verify a proof](/docs/verify-a-proof/): public verification without signing in.

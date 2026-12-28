@@ -54,5 +54,5 @@ Naka-link ang title ng report sa saved report sa read-only view para makabalik k
 
 ## Mga kaugnay na pahina
 
-- [Mga wallet at verification](/fil/wallets-and-verification/): paano gumagana ang attestation.
-- [Reports](/fil/reports/): status ng report at proof panel ng bawat report.
+- [Mga wallet at verification](/docs/fil/wallets-and-verification/): paano gumagana ang attestation.
+- [Reports](/docs/fil/reports/): status ng report at proof panel ng bawat report.

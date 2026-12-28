@@ -19,7 +19,7 @@ backend/.env.*
 *.docx
 *.pdf
 
-# Docs subsite build artifacts (docs.initai.site has its own Vercel project)
+# Docs subsite build artifacts (embedded into dist/docs during the main build)
 /docs-site/node_modules
 /docs-site/dist
 /docs-site/.astro

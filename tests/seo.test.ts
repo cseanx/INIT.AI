@@ -1,9 +1,16 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 function read(relativePath: string): string {
     return readFileSync(resolve(process.cwd(), relativePath), 'utf8');
+}
+
+function walkFiles(directory: string): string[] {
+    return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const fullPath = join(directory, entry.name);
+        return entry.isDirectory() ? walkFiles(fullPath) : [fullPath];
+    });
 }
 
 describe('search and crawl metadata', () => {
@@ -45,7 +52,7 @@ describe('search and crawl metadata', () => {
         expect(html).toContain('<h1>Urban heat intelligence for Philippine cities</h1>');
         expect(html).toContain('href="/verify"');
         expect(html).toContain('href="/login"');
-        expect(html).toContain('https://docs.initai.site/');
+        expect(html).toContain('href="/docs/"');
         expect(html).toContain('https://api.initai.site/docs');
         expect(html).toContain('Frequently asked questions');
         expect(html).toContain('NASA MODIS Aqua MYD11A2');
@@ -72,8 +79,11 @@ describe('search and crawl metadata', () => {
 
         const llms = read('public/llms.txt');
         expect(llms).toContain('https://www.initai.site/verify');
-        expect(llms).toContain('https://docs.initai.site/');
+        expect(llms).toContain('https://www.initai.site/docs/');
         expect(llms).toContain('does not prove scientific accuracy');
+        expect(robots).toContain(
+            'Sitemap: https://www.initai.site/docs/sitemap-index.xml',
+        );
 
         for (const path of [
             'public/robots.txt',
@@ -87,8 +97,57 @@ describe('search and crawl metadata', () => {
         }
     });
 
-    it('publishes a docs-site robots file pointing at the generated sitemap', () => {
+    it('publishes a docs-site robots file pointing at the main-domain docs sitemap', () => {
         const robots = read('docs-site/public/robots.txt');
-        expect(robots).toContain('Sitemap: https://docs.initai.site/sitemap-index.xml');
+        expect(robots).toContain(
+            'Sitemap: https://www.initai.site/docs/sitemap-index.xml',
+        );
+        const docsLlms = read('docs-site/public/llms.txt');
+        expect(docsLlms).toContain('https://www.initai.site/docs/getting-started/');
+        expect(docsLlms).not.toContain('https://docs.initai.site');
+    });
+
+    it('serves the guide under /docs and redirects the legacy subdomain', () => {
+        const astroConfig = read('docs-site/astro.config.mjs');
+        expect(astroConfig).toContain("site: 'https://www.initai.site'");
+        expect(astroConfig).toContain("base: '/docs'");
+
+        const rootVercel = JSON.parse(read('vercel.json')) as {
+            installCommand: string;
+            buildCommand: string;
+            redirects: Array<{ source: string; destination: string; permanent: boolean }>;
+        };
+        expect(rootVercel.installCommand).toContain('npm --prefix docs-site ci');
+        expect(rootVercel.buildCommand).toContain('scripts/embed-docs.mjs');
+        expect(rootVercel.redirects).toContainEqual({
+            source: '/docs',
+            destination: '/docs/',
+            permanent: true,
+        });
+
+        const legacyVercel = JSON.parse(read('docs-site/vercel.json')) as {
+            redirects: Array<{ source: string; destination: string; permanent: boolean }>;
+        };
+        expect(legacyVercel.redirects).toContainEqual({
+            source: '/:path*',
+            destination: 'https://www.initai.site/docs/:path*',
+            permanent: true,
+        });
+    });
+
+    it('keeps internal guide links under the /docs base path', () => {
+        const docsRoot = resolve(process.cwd(), 'docs-site/src/content/docs');
+        const files = walkFiles(docsRoot).filter((file) => /\.(md|mdx)$/.test(file));
+        expect(files.length).toBeGreaterThan(0);
+
+        for (const file of files) {
+            const content = readFileSync(file, 'utf8');
+            const rootRelative = [
+                ...content.matchAll(/\]\((\/[^)\s]*)/g),
+                ...content.matchAll(/\b(?:href|src)="(\/[^"]*)"/g),
+            ].map((match) => match[1]);
+            const unprefixed = rootRelative.filter((url) => !url.startsWith('/docs/'));
+            expect(unprefixed, file).toEqual([]);
+        }
     });
 });

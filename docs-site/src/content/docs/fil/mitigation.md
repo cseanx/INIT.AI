@@ -28,7 +28,7 @@ Naglalaman ang bawat row ng:
 - Priority tag: **Critical priority** o **High priority**
 - Tree-cover share at built-up share
 - p90 surface temperature sa °C at lawak ng barangay sa ektarya
-- **Inspect:** binubuksan ang [Hotspots](/fil/hotspots/) na naka-filter sa barangay na iyon
+- **Inspect:** binubuksan ang [Hotspots](/docs/fil/hotspots/) na naka-filter sa barangay na iyon
 
 ## Ano ang mga rekomendasyong ito, at ano ang hindi
 
@@ -40,6 +40,6 @@ Ang totoong rekomendasyon ay mula sa Quezon City hotspot at canopy snapshot. Par
 
 ## Mga kaugnay na pahina
 
-- [Canopy Analysis](/fil/canopy-analysis/): ang mga low-canopy zone sa likod ng maraming planting recommendation.
-- [Hotspots](/fil/hotspots/): ang heat reading na nagtatakda ng priority.
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): bakit hindi pa ipinapakita ang cooling estimate.
+- [Canopy Analysis](/docs/fil/canopy-analysis/): ang mga low-canopy zone sa likod ng maraming planting recommendation.
+- [Hotspots](/docs/fil/hotspots/): ang heat reading na nagtatakda ng priority.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): bakit hindi pa ipinapakita ang cooling estimate.

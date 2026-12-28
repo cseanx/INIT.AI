@@ -17,3 +17,4 @@ Disallow: /reset-password
 
 # Auth pages stay crawlable so their noindex directives can be read.
 Sitemap: https://www.initai.site/sitemap.xml
+Sitemap: https://www.initai.site/docs/sitemap-index.xml

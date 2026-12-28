@@ -25,7 +25,7 @@ May insight strip sa ilalim ng chart na inuulit ang built-up at tree-cover share
 
 ## Pinakamababang tree cover ayon sa barangay
 
-Nirarangkgo ng bar chart ang mga barangay na may pinakakaunting tree cover. Gamitin ito para makita kung saan maaabot ng replanting o shade intervention ang pinakamaraming exposed na lugar, pagkatapos ihambing ang mga barangay na iyon sa kanilang heat reading sa [Hotspots](/fil/hotspots/).
+Nirarangkgo ng bar chart ang mga barangay na may pinakakaunting tree cover. Gamitin ito para makita kung saan maaabot ng replanting o shade intervention ang pinakamaraming exposed na lugar, pagkatapos ihambing ang mga barangay na iyon sa kanilang heat reading sa [Hotspots](/docs/fil/hotspots/).
 
 ## Priority zone
 
@@ -44,5 +44,5 @@ Ang ibang lungsod ay may **Canopy values cover Quezon City only** card na may **
 
 ## Mga kaugnay na pahina
 
-- [Mitigation](/fil/mitigation/): ang mga interbensyong niraranggo mula sa heat at canopy data.
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): mga source dataset at ang caveat sa epoch.
+- [Mitigation](/docs/fil/mitigation/): ang mga interbensyong niraranggo mula sa heat at canopy data.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): mga source dataset at ang caveat sa epoch.

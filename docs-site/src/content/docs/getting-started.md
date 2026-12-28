@@ -12,7 +12,7 @@ Go to [www.initai.site](https://www.initai.site). You will land on the sign-in s
 - Enter your email and password, **or**
 - Choose one of the three **Demo access** buttons: **Admin**, **Analyst**, or **Coordinator**.
 
-The demo buttons sign you in instantly with a sample LGU account. See [Demo roles & access](/roles-and-demo/) for what each role represents.
+The demo buttons sign you in instantly with a sample LGU account. See [Demo roles & access](/docs/roles-and-demo/) for what each role represents.
 
 ## 2. Confirm you are in the Quezon City pilot
 
@@ -44,11 +44,11 @@ If you switch to Manila, Pasig, or Caloocan, INIT.AI does not borrow Quezon City
 
 ## 5. Optional: connect a wallet
 
-When you are ready to attest a report, use **Connect Wallet** in the top bar and choose a supported Stellar wallet. Keep the network on **Testnet** for this prototype. See [Wallets & verification](/wallets-and-verification/).
+When you are ready to attest a report, use **Connect Wallet** in the top bar and choose a supported Stellar wallet. Keep the network on **Testnet** for this prototype. See [Wallets & verification](/docs/wallets-and-verification/).
 
 ## Where to go next
 
-- [Workspace basics](/workspace-basics/): navigation, controls, and layout.
-- [Heat Map](/heat-map/): how to read satellite imagery and the inspector.
-- [Reports](/reports/): from draft to wallet-submitted attestation.
-- [Data sources & limits](/data-and-limits/): what the numbers can and cannot support.
+- [Workspace basics](/docs/workspace-basics/): navigation, controls, and layout.
+- [Heat Map](/docs/heat-map/): how to read satellite imagery and the inspector.
+- [Reports](/docs/reports/): from draft to wallet-submitted attestation.
+- [Data sources & limits](/docs/data-and-limits/): what the numbers can and cannot support.

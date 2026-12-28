@@ -41,6 +41,6 @@ A verified proof shows the report digest, transaction hash, wallet address, cont
 
 ## Related pages
 
-- [Wallets & verification](/wallets-and-verification/): how to create an attestation.
-- [Data sources & limits](/data-and-limits/): what the underlying data can support.
-- [Glossary](/glossary/): digest, ledger, attestation, and other terms.
+- [Wallets & verification](/docs/wallets-and-verification/): how to create an attestation.
+- [Data sources & limits](/docs/data-and-limits/): what the underlying data can support.
+- [Glossary](/docs/glossary/): digest, ledger, attestation, and other terms.

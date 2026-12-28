@@ -64,5 +64,5 @@ Sinasabi ng interface ang mga gap na ito sa halip na punuan ng gawa-gawang numer
 ## Tapat na label
 
 - Ang **TESTNET DEMO** ay nangangahulugang gumagamit ng Stellar Testnet ang prototype.
-- Ang **Prototype module** ay nangangahulugang preview lang ang screen, tulad ng [Climate Intelligence](/fil/climate-intelligence/).
+- Ang **Prototype module** ay nangangahulugang preview lang ang screen, tulad ng [Climate Intelligence](/docs/fil/climate-intelligence/).
 - Ang gitling o malinaw na "unavailable" message ay nangangahulugang walang nasusukat na value. Hindi ito estimate na zero.

@@ -67,7 +67,7 @@ Stellar transactions take a moment to confirm, and the backend verifies the tran
 
 ### My attestation failed
 
-Expand the failed row in [Transactions](/transactions/) to read the error. Common causes: the wallet was on the wrong network, the signature was rejected, the transaction did not invoke the expected contract function, or the report digest was already attested. If the report changed since the last proof, attest the new version as a revision.
+Expand the failed row in [Transactions](/docs/transactions/) to read the error. Common causes: the wallet was on the wrong network, the signature was rejected, the transaction did not invoke the expected contract function, or the report digest was already attested. If the report changed since the last proof, attest the new version as a revision.
 
 ### Why is there no transaction hash yet?
 
@@ -88,17 +88,17 @@ Sign-in is temporarily rate-limited after repeated failures. Wait for the countd
 
 ### I didn't receive a verification message
 
-Use **Resend verification email** on the sign-in screen when it appears, or resend from [Settings](/settings/). Depending on the prototype deployment, transactional email may not be configured; the interface will continue to show your email as unverified until it is confirmed.
+Use **Resend verification email** on the sign-in screen when it appears, or resend from [Settings](/docs/settings/). Depending on the prototype deployment, transactional email may not be configured; the interface will continue to show your email as unverified until it is confirmed.
 
 ### I lost the sidebar labels
 
-You are probably in the collapsed desktop rail. Hover an icon to see its label tooltip, or click the small chevron beneath the logo to expand. You can also turn off **Sidebar Collapse** in [Settings](/settings/).
+You are probably in the collapsed desktop rail. Hover an icon to see its label tooltip, or click the small chevron beneath the logo to expand. You can also turn off **Sidebar Collapse** in [Settings](/docs/settings/).
 
 ## Climate Intelligence
 
 ### Why doesn't the assistant answer my prompt?
 
-Climate Intelligence is a **prototype preview**. The send action is disabled, attachments and images are placeholders, and nothing you type is sent or stored. The [Mitigation](/mitigation/) page shows the real rule-based recommendations available today.
+Climate Intelligence is a **prototype preview**. The send action is disabled, attachments and images are placeholders, and nothing you type is sent or stored. The [Mitigation](/docs/mitigation/) page shows the real rule-based recommendations available today.
 
 ## Still stuck?
 

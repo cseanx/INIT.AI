@@ -6,7 +6,7 @@
 
 - [Home](https://www.initai.site/): Product overview, data sources, scope, limitations, and FAQ.
 - [Public proof verifier](https://www.initai.site/verify): Check an INIT.AI report digest, Stellar transaction hash, proof link, Stellar Expert URL, or proof receipt with Soroban `verify(hash)` readback on Stellar Testnet.
-- [User guide](https://docs.initai.site/): English and Filipino guides for the workspace, data sources, verification, and troubleshooting.
+- [User guide](https://www.initai.site/docs/): English and Filipino guides for the workspace, data sources, verification, and troubleshooting.
 - [API documentation](https://api.initai.site/docs): FastAPI/OpenAPI documentation for snapshots, reports, and public Stellar attestation lookups.
 
 ## Coverage and data sources

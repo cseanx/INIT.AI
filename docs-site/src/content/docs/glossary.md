@@ -92,7 +92,7 @@ Stellar's API for reading network and transaction data. INIT.AI's backend checks
 A block explorer for Stellar. Proof panels link to the transaction, wallet account, and contract on Stellar Expert.
 
 **Public proof index**
-INIT.AI's own lookup of recorded attestations, used alongside the independent contract readback on the [Verify a proof](/verify-a-proof/) page.
+INIT.AI's own lookup of recorded attestations, used alongside the independent contract readback on the [Verify a proof](/docs/verify-a-proof/) page.
 
 **Proof receipt**
 A downloadable JSON file summarizing a confirmed proof: digest, transaction hash, wallet, contract, ledger time, and revision link.
@@ -100,7 +100,7 @@ A downloadable JSON file summarizing a confirmed proof: digest, transaction hash
 ## Product terms
 
 **Prototype module**
-A screen shown for direction but not connected to live processing, such as [Climate Intelligence](/climate-intelligence/). The UI labels these explicitly.
+A screen shown for direction but not connected to live processing, such as [Climate Intelligence](/docs/climate-intelligence/). The UI labels these explicitly.
 
 **Wallet-submitted vs LGU-certified**
 A wallet-submitted proof is cryptographic evidence of a submission. An LGU certification would require an authorized human or institutional review process that this prototype does not claim.

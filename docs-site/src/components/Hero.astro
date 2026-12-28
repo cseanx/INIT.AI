@@ -5,8 +5,12 @@ const { title = data.title, tagline } = data.hero || {};
 const isNotFound = id === '404' || id.endsWith('/404');
 const isFilipino = locale === 'fil';
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const localePrefix = isFilipino ? '/fil' : '';
-const primaryHref = isNotFound ? `${localePrefix}/` : `${localePrefix}/getting-started/`;
+const primaryHref = isNotFound
+    ? `${base}${localePrefix}/`
+    : `${base}${localePrefix}/getting-started/`;
+const heroImageSrc = `${base}/assets/hero-dashboard.webp`;
 const primaryLabel = isNotFound
     ? isFilipino
         ? 'Bumalik sa gabay'
@@ -70,7 +74,7 @@ const metaProofs = isFilipino
                 <span class="guide-browser-url">www.initai.site/dashboard</span>
             </div>
             <img
-                src="/assets/hero-dashboard.webp"
+                src={heroImageSrc}
                 width="1440"
                 height="960"
                 alt={imageAlt}

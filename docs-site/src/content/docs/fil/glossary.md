@@ -92,7 +92,7 @@ Ang API ng Stellar para sa pagbasa ng network at transaction data. Sinusuri ng b
 Block explorer para sa Stellar. Nagli-link ang proof panel sa transaksyon, wallet account, at contract sa Stellar Expert.
 
 **Public proof index**
-Sariling lookup ng INIT.AI sa mga naitalang attestation, na ginagamit kasama ng independiyenteng contract readback sa [I-verify ang proof](/fil/verify-a-proof/) page.
+Sariling lookup ng INIT.AI sa mga naitalang attestation, na ginagamit kasama ng independiyenteng contract readback sa [I-verify ang proof](/docs/fil/verify-a-proof/) page.
 
 **Proof receipt**
 Naida-download na JSON file na nagbubuod sa confirmed proof: digest, transaction hash, wallet, contract, ledger time, at revision link.
@@ -100,7 +100,7 @@ Naida-download na JSON file na nagbubuod sa confirmed proof: digest, transaction
 ## Mga termino sa produkto
 
 **Prototype module**
-Screen na ipinapakita para sa direksyon pero hindi pa konektado sa live processing, tulad ng [Climate Intelligence](/fil/climate-intelligence/). Malinaw itong nila-label ng UI.
+Screen na ipinapakita para sa direksyon pero hindi pa konektado sa live processing, tulad ng [Climate Intelligence](/docs/fil/climate-intelligence/). Malinaw itong nila-label ng UI.
 
 **Wallet-submitted vs LGU-certified**
 Ang wallet-submitted proof ay cryptographic evidence ng isang submission. Ang LGU certification ay mangangailangan ng awtorisadong tao o institutional review process na hindi sinasabi ng prototype na ito.

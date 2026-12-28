@@ -71,7 +71,7 @@ docs/week-2/*.pptx
 
 /run.bat
 
-# docs subsite (docs.initai.site) build output
+# docs subsite (embedded at www.initai.site/docs) build output
 docs-site/node_modules/
 docs-site/dist/
 docs-site/.astro/

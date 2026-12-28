@@ -7,7 +7,7 @@ Ginagamit ng INIT.AI ang Stellar bilang verification layer, hindi bilang databas
 
 ## Mag-connect ng wallet
 
-1. Piliin ang **Connect Wallet** sa top bar (o mag-link ng wallet mula sa [Settings](/fil/settings/)).
+1. Piliin ang **Connect Wallet** sa top bar (o mag-link ng wallet mula sa [Settings](/docs/fil/settings/)).
 2. Pumili ng sinusuportahang Stellar wallet.
 3. Panatilihin ang network sa **Testnet** para sa prototype na ito. Hindi naka-deploy ang Mainnet para sa build na ito.
 4. I-approve ang wallet connection sa wallet extension o app.
@@ -25,7 +25,7 @@ Sa Settings (o Transactions), hihilingin ng **Link this wallet** na mag-sign ka 
 
 ## Pag-attest sa saved report
 
-1. Buksan ang saved report mula sa [Reports](/fil/reports/).
+1. Buksan ang saved report mula sa [Reports](/docs/fil/reports/).
 2. Tiyaking owner ka nito o isang LGU Administrator. Sila lang ang makakapag-attest nito.
 3. Pumunta sa **Stellar attestation** panel at piliin ang **Verify on Stellar**.
 4. Inihahanda ng INIT.AI ang attestation data, kasama ang digest na i-attest at ang nakaraang digest kapag revision ito.
@@ -74,6 +74,6 @@ Hindi kailanman napupunta on-chain ang content ng report, title ng report, panga
 
 ## Mga kaugnay na pahina
 
-- [Reports](/fil/reports/): paggawa at pag-edit sa report na i-attest.
-- [Transactions](/fil/transactions/): kasaysayan ng naka-link na wallet at attestation attempt.
-- [I-verify ang proof](/fil/verify-a-proof/): public verification nang hindi naka-sign in.
+- [Reports](/docs/fil/reports/): paggawa at pag-edit sa report na i-attest.
+- [Transactions](/docs/fil/transactions/): kasaysayan ng naka-link na wallet at attestation attempt.
+- [I-verify ang proof](/docs/fil/verify-a-proof/): public verification nang hindi naka-sign in.

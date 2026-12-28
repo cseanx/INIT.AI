@@ -25,7 +25,7 @@ An insight strip beneath the chart restates the city's built-up and tree-cover s
 
 ## Lowest tree cover by barangay
 
-The bar chart ranks the barangays with the least tree cover. Use it to spot where replanting or shade interventions would reach the most exposed areas, then compare those barangays with their heat readings on [Hotspots](/hotspots/).
+The bar chart ranks the barangays with the least tree cover. Use it to spot where replanting or shade interventions would reach the most exposed areas, then compare those barangays with their heat readings on [Hotspots](/docs/hotspots/).
 
 ## Priority zones
 
@@ -44,5 +44,5 @@ Other cities show a **Canopy values cover Quezon City only** card with a **Switc
 
 ## Related pages
 
-- [Mitigation](/mitigation/): the interventions ranked from heat and canopy data.
-- [Data sources & limits](/data-and-limits/): source datasets and the epoch caveat.
+- [Mitigation](/docs/mitigation/): the interventions ranked from heat and canopy data.
+- [Data sources & limits](/docs/data-and-limits/): source datasets and the epoch caveat.

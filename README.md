@@ -6,7 +6,7 @@
 
 [![Status](https://img.shields.io/badge/Status-Testnet_Alpha-18181b?style=flat-square)](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) [![Stellar](https://img.shields.io/badge/Stellar-Soroban-7D00FF?style=flat-square&logo=stellar&logoColor=white)](https://developers.stellar.org/docs/learn/fundamentals/contract-development) [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev) [![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev) [![FastAPI](https://img.shields.io/badge/FastAPI-0.1-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com) [![Rust](https://img.shields.io/badge/Rust-Soroban-dea584?style=flat-square&logo=rust&logoColor=black)](https://soroban.stellar.org) [![License](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
-[Live dApp](https://www.initai.site) · [User Guide](https://docs.initai.site) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
+[Live dApp](https://www.initai.site) · [User Guide](https://www.initai.site/docs) · [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3) · [Run Locally](#getting-started) · [Canonical Spec](#canonicalization-specification-initai-canonical-v1)
 
 > **Important:** The deployed INIT.AI instance runs on **Stellar Testnet**. The code is Mainnet-capable behind an explicit two-key opt-in, but **no Mainnet contract is deployed** and no production audit or official endorsement is claimed. Attestations are wallet-submitted, not LGU-certified. See [`contracts/soroban/MAINNET-RUNBOOK.md`](contracts/soroban/MAINNET-RUNBOOK.md).
 
@@ -28,12 +28,15 @@ npm run build      # typecheck + production build (outputs to dist/)
 npm run preview    # serve the production build
 ```
 
-The public user guide lives in [`docs-site/`](docs-site/) and builds independently for `docs.initai.site`:
+The public user guide lives in [`docs-site/`](docs-site/) and is served from the main site at `https://www.initai.site/docs` (the legacy `docs.initai.site` deployment redirects there). The root Vercel build embeds the guide into `dist/docs`:
 
 ```bash
-npm run docs:dev   # local guide at http://localhost:4321
-npm run docs:build # static build -> docs-site/dist
+npm run docs:dev     # local guide at http://localhost:4321/docs/
+npm run docs:build   # static build -> docs-site/dist (base /docs)
+npm run build:full   # app build + embedded docs -> dist/docs
 ```
+
+`npm run docs:embed` refreshes `dist/docs` after a frontend build; Vercel runs the equivalent via `scripts/embed-docs.mjs` and `vercel.json`.
 
 > Backend is deployed at `https://api.initai.site` — `npm run dev` can also run against it, but local backend development defaults to an isolated SQLite database. Never point a local `backend/.env` at the production Neon database; use a Neon dev branch instead. For local API/database work see [`backend/README.md`](backend/README.md).
 
@@ -42,9 +45,9 @@ npm run docs:build # static build -> docs-site/dist
 - `index.html` carries a unique title and meta description, canonical URL, Open Graph/Twitter cards, `robots`/`googlebot` directives, and JSON-LD structured data (`WebSite`, `Organization`, `WebApplication`, and `FAQPage`), plus a crawlable semantic fallback for non-JavaScript crawlers.
 - `/` is a public landing page covering capabilities, data sources, coverage, limitations, verification flow, LGU roles, and FAQ; signed-in users still redirect to `/dashboard`.
 - `/verify` is public and indexable with its own route title, description, and canonical URL. `/login`, `/register`, password/email flows, and authenticated workspace routes emit `noindex` directives.
-- `public/robots.txt`, `public/sitemap.xml`, `public/manifest.webmanifest`, and `public/llms.txt` publish crawl and discovery metadata. `docs-site/public/robots.txt` and `docs-site/public/llms.txt` cover the Starlight guide, whose build already emits `sitemap-index.xml`.
+- `public/robots.txt`, `public/sitemap.xml`, `public/manifest.webmanifest`, and `public/llms.txt` publish crawl and discovery metadata. The guide is embedded under `/docs` and exposes `/docs/sitemap-index.xml`; `docs-site/public/robots.txt` and `docs-site/public/llms.txt` point at the same canonical `/docs` URLs.
 - Stale-chunk failures reload once via `vite:preloadError`; the runtime error fallback sets `noindex, nofollow` and offers home/verify recovery links.
-- After deploying, refresh `https://www.initai.site/sitemap.xml` and `https://docs.initai.site/sitemap-index.xml` in Google Search Console and request indexing for `/` and `/verify` so the refreshed snippet replaces any cached error page.
+- After deploying, refresh `https://www.initai.site/sitemap.xml` and `https://www.initai.site/docs/sitemap-index.xml` in Google Search Console and request indexing for `/`, `/verify`, and `/docs/` so the refreshed snippet replaces any cached error page.
 
 ## Notes
 
@@ -703,7 +706,7 @@ No `benchmarks/reports/*.json` is committed - the tables above are the verifiabl
 |   |-- artifacts/                # Deployed WASM + SHA-256 checksum
 |   `-- deployments/              # Testnet deployment manifest
 |-- docs/                         # Weekly evidence, canonical spec, RPC errors, QA checklist, LGU guide
-|-- docs-site/                    # Astro Starlight user guide (docs.initai.site)
+|-- docs-site/                    # Astro Starlight user guide (embedded at www.initai.site/docs)
 |-- shared/                       # Shared canonical-v1 test vectors
 |-- scripts/                      # Week 2 production smoke script
 |-- tests/                        # Vitest frontend suites (137 tests, 20 files)
@@ -745,7 +748,7 @@ Quality Assurance
 
 # 9. Project Status
 
-INIT.AI is live as a Stellar Testnet prototype. The production deployment at [www.initai.site](https://www.initai.site), the API at [api.initai.site](https://api.initai.site/docs), and the user guide at [docs.initai.site](https://docs.initai.site) run the current workspace, real NCR pilot snapshots, and wallet-submitted attestation workflow.
+INIT.AI is live as a Stellar Testnet prototype. The production deployment at [www.initai.site](https://www.initai.site), the API at [api.initai.site](https://api.initai.site/docs), and the user guide at [www.initai.site/docs](https://www.initai.site/docs) run the current workspace, real NCR pilot snapshots, and wallet-submitted attestation workflow.
 
 **Live now**
 
@@ -756,7 +759,7 @@ INIT.AI is live as a Stellar Testnet prototype. The production deployment at [ww
 - Accounts, LGU roles, Argon2 authentication, email verification/reset, wallet linking, and transaction history.
 - Grounded Climate Intelligence assistant for every NCR city: Gemini free-tier phrasing when configured, deterministic rule fallback, persisted per-user chat history, accessible `@` mention autocomplete for barangays (PSGC) and stored reports (IDs), conversation memory for follow-ups, citation/number validation, exposure and 2019–2026 canopy-proxy answers with caveats, explicit out-of-scope refusals, and per-user daily quotas.
 - Mitigation tracking: planned, in-progress, and completed interventions per barangay with team-entered PHP budget, ownership, and optional links to saved reports; cooling impact and cost-effectiveness are not modeled.
-- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 228 backend tests, and 182 passing frontend tests.
+- Active v3 Testnet contract with committed WASM, checksum, deployment manifest, and CI: 15 contract tests, 228 backend tests, and 184 passing frontend tests.
 - Production usage: 13 on-chain attestations on v3 (3 smoke-test records + 9 production wallet-submitted attestations across 8 distinct wallets).
 
 **In progress / not yet available**

@@ -6,7 +6,7 @@ Reviewer-facing technical guide for the INIT.AI Stellar Testnet integration: how
 
 **Contract:** [`CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3`](https://stellar.expert/explorer/testnet/contract/CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3)
 
-**Live surfaces:** [dApp](https://www.initai.site) · [API docs](https://api.initai.site/docs) · [Public verifier](https://www.initai.site/verify) · [User guide](https://docs.initai.site)
+**Live surfaces:** [dApp](https://www.initai.site) · [API docs](https://api.initai.site/docs) · [Public verifier](https://www.initai.site/verify) · [User guide](https://www.initai.site/docs)
 
 ---
 
@@ -337,10 +337,10 @@ node scripts/week4-validate.mjs --out docs/week-4/validation-output.json
 
 | Layer | Platform | Notes |
 | --- | --- | --- |
-| Frontend | Vercel (`www.initai.site`) | React 19 + TypeScript + Vite + Tailwind 4; `/docs` redirects to `docs.initai.site` |
+| Frontend | Vercel (`www.initai.site`) | React 19 + TypeScript + Vite + Tailwind 4; embeds the user guide under `/docs` |
 | API | Vercel service (`api.initai.site`, region `sin1`) | FastAPI + SQLAlchemy + Pydantic; `experimentalServices` routing |
 | Database | Neon PostgreSQL/PostGIS | Local dev/tests use SQLite; never use production DB locally |
-| User guide | Vercel (`docs.initai.site`) | Astro Starlight site under `docs-site/` |
+| User guide | Static under `www.initai.site/docs` | Astro Starlight site under `docs-site/`, embedded at build time; legacy `docs.initai.site` redirects to `/docs` |
 | Contract | Stellar Testnet | Active v3 at `CCAV…NRX3`; artifact + manifest under `contracts/soroban/` |
 
 Environment variables and Mainnet runbook: [`backend/.env.example`](../backend/.env.example), [`.env.example`](../.env.example), and [`contracts/soroban/MAINNET-RUNBOOK.md`](../contracts/soroban/MAINNET-RUNBOOK.md).

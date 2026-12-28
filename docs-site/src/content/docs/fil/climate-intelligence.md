@@ -33,5 +33,5 @@ Naka-label ang pahina bilang **Prototype module** at inuulit ang honesty line sa
 
 ## Mga kaugnay na pahina
 
-- [Mitigation](/fil/mitigation/): ang totoong rule-based na rekomendasyong available ngayon.
-- [Mga pangunahing kaalaman sa workspace](/fil/workspace-basics/): kung saan nakapuwesto ang Climate Intelligence sa nabigasyon.
+- [Mitigation](/docs/fil/mitigation/): ang totoong rule-based na rekomendasyong available ngayon.
+- [Mga pangunahing kaalaman sa workspace](/docs/fil/workspace-basics/): kung saan nakapuwesto ang Climate Intelligence sa nabigasyon.

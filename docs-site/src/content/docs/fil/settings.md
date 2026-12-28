@@ -32,7 +32,7 @@ Mananatili kang naka-sign in sa kasalukuyang device, habang nagsi-sign out ang i
 
 Mag-link ng Stellar wallet para subaybayan ang mga report attestation nito sa INIT.AI. Pinapatunayan ng pag-link ang pagmamay-ari ng wallet gamit ang one-time signature. Hindi ito transaksyon, walang inililipat na pondo, at walang network fee. Awtomatiko ring naka-link ang wallet sa unang pagkakataong mag-attest ka ng report.
 
-Gamitin ang **View transaction history** para pumunta sa [Transactions](/fil/transactions/) at makita ang activity ng naka-link na wallet.
+Gamitin ang **View transaction history** para pumunta sa [Transactions](/docs/fil/transactions/) at makita ang activity ng naka-link na wallet.
 
 ## Appearance
 
@@ -45,5 +45,5 @@ Ipinapakita ng huling card ang bersyon ng app (**v0.1 Prototype**), developer cr
 
 ## Mga kaugnay na pahina
 
-- [Mga demo role at pag-access](/fil/roles-and-demo/): paggawa ng account at tulong sa sign-in.
-- [Mga pangunahing kaalaman sa workspace](/fil/workspace-basics/): paano nakakaapekto ang tema at sidebar sa workspace.
+- [Mga demo role at pag-access](/docs/fil/roles-and-demo/): paggawa ng account at tulong sa sign-in.
+- [Mga pangunahing kaalaman sa workspace](/docs/fil/workspace-basics/): paano nakakaapekto ang tema at sidebar sa workspace.

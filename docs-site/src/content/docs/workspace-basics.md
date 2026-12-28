@@ -47,7 +47,7 @@ Each page's subtitle and badges state whether the data is a real snapshot, a pil
 
 ## Theme and sidebar preference
 
-Open [Settings](/settings/) to switch between the dark obsidian theme and the light theme, or to start every session with the sidebar collapsed. The theme choice is saved in your browser preferences.
+Open [Settings](/docs/settings/) to switch between the dark obsidian theme and the light theme, or to start every session with the sidebar collapsed. The theme choice is saved in your browser preferences.
 
 ## Keyboard and accessibility
 

@@ -1,14 +1,11 @@
 {
+    "installCommand": "npm install && npm --prefix docs-site ci",
+    "buildCommand": "npm run build && node scripts/embed-docs.mjs",
     "redirects": [
         {
             "source": "/docs",
-            "destination": "https://docs.initai.site",
-            "permanent": false
-        },
-        {
-            "source": "/docs/:path*",
-            "destination": "https://docs.initai.site/:path*",
-            "permanent": false
+            "destination": "/docs/",
+            "permanent": true
         }
     ],
     "rewrites": [

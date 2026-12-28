@@ -4,7 +4,8 @@ import starlight from '@astrojs/starlight';
 
 // https://astro.build/config
 export default defineConfig({
-    site: 'https://docs.initai.site',
+    site: 'https://www.initai.site',
+    base: '/docs',
     integrations: [
         starlight({
             title: 'INIT.AI',

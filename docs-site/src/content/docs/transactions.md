@@ -54,5 +54,5 @@ The report title links to the saved report in read-only view so you can move fro
 
 ## Related pages
 
-- [Wallets & verification](/wallets-and-verification/): how attestation works.
-- [Reports](/reports/): report status and per-report proof panel.
+- [Wallets & verification](/docs/wallets-and-verification/): how attestation works.
+- [Reports](/docs/reports/): report status and per-report proof panel.

@@ -32,7 +32,7 @@ You stay signed in on the current device, while other sessions are signed out.
 
 Link a Stellar wallet to track its INIT.AI report attestations. Linking proves wallet ownership with a one-time signature. It is not a transaction, moves no funds, and costs no network fee. A wallet is also linked automatically the first time you attest a report.
 
-Use **View transaction history** to jump to [Transactions](/transactions/) for the linked wallet's activity.
+Use **View transaction history** to jump to [Transactions](/docs/transactions/) for the linked wallet's activity.
 
 ## Appearance
 
@@ -45,5 +45,5 @@ The final card shows the app version (**v0.1 Prototype**), the developer credit,
 
 ## Related pages
 
-- [Demo roles & access](/roles-and-demo/): account creation and sign-in help.
-- [Workspace basics](/workspace-basics/): how the theme and sidebar affect the workspace.
+- [Demo roles & access](/docs/roles-and-demo/): account creation and sign-in help.
+- [Workspace basics](/docs/workspace-basics/): how the theme and sidebar affect the workspace.

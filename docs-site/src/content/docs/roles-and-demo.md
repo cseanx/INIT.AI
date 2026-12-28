@@ -41,7 +41,7 @@ After registering, INIT.AI asks you to check your email for a verification link.
 2. Enter your account email.
 3. Use the reset code or link provided by the deployment to choose a new password.
 
-If you are already signed in, you can change your password from [Settings](/settings/) by entering your current password and a new password of at least 8 characters.
+If you are already signed in, you can change your password from [Settings](/docs/settings/) by entering your current password and a new password of at least 8 characters.
 
 ## Sign-in troubleshooting
 
@@ -51,4 +51,4 @@ If you are already signed in, you can change your password from [Settings](/sett
 
 ## Changing your details
 
-Open [Settings](/settings/) to update your display name, request an email address change, change your password, link a Stellar wallet, and adjust appearance preferences. Role and organization are read-only in this prototype.
+Open [Settings](/docs/settings/) to update your display name, request an email address change, change your password, link a Stellar wallet, and adjust appearance preferences. Role and organization are read-only in this prototype.

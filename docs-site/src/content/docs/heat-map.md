@@ -64,5 +64,5 @@ Use the on-map controls to zoom, reset the view, and toggle layers. The map is c
 
 ## Related pages
 
-- [Hotspots](/hotspots/): the full ranked list behind the map layer.
-- [Data sources & limits](/data-and-limits/): pixel resolution, clear-sky filtering, and severity rules.
+- [Hotspots](/docs/hotspots/): the full ranked list behind the map layer.
+- [Data sources & limits](/docs/data-and-limits/): pixel resolution, clear-sky filtering, and severity rules.

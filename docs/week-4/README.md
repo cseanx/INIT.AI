@@ -14,7 +14,7 @@ Reviewer-facing validation and evidence index for the INIT.AI Stellar Instawards
 | Live dApp | [https://www.initai.site](https://www.initai.site) |
 | Public verifier | [https://www.initai.site/verify](https://www.initai.site/verify) |
 | API documentation | [https://api.initai.site/docs](https://api.initai.site/docs) |
-| User guide | [https://docs.initai.site](https://docs.initai.site) |
+| User guide | [https://www.initai.site/docs](https://www.initai.site/docs) |
 | Evidence cut-off | 24 December 2026 |
 | Proof of Shipping | [PDF](INIT-AI-Week-4-Proof-of-Shipping.pdf) · [HTML source](proof-of-shipping.html) |
 | Live validation output | [`validation-output.json`](validation-output.json) (16/16 checks passing) |

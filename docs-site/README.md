@@ -1,15 +1,18 @@
-# INIT.AI User Guide (`docs.initai.site`)
+# INIT.AI User Guide (`www.initai.site/docs`)
 
 The public user manual for INIT.AI, built with [Astro Starlight](https://starlight.astro.build/). It is a static site with its own pages, search index, and styling, separate from the existing `docs/` evidence folder.
+
+The canonical guide URL is **https://www.initai.site/docs/**. The main app's Vercel build embeds `docs-site/dist` into `dist/docs` using `scripts/embed-docs.mjs`; the legacy `docs.initai.site` project redirects to the `/docs` path.
 
 ## Local development
 
 From the repository root:
 
 ```bash
-npm run docs:dev       # http://localhost:4321
-npm run docs:build     # production build -> docs-site/dist
+npm run docs:dev       # http://localhost:4321/docs/
+npm run docs:build     # production build -> docs-site/dist (base /docs)
 npm run docs:preview   # preview the production build
+npm run build:full     # app build + embedded docs under dist/docs
 ```
 
 Or from this folder:
@@ -19,10 +22,12 @@ npm install
 npm run dev
 ```
 
+`astro.config.mjs` sets `site: https://www.initai.site` and `base: /docs`. Internal guide links are authored under `/docs/...` so they resolve correctly under the main domain.
+
 ## Editing content
 
 - Pages live in `src/content/docs/`. Navigation groups are defined in `astro.config.mjs`.
-- The site is bilingual: English is the default locale at `/`, and Filipino translations live in `src/content/docs/fil/` at `/fil/`. UI strings are in `src/content/i18n/fil.json`, and sidebar labels are translated in `astro.config.mjs`.
+- The site is bilingual: English is the default locale at `/docs/`, and Filipino translations live in `src/content/docs/fil/` at `/docs/fil/`. UI strings are in `src/content/i18n/fil.json`, and sidebar labels are translated in `astro.config.mjs`.
 - Screenshots live in `src/assets/screenshots/` and are imported through relative Markdown paths. The home hero uses `public/assets/hero-dashboard.webp`.
 - The visual theme lives in `src/styles/custom.css`.
 - `src/components/` holds small Starlight overrides for the header brand (`SiteTitle.astro`), app/GitHub links (`SocialIcons.astro`), and home/404 hero (`Hero.astro`).
@@ -30,27 +35,9 @@ npm run dev
 
 ## Deployment on Vercel
 
-Create a **new** Vercel project from this repository, separate from the main app:
+The main `www.initai.site` Vercel project builds and embeds this guide; no separate docs deployment is required for the canonical URL. Root `vercel.json` runs `scripts/embed-docs.mjs`, which builds this guide with `base: /docs` and copies the output into `dist/docs`.
 
-| Setting | Value |
-| --- | --- |
-| Project name | `init-ai-docs` (or similar) |
-| Root directory | `docs-site` |
-| Framework preset | Astro |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Install command | `npm install` |
-
-`vercel.json` in this folder repeats the build and output settings.
-
-After the first deployment succeeds:
-
-1. Open the project's **Domains** settings.
-2. Add `docs.initai.site`.
-3. Follow Vercel's verification if prompted. `initai.site` is already on Vercel nameservers and `docs.initai.site` resolves to Vercel, so no DNS record usually needs to be created. If Vercel reports the domain is already attached to another project, remove it there first.
-4. HTTPS is issued automatically.
-
-Once live, the main app's `/docs` and `/docs/*` paths redirect to `https://docs.initai.site` (see the root `vercel.json`).
+The existing separate `docs-site` Vercel project (`init-ai-docs`) is retained only to redirect the legacy `docs.initai.site` domain to `https://www.initai.site/docs/...`.
 
 ## Scope and editorial rules
 

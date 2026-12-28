@@ -64,5 +64,5 @@ Mitigation recommendations are **rule-based** from measured p90 heat, tree cover
 ## Honest labels
 
 - **TESTNET DEMO** means the prototype is using Stellar Testnet.
-- **Prototype module** means the screen is a preview, as with [Climate Intelligence](/climate-intelligence/).
+- **Prototype module** means the screen is a preview, as with [Climate Intelligence](/docs/climate-intelligence/).
 - A dash or explicit "unavailable" message means there is no measured value. It is not an estimate of zero.

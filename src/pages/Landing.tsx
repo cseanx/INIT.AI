@@ -352,7 +352,7 @@ export default function Landing() {
                                     Open the public verifier
                                 </Link>
                                 <a
-                                    href="https://docs.initai.site/verify-a-proof/"
+                                    href={`${USER_GUIDE_URL}/verify-a-proof/`}
                                     target="_blank"
                                     rel="noreferrer"
                                     className={NAV_LINK_CLASSES}

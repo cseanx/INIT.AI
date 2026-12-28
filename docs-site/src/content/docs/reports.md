@@ -69,10 +69,10 @@ The **Stellar attestation** panel appears on saved reports. In short:
 
 Once confirmed, the panel shows the report digest, transaction hash, wallet address, contract ID, ledger time, and links to Stellar Expert. You can also **Download proof receipt** as a JSON file and open a public verification link at `/verify?hash=…`.
 
-For the full step-by-step, trust boundary, and troubleshooting, see [Wallets & verification](/wallets-and-verification/).
+For the full step-by-step, trust boundary, and troubleshooting, see [Wallets & verification](/docs/wallets-and-verification/).
 
 ## Related pages
 
-- [Wallets & verification](/wallets-and-verification/): connecting a wallet and signing an attestation.
-- [Verify a proof](/verify-a-proof/): checking a report without an account.
-- [Transactions](/transactions/): the audit trail of attestation attempts.
+- [Wallets & verification](/docs/wallets-and-verification/): connecting a wallet and signing an attestation.
+- [Verify a proof](/docs/verify-a-proof/): checking a report without an account.
+- [Transactions](/docs/transactions/): the audit trail of attestation attempts.

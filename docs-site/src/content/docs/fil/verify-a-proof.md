@@ -41,6 +41,6 @@ Ipinapakita ng verified proof ang report digest, transaction hash, wallet addres
 
 ## Mga kaugnay na pahina
 
-- [Mga wallet at verification](/fil/wallets-and-verification/): paano gumawa ng attestation.
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): ano ang kayang suportahan ng underlying data.
-- [Talasalitaan](/fil/glossary/): digest, ledger, attestation, at iba pang termino.
+- [Mga wallet at verification](/docs/fil/wallets-and-verification/): paano gumawa ng attestation.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): ano ang kayang suportahan ng underlying data.
+- [Talasalitaan](/docs/fil/glossary/): digest, ledger, attestation, at iba pang termino.

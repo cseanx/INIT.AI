@@ -1,2 +1,2 @@
-/** Public user guide hosted as a separate static site on Vercel. */
-export const USER_GUIDE_URL = 'https://docs.initai.site';
+/** Public user guide embedded under the main site's /docs path. */
+export const USER_GUIDE_URL = 'https://www.initai.site/docs';

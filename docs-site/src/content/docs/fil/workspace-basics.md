@@ -47,7 +47,7 @@ Sinasabi ng subtitle at badge ng bawat pahina kung ang data ay totoong snapshot,
 
 ## Tema at sidebar preference
 
-Buksan ang [Settings](/fil/settings/) para lumipat sa pagitan ng dark obsidian theme at light theme, o para simulan ang bawat session na naka-collapse ang sidebar. Naka-save ang napiling tema sa browser preferences.
+Buksan ang [Settings](/docs/fil/settings/) para lumipat sa pagitan ng dark obsidian theme at light theme, o para simulan ang bawat session na naka-collapse ang sidebar. Naka-save ang napiling tema sa browser preferences.
 
 ## Keyboard at accessibility
 

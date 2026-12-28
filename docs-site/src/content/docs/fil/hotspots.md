@@ -33,7 +33,7 @@ Piliin ang kahit anong row para buksan ang reading nito. Kasama sa rail ang:
 - Canopy share, built-up share, at area kung available
 - Pagbabago mula sa nakaraang period kapag may naunang snapshot
 - Ang pangunahing heat driver
-- Mga mungkahing interbensyon na naka-link sa logic ng [Mitigation](/fil/mitigation/)
+- Mga mungkahing interbensyon na naka-link sa logic ng [Mitigation](/docs/fil/mitigation/)
 - Ang susunod na mas mainit at mas malamig na barangay sa city ranking, para ma-step through ang distribution
 
 ## Relatibo sa lungsod ang severity
@@ -48,6 +48,6 @@ Ang severity label ay quantile ng **kasalukuyang Quezon City snapshot**, hindi a
 
 ## Mga kaugnay na pahina
 
-- [Heat Map](/fil/heat-map/): tingnan ang hotspot layer sa konteksto ng mapa.
-- [Mitigation](/fil/mitigation/): mga interbensyon mula sa hotspot at canopy snapshot.
-- [Mga source ng data at limitasyon](/fil/data-and-limits/): ang buong method at mga caveat.
+- [Heat Map](/docs/fil/heat-map/): tingnan ang hotspot layer sa konteksto ng mapa.
+- [Mitigation](/docs/fil/mitigation/): mga interbensyon mula sa hotspot at canopy snapshot.
+- [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): ang buong method at mga caveat.

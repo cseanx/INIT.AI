@@ -67,7 +67,7 @@ May sandaling bago mag-confirm ang mga transaksyon sa Stellar, at vine-verify ng
 
 ### Nabigo ang attestation ko
 
-I-expand ang failed row sa [Transactions](/fil/transactions/) para basahin ang error. Karaniwang dahilan: mali ang network ng wallet, tinanggihan ang signature, hindi tinawag ng transaksyon ang inaasahang contract function, o na-attest na ang report digest. Kapag nagbago ang report mula noong huling proof, i-attest ang bagong bersyon bilang revision.
+I-expand ang failed row sa [Transactions](/docs/fil/transactions/) para basahin ang error. Karaniwang dahilan: mali ang network ng wallet, tinanggihan ang signature, hindi tinawag ng transaksyon ang inaasahang contract function, o na-attest na ang report digest. Kapag nagbago ang report mula noong huling proof, i-attest ang bagong bersyon bilang revision.
 
 ### Bakit wala pang transaction hash?
 
@@ -88,17 +88,17 @@ Pansamantalang naka-rate-limit ang sign-in pagkatapos ng paulit-ulit na pagkabig
 
 ### Hindi ako nakatanggap ng verification message
 
-Gamitin ang **Resend verification email** sa sign-in screen kapag lumitaw ito, o mag-resend mula sa [Settings](/fil/settings/). Depende sa deployment ng prototype, maaaring hindi pa naka-configure ang transactional email; patuloy na ipapakitang unverified ang email mo sa interface hanggang makumpirma ito.
+Gamitin ang **Resend verification email** sa sign-in screen kapag lumitaw ito, o mag-resend mula sa [Settings](/docs/fil/settings/). Depende sa deployment ng prototype, maaaring hindi pa naka-configure ang transactional email; patuloy na ipapakitang unverified ang email mo sa interface hanggang makumpirma ito.
 
 ### Nawala ang label ng sidebar
 
-Malamang nasa collapsed desktop rail ka. I-hover ang icon para makita ang label tooltip, o i-click ang maliit na chevron sa ilalim ng logo para i-expand. Maaari mo ring i-off ang **Sidebar Collapse** sa [Settings](/fil/settings/).
+Malamang nasa collapsed desktop rail ka. I-hover ang icon para makita ang label tooltip, o i-click ang maliit na chevron sa ilalim ng logo para i-expand. Maaari mo ring i-off ang **Sidebar Collapse** sa [Settings](/docs/fil/settings/).
 
 ## Climate Intelligence
 
 ### Bakit hindi sumasagot ang assistant sa prompt ko?
 
-**Prototype preview** lang ang Climate Intelligence. Naka-disable ang send action, placeholder lang ang attachment at image, at walang ipinapadala o iniimbak na kahit anong ita-type mo. Ipinapakita ng [Mitigation](/fil/mitigation/) page ang totoong rule-based na rekomendasyong available ngayon.
+**Prototype preview** lang ang Climate Intelligence. Naka-disable ang send action, placeholder lang ang attachment at image, at walang ipinapadala o iniimbak na kahit anong ita-type mo. Ipinapakita ng [Mitigation](/docs/fil/mitigation/) page ang totoong rule-based na rekomendasyong available ngayon.
 
 ## Hindi pa rin maayos?
 
