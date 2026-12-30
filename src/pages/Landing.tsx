@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { USER_GUIDE_URL } from '../links';
@@ -7,56 +8,138 @@ import {
     INDEX_ROBOTS,
     usePageSeo,
 } from '../hooks/usePageSeo';
+import Card from '../components/common/Card';
+import { atlasColorAt, atlasGradientCss } from '../utils/atlas';
+import {
+    LANDING_QC,
+    type LandingBarangay,
+    type LandingSeverity,
+} from './landingQcData';
+import './Landing.css';
 
 const API_DOCS_URL = 'https://api.initai.site/docs';
 const GITHUB_URL = 'https://github.com/cseanx/INIT.AI';
+const SOROBAN_CONTRACT =
+    'CCAVDEWZ4K46CNDZQNHWJMNDFXIU4257EVB7HO62Z7OEPCL24RO2NRX3';
 
-const FEATURES = [
+type LayerKey = 'heat' | 'canopy' | 'priority';
+
+const LAYERS: Array<{
+    key: LayerKey;
+    label: string;
+    representative: string;
+}> = [
+    { key: 'heat', label: 'Heat field', representative: 'Santo Domingo' },
+    { key: 'canopy', label: 'Canopy change', representative: 'Old Capitol Site' },
+    { key: 'priority', label: 'Priority zones', representative: 'Lourdes' },
+];
+
+const HEAT_FILLS: Record<'critical' | 'high' | 'moderate' | 'none', string> = {
+    critical: '#ff2d55',
+    high: '#ff8c42',
+    moderate: 'rgba(255, 210, 63, .82)',
+    none: '#2d2b33',
+};
+
+const LEGENDS: Record<
+    LayerKey,
+    Array<{ label: string; color?: string; gradient?: string }>
+> = {
+    heat: [
+        { label: 'Critical', color: '#ff2d55' },
+        { label: 'High', color: '#ff8c42' },
+        { label: 'Moderate', color: 'rgba(255, 210, 63, .85)' },
+        { label: 'Below threshold', color: '#2d2b33' },
+    ],
+    canopy: [{ label: 'Canopy proxy cover · 0–60%', gradient: atlasGradientCss('canopy') }],
+    priority: [
+        { label: 'Priority hotspot', color: '#ff2d55' },
+        { label: 'Other active hotspot', color: 'rgba(255, 140, 66, .72)' },
+        { label: 'Below threshold', color: '#2d2b33' },
+    ],
+};
+
+const SOURCES = [
     {
-        icon: 'fa-earth-americas',
-        title: 'Heat Map',
-        body: 'NASA GIBS MODIS Aqua daily and 8-day land-surface temperature over Metro Manila and Oriental Mindoro barangays, with a fixed 28–42°C scale, day/night and cadence controls, and inspector readings.',
+        name: 'NASA MODIS Aqua',
+        detail: '8-day daytime land-surface temperature, QC_Day clear-sky filtering; p90 per barangay.',
     },
     {
-        icon: 'fa-location-dot',
-        title: 'Hotspot ranking',
-        body: 'Rank barangays by p90 land-surface temperature, residents exposed from WorldPop 2020, and canopy cover using city-relative severity thresholds.',
+        name: 'ESA WorldCover 2021',
+        detail: 'Land-cover reference for tree cover and built-up shares.',
     },
     {
-        icon: 'fa-tree',
-        title: 'Canopy analysis',
-        body: 'ESA WorldCover 2021 tree cover plus a 2019–2026 Sentinel-2 dry-season canopy proxy explorer, with validation, method, and caveats shown in context.',
+        name: 'Sentinel-2 L2A',
+        detail: '2019–2026 dry-season canopy proxy at 40 m, with validation caveats in context.',
     },
     {
-        icon: 'fa-seedling',
-        title: 'Mitigation planning',
-        body: 'Rule-based cooling actions from measured heat and canopy data, plus tracked planned, in-progress, and completed interventions with budgets and owners.',
+        name: 'WorldPop 2020',
+        detail: 'Population exposure grouped by barangay heat severity.',
     },
     {
-        icon: 'fa-wand-magic-sparkles',
-        title: 'Climate Intelligence',
-        body: 'A grounded assistant that answers from NCR and Oriental Mindoro snapshots with citations, conversation history, report and barangay mentions, and explicit out-of-scope refusals.',
+        name: 'PSA/NAMRIA',
+        detail: 'Barangay boundary polygons for Metro Manila and Oriental Mindoro.',
     },
     {
-        icon: 'fa-file-lines',
-        title: 'Verifiable reports',
-        body: 'Compose reports from pinned snapshots, export or print receipts, and record wallet-submitted SHA-256 attestations with revision history on Stellar Testnet.',
+        name: 'Stellar Testnet',
+        detail: 'Soroban registry for wallet-submitted report digests.',
     },
 ];
 
-const DATA_SOURCES = [
-    'NASA MODIS Aqua MYD11A2 8-day daytime land-surface temperature with QC_Day clear-sky filtering; p90 per barangay on PSA/NAMRIA boundaries.',
-    'ESA WorldCover 2021 land cover and a 2019–2026 Sentinel-2 dry-season canopy proxy with published validation caveats.',
-    'WorldPop 2020 population exposure grouped by barangay heat severity.',
-    'Stellar Testnet Soroban contract recording wallet-submitted report digests, submitter, ledger time, and optional previous hash.',
+const MODULES = [
+    {
+        title: 'Heat Map',
+        body: 'NASA GIBS MODIS Aqua daily and 8-day land-surface temperature over Metro Manila and Oriental Mindoro barangays, on a fixed 28–42°C scale with day/night and cadence controls and an inspector reading.',
+        meta: 'MODIS Aqua · 1 km · 28–42°C',
+    },
+    {
+        title: 'Hotspot ranking',
+        body: 'Rank barangays by p90 land-surface temperature, WorldPop 2020 residents exposed, and canopy cover using city-relative severity thresholds.',
+        meta: 'p90 LST · WorldPop 2020 · city quantiles',
+    },
+    {
+        title: 'Canopy analysis',
+        body: 'ESA WorldCover 2021 tree cover plus a 2019–2026 Sentinel-2 dry-season canopy proxy explorer, with validation, method, and caveats shown in context.',
+        meta: 'WorldCover · Sentinel-2 · 40 m',
+    },
+    {
+        title: 'Mitigation planning',
+        body: 'Rule-based cooling actions from measured heat and canopy data, plus tracked planned, in-progress, and completed interventions with budgets, dates, and owners.',
+        meta: 'Action rules · tracked projects',
+    },
+    {
+        title: 'Climate Intelligence',
+        body: 'A grounded assistant that answers from NCR and Oriental Mindoro snapshots with citations, conversation history, report and barangay mentions, and explicit out-of-scope refusals.',
+        meta: 'Grounded Q&A · citations · refusals',
+    },
+    {
+        title: 'Verifiable reports',
+        body: 'Compose reports from pinned snapshots, export or print receipts, and record wallet-submitted SHA-256 attestations with revision history on Stellar Testnet.',
+        meta: 'SHA-256 · Stellar Testnet · Soroban',
+    },
 ];
 
 const LIMITS = [
-    'The live pilot covers the 17 LGUs of Metro Manila (NCR) and 15 LGUs of Oriental Mindoro (2,141 barangays total); Quezon City is the primary demo dataset. Other regions are future work.',
-    'A 1 km MODIS pixel is not a barangay sensor. Clear-sky coverage varies, and severity thresholds are city-relative quantiles, not an absolute standard.',
-    'Cooling impact and cooling-per-peso are not modeled. Tracked mitigation projects are entered records, not verified outcomes.',
-    'A wallet-submitted attestation proves a digest existed at a ledger time. It does not certify the science or represent official LGU certification.',
-    'The live deployment runs on Stellar Testnet. No Mainnet contract, production audit, or official endorsement is claimed.',
+    {
+        label: 'Coverage',
+        text: 'The live pilot covers the 17 LGUs of Metro Manila (NCR) and 15 LGUs of Oriental Mindoro (2,141 barangays total); Quezon City is the primary demo dataset. Other regions are future work.',
+    },
+    {
+        label: 'Scale',
+        text: 'A 1 km MODIS pixel is not a barangay sensor. Clear-sky coverage varies, and severity thresholds are city-relative quantiles, not an absolute standard.',
+    },
+    {
+        label: 'Impact',
+        text: 'Cooling impact and cooling-per-peso are not modeled. Tracked mitigation projects are entered records, not verified outcomes.',
+    },
+    {
+        label: 'Proof',
+        text: 'A wallet-submitted attestation proves a digest existed at a ledger time. It does not certify the science or represent official LGU certification.',
+    },
+    {
+        label: 'Network',
+        text: 'The live deployment runs on Stellar Testnet. No Mainnet contract, production audit, or official endorsement is claimed.',
+    },
 ];
 
 const ROLES = [
@@ -104,17 +187,74 @@ const FAQS = [
     },
 ];
 
-const NAV_LINK_CLASSES =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold text-[#ddd] transition hover:bg-white/8 hover:text-white';
-const PRIMARY_CTA_CLASSES =
-    'report-cta inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border-none px-5 text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)]';
-const SECONDARY_CTA_CLASSES =
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-white/12 bg-white/[.05] px-5 text-[13px] font-semibold text-white transition duration-200 hover:bg-white/10';
-const SECTION_CARD_CLASSES =
-    'rounded-[22px] border border-white/8 bg-white/[.04] p-5 backdrop-blur-xl sm:p-6';
+function severityLabel(severity: LandingSeverity): string {
+    if (severity === 'critical') return 'Critical hotspot';
+    if (severity === 'high') return 'High hotspot';
+    if (severity === 'moderate') return 'Moderate hotspot';
+    return 'Below hotspot threshold';
+}
+
+function fillForLayer(barangay: LandingBarangay, layer: LayerKey): string {
+    if (layer === 'heat') {
+        return HEAT_FILLS[barangay.sev ?? 'none'];
+    }
+    if (layer === 'canopy') {
+        const t = Math.max(0, Math.min(1, (barangay.c26 ?? 0) / 60));
+        return atlasColorAt('canopy', Math.pow(t, 0.68));
+    }
+    if (barangay.priority) return '#ff2d55';
+    return barangay.sev ? 'rgba(255, 140, 66, .72)' : '#2d2b33';
+}
+
+function formatDelta(value: number | null): string {
+    if (value == null) return 'Unavailable';
+    const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+    return `${sign}${Math.abs(value).toFixed(1)} pp`;
+}
+
+function formatPeriod(start: string, end: string): string {
+    const startDate = new Date(`${start}T00:00:00Z`);
+    const endDate = new Date(`${end}T00:00:00Z`);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+        return `${start} → ${end}`;
+    }
+    const day = new Intl.DateTimeFormat('en-PH', {
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+    });
+    return `${day.format(startDate)} – ${day.format(endDate)}, ${endDate.getUTCFullYear()}`;
+}
+
+function compactNumber(value: number | null): string {
+    if (value == null) return '—';
+    return value.toLocaleString('en-US');
+}
 
 export default function Landing() {
     const { user, loading } = useAuth();
+    const [layer, setLayer] = useState<LayerKey>('heat');
+    const [hoveredPsgc, setHoveredPsgc] = useState<string | null>(null);
+    const [pinnedPsgc, setPinnedPsgc] = useState<string | null>(null);
+    const [pausedByPointer, setPausedByPointer] = useState(false);
+    const [autoCycle, setAutoCycle] = useState(true);
+    const [reduceMotion, setReduceMotion] = useState(false);
+    const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+    const byPsgc = useMemo(
+        () => new Map(LANDING_QC.barangays.map((item) => [item.psgc, item])),
+        [],
+    );
+    const byName = useMemo(
+        () => new Map(LANDING_QC.barangays.map((item) => [item.name, item])),
+        [],
+    );
+    const layerDefinition = LAYERS.find((item) => item.key === layer) ?? LAYERS[0];
+    const selectedBarangay =
+        (hoveredPsgc ? byPsgc.get(hoveredPsgc) : null) ??
+        (pinnedPsgc ? byPsgc.get(pinnedPsgc) : null) ??
+        byName.get(layerDefinition.representative) ??
+        LANDING_QC.barangays[0];
 
     usePageSeo({
         title: DEFAULT_SEO_TITLE,
@@ -123,419 +263,774 @@ export default function Landing() {
         robots: INDEX_ROBOTS,
     });
 
+    useEffect(() => {
+        const revealItems = Array.from(
+            document.querySelectorAll<HTMLElement>('.landing-root .landing-reveal'),
+        );
+        if (!('IntersectionObserver' in window)) {
+            revealItems.forEach((item) => item.classList.add('is-inview'));
+            return;
+        }
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-inview');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+        );
+        revealItems.forEach((item) => observer.observe(item));
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const update = () => setReduceMotion(media.matches);
+        update();
+        media.addEventListener('change', update);
+        return () => media.removeEventListener('change', update);
+    }, []);
+
+    useEffect(() => {
+        if (reduceMotion || !autoCycle || pausedByPointer) return;
+        const timer = window.setInterval(() => {
+            setLayer((current) => {
+                const index = LAYERS.findIndex((item) => item.key === current);
+                return LAYERS[(index + 1) % LAYERS.length].key;
+            });
+        }, 6500);
+        return () => window.clearInterval(timer);
+    }, [autoCycle, pausedByPointer, reduceMotion]);
+
+    useEffect(() => {
+        setPinnedPsgc(null);
+        setHoveredPsgc(null);
+    }, [layer]);
+
     if (!loading && user) {
         return <Navigate to="/dashboard" replace />;
     }
 
-    return (
-        <div className="background fixed inset-0 overflow-y-auto">
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.03)_1px,transparent_1px)] bg-[size:50px_50px]"
-            ></div>
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -left-24 top-[-140px] h-[620px] w-[620px] rounded-full bg-[rgba(var(--accent-glow),.2)] blur-[120px]"
-            ></div>
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-[220px] -right-[120px] h-[620px] w-[620px] rounded-full bg-[rgba(var(--accent-glow),.12)] blur-[120px]"
-            ></div>
+    function selectLayer(next: LayerKey) {
+        setLayer(next);
+        setAutoCycle(false);
+    }
 
+    function pinBarangay(psgc: string) {
+        setPinnedPsgc(psgc);
+        setAutoCycle(false);
+    }
+
+    const readoutBlocks = selectedBarangay
+        ? [
+              {
+                  label: 'Inspecting · Quezon City',
+                  value: selectedBarangay.name,
+                  note:
+                      layer === 'heat'
+                          ? selectedBarangay.driver || severityLabel(selectedBarangay.sev)
+                          : layer === 'canopy'
+                            ? `WorldCover 2021 reference ${selectedBarangay.tree.toFixed(1)}%`
+                            : selectedBarangay.priority
+                              ? 'Priority hotspot'
+                              : severityLabel(selectedBarangay.sev),
+              },
+              layer === 'canopy'
+                  ? {
+                        label: 'Canopy proxy · 2026',
+                        value: `${selectedBarangay.c26?.toFixed(1) ?? '—'}%`,
+                        note: 'Sentinel-2 dry-season proxy',
+                    }
+                  : {
+                        label: 'p90 surface temperature',
+                        value:
+                            selectedBarangay.p90 != null
+                                ? `${selectedBarangay.p90.toFixed(1)}°C`
+                                : '—',
+                        note: severityLabel(selectedBarangay.sev),
+                    },
+              layer === 'canopy'
+                  ? {
+                        label: 'Change · 2021→2026',
+                        value: formatDelta(selectedBarangay.chg),
+                        note: 'Percentage points',
+                    }
+                  : {
+                        label: 'Residents exposed',
+                        value: compactNumber(selectedBarangay.pop),
+                        note: 'WorldPop 2020 estimate',
+                    },
+          ]
+        : [];
+
+    const mapAriaLabel = selectedBarangay
+        ? `${layerDefinition.label} map of Quezon City barangays from the pilot snapshot. Highlighted: ${selectedBarangay.name}, ${severityLabel(selectedBarangay.sev)}.`
+        : `${layerDefinition.label} map of Quezon City barangays from the pilot snapshot.`;
+
+    return (
+        <div className="background landing-root fixed inset-0 overflow-y-auto">
             <a href="#main-content" className="skip-link">
                 Skip to main content
             </a>
 
-            <div className="relative z-10 mx-auto w-full max-w-[1120px] px-4 pb-8 pt-5 sm:px-6 sm:pb-12 sm:pt-7">
-                <header className="flex flex-wrap items-center justify-between gap-3">
-                    <Link
-                        to="/"
-                        className="flex min-w-0 items-center gap-3 rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                        aria-label="INIT.AI home"
-                    >
-                        <span className="logo-circle flex h-12 w-12 shrink-0 items-center justify-center">
-                            <img
-                                src="/assets/images/logo.svg"
-                                alt=""
-                                width={48}
-                                height={48}
-                                className="h-full w-full object-contain drop-shadow-[0_0_14px_rgba(var(--accent-glow),.35)]"
-                            />
-                        </span>
-                        <span className="min-w-0">
-                            <span className="block text-[17px] font-bold leading-none">
-                                INIT.AI
-                            </span>
-                            <span className="mt-1 block text-[12px] text-[#999]">
-                                Urban Intelligence Platform
-                            </span>
+            <header className="landing-header">
+                <div className="landing-header-inner">
+                    <Link to="/" className="landing-brand" aria-label="INIT.AI home">
+                        <img
+                            src="/assets/images/logo.svg"
+                            alt=""
+                            width={44}
+                            height={44}
+                            className="landing-brand-mark"
+                        />
+                        <span className="landing-brand-copy">
+                            <strong>INIT.AI</strong>
+                            <span>Urban Intelligence Platform</span>
                         </span>
                     </Link>
 
-                    <nav
-                        aria-label="Public navigation"
-                        className="flex flex-wrap items-center gap-1"
-                    >
-                        <Link to="/verify" className={NAV_LINK_CLASSES}>
+                    <nav className="landing-nav" aria-label="Page sections">
+                        <a href="#workspace">Workspace</a>
+                        <a href="#proof">Proof</a>
+                        <a href="#evidence">Evidence</a>
+                        <a href="#faq">FAQ</a>
+                    </nav>
+
+                    <div className="landing-header-actions">
+                        <Link to="/verify" className="landing-header-link">
                             Verify a proof
                         </Link>
-                        <a
-                            href={USER_GUIDE_URL}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={NAV_LINK_CLASSES}
+                        <Link
+                            to="/login"
+                            className="report-cta landing-btn-primary landing-btn-primary--small"
                         >
-                            User guide
-                            <i
-                                className="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-70"
-                                aria-hidden="true"
-                            ></i>
-                        </a>
-                        <Link to="/login" className={`${PRIMARY_CTA_CLASSES} ml-1`}>
                             Sign in
+                            <i className="fa-solid fa-arrow-right" aria-hidden="true"></i>
                         </Link>
-                    </nav>
-                </header>
+                    </div>
+                </div>
+            </header>
 
-                <main id="main-content">
-                    <section className="mt-10 grid items-center gap-8 lg:mt-16 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-12">
-                        <div>
-                            <h1 className="text-[36px] font-bold leading-[1.04] tracking-[-.025em] sm:text-[48px]">
-                                Urban heat intelligence for{' '}
-                                <span className="text-accent">Philippine cities</span>.
+            <main id="main-content" className="landing-main">
+                <div className="landing-wrap">
+                    <section className="landing-hero" aria-labelledby="landing-title">
+                        <div className="landing-hero-copy">
+                            <h1 id="landing-title" className="landing-title">
+                                <span className="landing-title-line">
+                                    <span>Heat has</span>
+                                </span>
+                                <span className="landing-title-line">
+                                    <span>
+                                        an <em>address.</em>
+                                    </span>
+                                </span>
                             </h1>
-                            <p className="mt-4 max-w-[62ch] text-[15px] leading-relaxed text-[#bbb]">
-                                INIT.AI turns NASA MODIS land-surface temperature,
-                                ESA canopy data, and WorldPop exposure into
-                                barangay-level heat maps, mitigation plans, and
-                                reports whose integrity can be independently
-                                checked on Stellar.
+                            <p className="landing-lede">
+                                INIT.AI turns NASA satellite heat, canopy, and
+                                population data into barangay-level decisions for
+                                Philippine cities — and reports whose integrity
+                                anyone can re-check.
                             </p>
-                            <div className="mt-6 flex flex-wrap gap-3">
-                                <Link to="/login" className={PRIMARY_CTA_CLASSES}>
+                            <div className="landing-actions">
+                                <Link
+                                    to="/login"
+                                    className="report-cta landing-btn-primary"
+                                >
                                     Sign in to workspace
                                     <i
-                                        className="fa-solid fa-arrow-right text-[11px]"
+                                        className="fa-solid fa-arrow-right"
                                         aria-hidden="true"
                                     ></i>
                                 </Link>
-                                <Link to="/verify" className={SECONDARY_CTA_CLASSES}>
+                                <Link to="/verify" className="landing-btn-secondary">
                                     <i
-                                        className="fa-solid fa-shield-halved text-[12px] text-accent"
+                                        className="fa-solid fa-shield-halved"
                                         aria-hidden="true"
                                     ></i>
                                     Verify a report proof
                                 </Link>
                             </div>
-                            <p className="mt-4 max-w-[62ch] text-[12px] leading-relaxed text-[#999]">
-                                NCR + Oriental Mindoro pilot: 32 LGUs,
-                                2,141 barangays · Quezon City demo dataset ·
-                                Wallet-submitted attestations on Stellar Testnet.
+                            <p className="landing-hero-meta">
+                                <span>Metro Manila + Oriental Mindoro pilot · 32 LGUs · 2,141 barangays</span>
+                                <span>Quezon City demo dataset</span>
+                                <span>Wallet-submitted attestations on Stellar Testnet</span>
                             </p>
                         </div>
 
-                        <figure className="min-w-0">
-                            <div className="rounded-[22px] border border-white/10 bg-white/[.04] p-2 shadow-[0_20px_60px_rgba(0,0,0,.35)] backdrop-blur-2xl">
-                                <img
-                                    src="/assets/images/preview_image.png"
-                                    alt="INIT.AI dashboard showing the Quezon City heat briefing, p90 temperature, priority hotspots, and canopy-versus-heat chart"
-                                    width={1200}
-                                    height={630}
-                                    loading="eager"
-                                    decoding="async"
-                                    className="aspect-[1200/630] w-full rounded-[16px] border border-white/8 object-cover"
-                                />
-                            </div>
-                            <figcaption className="mt-3 text-[12px] leading-relaxed text-[#999]">
-                                Quezon City heat briefing: MODIS land-surface
-                                temperature, canopy proxy, and priority hotspots
-                                from real pilot snapshots.
-                            </figcaption>
-                        </figure>
-                    </section>
-
-                    <section className="mt-14 sm:mt-20" aria-labelledby="features-title">
-                        <h2
-                            id="features-title"
-                            className="text-[26px] font-bold leading-tight tracking-[-.02em] sm:text-[32px]"
-                        >
-                            What INIT.AI does
-                        </h2>
-                        <p className="mt-3 max-w-[68ch] text-[14px] leading-relaxed text-[#bbb]">
-                            One workspace for the full local climate loop: see
-                            where heat concentrates, understand the drivers,
-                            decide what to do, and publish evidence that others
-                            can re-check.
-                        </p>
-                        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {FEATURES.map((feature) => (
-                                <article key={feature.title} className={SECTION_CARD_CLASSES}>
-                                    <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[rgba(var(--accent-glow),.14)] text-[15px] text-accent">
-                                        <i
-                                            className={`fa-solid ${feature.icon}`}
-                                            aria-hidden="true"
-                                        ></i>
+                        <Card className="landing-field" particleCount={0}>
+                            <div className="landing-field-head">
+                                <div className="landing-field-meta">
+                                    <span className="landing-snapshot-status">
+                                        <span className="landing-pulse-dot" aria-hidden="true"></span>
+                                        Quezon City pilot snapshot
                                     </span>
-                                    <h3 className="mt-3 text-[16px] font-semibold">
-                                        {feature.title}
-                                    </h3>
-                                    <p className="mt-2 text-[13px] leading-relaxed text-[#bbb]">
-                                        {feature.body}
-                                    </p>
+                                    <span className="landing-meta-sep" aria-hidden="true">
+                                        /
+                                    </span>
+                                    <span>
+                                        {formatPeriod(
+                                            LANDING_QC.snapshot.periodStart,
+                                            LANDING_QC.snapshot.periodEnd,
+                                        )}
+                                    </span>
+                                </div>
+                                <div
+                                    className="landing-layer-tabs"
+                                    role="group"
+                                    aria-label="Map layer"
+                                >
+                                    {LAYERS.map((item) => (
+                                        <button
+                                            key={item.key}
+                                            type="button"
+                                            aria-pressed={layer === item.key}
+                                            onClick={() => selectLayer(item.key)}
+                                            className="landing-layer-tab"
+                                        >
+                                            {item.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div
+                                className="landing-map-shell"
+                                onPointerEnter={() => setPausedByPointer(true)}
+                                onPointerLeave={() => {
+                                    setPausedByPointer(false);
+                                    setHoveredPsgc(null);
+                                }}
+                            >
+                                <svg
+                                    className="landing-map-svg"
+                                    viewBox={LANDING_QC.viewBox}
+                                    role="img"
+                                    aria-label={mapAriaLabel}
+                                >
+                                    <g
+                                        className="landing-map-paths"
+                                        onPointerLeave={() => setHoveredPsgc(null)}
+                                    >
+                                        {LANDING_QC.barangays.map((barangay, index) => (
+                                            <path
+                                                key={barangay.psgc}
+                                                d={barangay.d}
+                                                className={`landing-map-path ${
+                                                    selectedBarangay?.psgc === barangay.psgc
+                                                        ? 'is-selected'
+                                                        : ''
+                                                }`}
+                                                fill={fillForLayer(barangay, layer)}
+                                                style={{
+                                                    animationDelay: `${Math.min(
+                                                        index * 6,
+                                                        780,
+                                                    )}ms`,
+                                                }}
+                                                onPointerEnter={() =>
+                                                    setHoveredPsgc(barangay.psgc)
+                                                }
+                                                onClick={() => pinBarangay(barangay.psgc)}
+                                            />
+                                        ))}
+                                    </g>
+                                    {selectedBarangay ? (
+                                        <>
+                                            <path
+                                                d={selectedBarangay.d}
+                                                className="landing-map-outline"
+                                                fill="none"
+                                            />
+                                            <g
+                                                aria-hidden="true"
+                                                transform={`translate(${selectedBarangay.cx} ${selectedBarangay.cy})`}
+                                            >
+                                                <circle
+                                                    r="10"
+                                                    className="landing-map-ping"
+                                                    fill="none"
+                                                    stroke="#ffffff"
+                                                    strokeWidth="1"
+                                                />
+                                                <circle
+                                                    r="3.1"
+                                                    fill="#ffffff"
+                                                    stroke="rgba(7,6,7,.85)"
+                                                    strokeWidth="1"
+                                                />
+                                            </g>
+                                        </>
+                                    ) : null}
+                                </svg>
+                                <div className="landing-map-scan" aria-hidden="true" />
+                            </div>
+
+                            <div
+                                className="landing-map-legend"
+                                role="group"
+                                aria-label="Map legend"
+                            >
+                                {LEGENDS[layer].map((item) =>
+                                    item.gradient ? (
+                                        <div
+                                            key={item.label}
+                                            className="landing-legend-scale"
+                                        >
+                                            <span>{item.label}</span>
+                                            <span
+                                                className="landing-legend-bar"
+                                                style={{ background: item.gradient }}
+                                                aria-hidden="true"
+                                            ></span>
+                                        </div>
+                                    ) : (
+                                        <span key={item.label} className="landing-legend-item">
+                                            <span
+                                                className="landing-legend-swatch"
+                                                style={{ background: item.color }}
+                                                aria-hidden="true"
+                                            ></span>
+                                            {item.label}
+                                        </span>
+                                    ),
+                                )}
+                                <span className="landing-map-hint">
+                                    Hover or tap a barangay to inspect.
+                                </span>
+                            </div>
+
+                            <div
+                                className="landing-readout"
+                                role="group"
+                                aria-label="Selected barangay readout"
+                            >
+                                {readoutBlocks.map((block) => (
+                                    <div key={block.label} className="landing-readout-block">
+                                        <span className="landing-readout-label">
+                                            {block.label}
+                                        </span>
+                                        <strong className="landing-readout-value">
+                                            {block.value}
+                                        </strong>
+                                        <span className="landing-readout-note">
+                                            {block.note}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </Card>
+                    </section>
+                </div>
+
+                <div className="landing-source-band">
+                    <div className="landing-wrap landing-source-inner">
+                        <span className="landing-source-label">Built from</span>
+                        <div className="landing-source-grid">
+                            {SOURCES.map((source) => (
+                                <span key={source.name} className="landing-source-item">
+                                    {source.name}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="landing-wrap">
+                    <section
+                        id="workspace"
+                        className="landing-section landing-modules"
+                        aria-labelledby="workspace-title"
+                    >
+                        <div className="landing-modules-intro landing-reveal">
+                            <h2 id="workspace-title" className="landing-section-title">
+                                One workspace, from satellite pass to public
+                                record.
+                            </h2>
+                            <p className="landing-section-lede">
+                                See where heat concentrates, understand the
+                                drivers, decide what to do, and publish evidence
+                                that others can re-check — without stitching six
+                                tools together.
+                            </p>
+                            <p className="landing-modules-note">
+                                Built for the full local climate loop in Metro
+                                Manila, with Quezon City as the working demo
+                                dataset.
+                            </p>
+                        </div>
+
+                        <div className="landing-module-list">
+                            {MODULES.map((module) => (
+                                <article
+                                    key={module.title}
+                                    className="landing-module landing-reveal"
+                                >
+                                    <h3>{module.title}</h3>
+                                    <p>{module.body}</p>
+                                    <span className="landing-module-meta">
+                                        {module.meta}
+                                    </span>
                                 </article>
                             ))}
                         </div>
                     </section>
 
-                    <section className="mt-14 sm:mt-20" aria-labelledby="verification-title">
-                        <div className={`${SECTION_CARD_CLASSES} sm:p-8`}>
-                            <h2
-                                id="verification-title"
-                                className="text-[26px] font-bold leading-tight tracking-[-.02em] sm:text-[30px]"
-                            >
-                                Verifiable reports, without overclaiming
+                    <section
+                        id="proof"
+                        className="landing-section landing-proof"
+                        aria-labelledby="proof-title"
+                    >
+                        <div className="landing-proof-grid">
+                        <div className="landing-proof-copy landing-reveal">
+                            <h2 id="proof-title" className="landing-section-title">
+                                A report you can re-check.
                             </h2>
-                            <p className="mt-3 max-w-[68ch] text-[14px] leading-relaxed text-[#bbb]">
+                            <p className="landing-section-lede">
                                 Reports are hashed from their canonical payload
                                 and may be attested by a wallet on Stellar
                                 Testnet. Anyone can re-run the check — no login
                                 required.
                             </p>
-                            <ol className="mt-6 grid gap-4 md:grid-cols-3">
-                                {[
-                                    {
-                                        step: '1',
-                                        title: 'Hash the report',
-                                        body: 'INIT.AI computes a SHA-256 digest from the canonical report payload, including its pinned snapshot provenance.',
-                                    },
-                                    {
-                                        step: '2',
-                                        title: 'Sign and submit',
-                                        body: 'A Stellar wallet signs the attestation transaction. The Soroban registry stores the digest, submitter, time, and optional previous hash.',
-                                    },
-                                    {
-                                        step: '3',
-                                        title: 'Verify independently',
-                                        body: 'Paste a digest, transaction hash, or receipt at /verify to run a verify(hash) readback against Stellar Testnet.',
-                                    },
-                                ].map((item) => (
-                                    <li
-                                        key={item.step}
-                                        className="rounded-[16px] border border-white/8 bg-white/[.03] p-4"
-                                    >
-                                        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(var(--accent-glow),.35)] bg-[rgba(var(--accent-glow),.12)] text-[12px] font-semibold tabular-nums text-accent">
-                                            {item.step}
-                                        </span>
-                                        <h3 className="mt-3 text-[15px] font-semibold">
-                                            {item.title}
-                                        </h3>
-                                        <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#bbb]">
-                                            {item.body}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ol>
-                            <p className="mt-5 flex items-start gap-2 rounded-[14px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-3 text-[12.5px] leading-relaxed text-[#ffb03a]">
-                                <i
-                                    className="fa-solid fa-circle-info mt-0.5 text-[12px]"
-                                    aria-hidden="true"
-                                ></i>
-                                <span>
-                                    The chain proves existence, not truth. An
-                                    attestation proves a wallet submitted a
-                                    digest at a time; it does not certify the
-                                    science or represent LGU endorsement.
-                                </span>
-                            </p>
-                            <div className="mt-5 flex flex-wrap gap-3">
-                                <Link to="/verify" className={SECONDARY_CTA_CLASSES}>
+
+                            <div className="landing-proof-boundary">
+                                <div className="landing-boundary-line">
+                                    <span className="landing-boundary-label">
+                                        What it proves
+                                    </span>
+                                    <span>
+                                        A specific report digest was recorded by
+                                        a wallet at a ledger time, and can be
+                                        checked against its revision history.
+                                    </span>
+                                </div>
+                                <div className="landing-boundary-line">
+                                    <span className="landing-boundary-label landing-boundary-label--not">
+                                        What it does not
+                                    </span>
+                                    <span>
+                                        It does not certify the science or
+                                        represent official LGU endorsement.
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="landing-proof-actions">
+                                <Link
+                                    to="/verify"
+                                    className="landing-btn-secondary"
+                                >
+                                    <i
+                                        className="fa-solid fa-shield-halved"
+                                        aria-hidden="true"
+                                    ></i>
                                     Open the public verifier
                                 </Link>
                                 <a
                                     href={`${USER_GUIDE_URL}/verify-a-proof/`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className={NAV_LINK_CLASSES}
+                                    className="landing-text-link"
                                 >
-                                    Read how verification works
+                                    How verification works
                                     <i
-                                        className="fa-solid fa-arrow-up-right-from-square text-[10px] opacity-70"
+                                        className="fa-solid fa-arrow-up-right-from-square"
                                         aria-hidden="true"
                                     ></i>
                                 </a>
                             </div>
                         </div>
-                    </section>
 
-                    <section className="mt-14 sm:mt-20" aria-labelledby="data-title">
-                        <h2
-                            id="data-title"
-                            className="text-[26px] font-bold leading-tight tracking-[-.02em] sm:text-[32px]"
-                        >
-                            Data, coverage, and honest limits
-                        </h2>
-                        <p className="mt-3 max-w-[68ch] text-[14px] leading-relaxed text-[#bbb]">
-                            Every claim in INIT.AI traces to a dataset, report,
-                            or ledger entry — and the gaps are stated plainly.
-                        </p>
-                        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-                            <article className={SECTION_CARD_CLASSES}>
-                                <h3 className="text-[16px] font-semibold">
-                                    Satellite data and coverage
-                                </h3>
-                                <ul className="mt-3 space-y-2.5">
-                                    {DATA_SOURCES.map((item) => (
-                                        <li
-                                            key={item}
-                                            className="flex items-start gap-2 text-[13px] leading-relaxed text-[#bbb]"
-                                        >
-                                            <i
-                                                className="fa-solid fa-satellite mt-0.5 text-[12px] text-accent"
+                        <div className="landing-reveal landing-reveal-delay-1">
+                            <Card className="landing-proof-card" particleCount={0}>
+                                <div className="landing-proof-head">
+                                    <span className="landing-proof-title">
+                                        Report attestation
+                                    </span>
+                                    <span className="landing-network">
+                                        <span
+                                            className="landing-network-dot"
+                                            aria-hidden="true"
+                                        ></span>
+                                        Stellar Testnet
+                                    </span>
+                                </div>
+
+                                <div className="landing-proof-trace">
+                                    <div className="landing-trace-rail" aria-hidden="true">
+                                        <span className="landing-trace-line"></span>
+                                    </div>
+                                    <ol className="landing-proof-steps">
+                                        <li className="landing-proof-step">
+                                            <span
+                                                className="landing-step-marker"
                                                 aria-hidden="true"
-                                            ></i>
-                                            <span>{item}</span>
+                                            ></span>
+                                            <div>
+                                                <h3>Hash the report</h3>
+                                                <p>
+                                                    INIT.AI computes a SHA-256
+                                                    digest from the canonical
+                                                    report payload, including its
+                                                    pinned snapshot provenance.
+                                                </p>
+                                            </div>
                                         </li>
-                                    ))}
-                                </ul>
-                            </article>
-                            <article className={SECTION_CARD_CLASSES}>
-                                <h3 className="text-[16px] font-semibold">
-                                    What INIT.AI does not claim
-                                </h3>
-                                <ul className="mt-3 space-y-2.5">
-                                    {LIMITS.map((item) => (
-                                        <li
-                                            key={item}
-                                            className="flex items-start gap-2 text-[13px] leading-relaxed text-[#bbb]"
-                                        >
-                                            <i
-                                                className="fa-solid fa-circle-exclamation mt-0.5 text-[12px] text-[#ffb03a]"
+                                        <li className="landing-proof-step">
+                                            <span
+                                                className="landing-step-marker"
                                                 aria-hidden="true"
-                                            ></i>
-                                            <span>{item}</span>
+                                            ></span>
+                                            <div>
+                                                <h3>Sign and submit</h3>
+                                                <p>
+                                                    A Stellar wallet signs the
+                                                    attestation transaction. The
+                                                    Soroban registry stores the
+                                                    digest, submitter, time, and
+                                                    optional previous hash.
+                                                </p>
+                                            </div>
                                         </li>
-                                    ))}
-                                </ul>
-                            </article>
+                                        <li className="landing-proof-step">
+                                            <span
+                                                className="landing-step-marker"
+                                                aria-hidden="true"
+                                            ></span>
+                                            <div>
+                                                <h3>Verify independently</h3>
+                                                <p>
+                                                    Paste a digest, transaction
+                                                    hash, or receipt at /verify
+                                                    to run a verify(hash)
+                                                    readback against Stellar
+                                                    Testnet.
+                                                </p>
+                                            </div>
+                                        </li>
+                                    </ol>
+                                </div>
+
+                                <div className="landing-proof-foot">
+                                    <span title={SOROBAN_CONTRACT}>
+                                        Contract {SOROBAN_CONTRACT.slice(0, 6)}…
+                                        {SOROBAN_CONTRACT.slice(-4)}
+                                    </span>
+                                    <span>Prototype · Testnet only</span>
+                                </div>
+                            </Card>
+                        </div>
                         </div>
                     </section>
 
-                    <section className="mt-14 sm:mt-20" aria-labelledby="roles-title">
-                        <h2
-                            id="roles-title"
-                            className="text-[26px] font-bold leading-tight tracking-[-.02em] sm:text-[32px]"
-                        >
-                            Built for LGU teams
-                        </h2>
-                        <div className="mt-6 grid gap-4 md:grid-cols-3">
+                    <section
+                        id="evidence"
+                        className="landing-section landing-evidence"
+                        aria-labelledby="evidence-title"
+                    >
+                        <div className="landing-section-head landing-reveal">
+                            <h2 id="evidence-title" className="landing-section-title">
+                                Evidence first. Then the boundary.
+                            </h2>
+                            <p className="landing-section-lede">
+                                Every claim in INIT.AI traces to a dataset,
+                                report, or ledger entry — and the gaps are stated
+                                plainly.
+                            </p>
+                        </div>
+
+                        <div className="landing-evidence-grid">
+                            <div className="landing-evidence-col landing-reveal">
+                                <h3>Sources in the pilot</h3>
+                                <p className="landing-evidence-note">
+                                    Satellite, population, and boundary inputs
+                                    behind the current Metro Manila and Oriental Mindoro snapshots.
+                                </p>
+                                <dl className="landing-evidence-list">
+                                    {SOURCES.map((source) => (
+                                        <div
+                                            key={`source-${source.name}`}
+                                            className="landing-evidence-row"
+                                        >
+                                            <dt>{source.name}</dt>
+                                            <dd>{source.detail}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </div>
+
+                            <div className="landing-evidence-col landing-reveal landing-reveal-delay-1">
+                                <h3>What INIT.AI does not claim</h3>
+                                <p className="landing-evidence-note">
+                                    Prototype honesty is part of the product,
+                                    not fine print.
+                                </p>
+                                <dl className="landing-evidence-list">
+                                    {LIMITS.map((limit) => (
+                                        <div
+                                            key={limit.label}
+                                            className="landing-evidence-row landing-evidence-row--limit"
+                                        >
+                                            <dt>{limit.label}</dt>
+                                            <dd>{limit.text}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section
+                        className="landing-section landing-roles"
+                        aria-labelledby="roles-title"
+                    >
+                        <div className="landing-section-head landing-reveal">
+                            <h2 id="roles-title" className="landing-section-title">
+                                Built for the people who act on it.
+                            </h2>
+                        </div>
+                        <div className="landing-roles-grid landing-reveal">
                             {ROLES.map((role) => (
-                                <article key={role.title} className={SECTION_CARD_CLASSES}>
-                                    <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/[.06] text-[14px] text-[#ddd]">
-                                        <i
-                                            className={`fa-solid ${role.icon}`}
-                                            aria-hidden="true"
-                                        ></i>
-                                    </span>
-                                    <h3 className="mt-3 text-[15px] font-semibold">
-                                        {role.title}
-                                    </h3>
-                                    <p className="mt-2 text-[13px] leading-relaxed text-[#bbb]">
-                                        {role.body}
-                                    </p>
+                                <article key={role.title} className="landing-role">
+                                    <i
+                                        className={`fa-solid ${role.icon} landing-role-icon`}
+                                        aria-hidden="true"
+                                    ></i>
+                                    <h3>{role.title}</h3>
+                                    <p>{role.body}</p>
                                 </article>
                             ))}
                         </div>
                     </section>
 
-                    <section className="mt-14 sm:mt-20" aria-labelledby="faq-title">
-                        <h2
-                            id="faq-title"
-                            className="text-[26px] font-bold leading-tight tracking-[-.02em] sm:text-[32px]"
-                        >
-                            Frequently asked questions
-                        </h2>
-                        <div className={`${SECTION_CARD_CLASSES} mt-6 sm:p-8`}>
-                            <dl className="grid gap-x-8 gap-y-5 md:grid-cols-2">
-                                {FAQS.map((faq) => (
-                                    <div key={faq.question}>
-                                        <dt className="text-[14px] font-semibold leading-snug">
-                                            {faq.question}
-                                        </dt>
-                                        <dd className="mt-1.5 text-[13px] leading-relaxed text-[#bbb]">
-                                            {faq.answer}
-                                        </dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </div>
-                    </section>
-
-                    <section className="mt-14 overflow-hidden rounded-[24px] border border-[rgba(var(--accent-glow),.3)] bg-[rgba(var(--accent-glow),.1)] p-6 sm:mt-20 sm:p-8">
-                        <div className="flex flex-wrap items-center justify-between gap-5">
-                            <div>
-                                <h2 className="text-[24px] font-bold leading-tight tracking-[-.02em] sm:text-[28px]">
-                                    Start with the NCR and Oriental Mindoro pilot
-                                </h2>
-                                <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-[#bbb]">
-                                    Sign in to explore Quezon City, Calapan
-                                    City, and other pilot LGUs' heat and canopy
-                                    data, or check a report proof without an account.
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap gap-3">
-                                <Link to="/login" className={PRIMARY_CTA_CLASSES}>
-                                    Sign in
-                                </Link>
-                                <Link to="/verify" className={SECONDARY_CTA_CLASSES}>
-                                    Verify a proof
-                                </Link>
-                            </div>
-                        </div>
-                    </section>
-                </main>
-
-                <footer className="mt-12 border-t border-white/8 pt-6 sm:mt-16">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-[12px] leading-relaxed text-[#999]">
-                            INIT.AI — Urban Intelligence Platform · Stellar
-                            Testnet prototype · Wallet-submitted attestations,
-                            not LGU certification.
-                        </p>
-                        <nav
-                            aria-label="Resources"
-                            className="flex flex-wrap gap-x-4 gap-y-2 text-[12.5px]"
-                        >
-                            <Link to="/verify" className="text-accent hover:underline">
-                                Public verifier
-                            </Link>
+                    <section
+                        id="faq"
+                        className="landing-section landing-faq"
+                        aria-labelledby="faq-title"
+                    >
+                        <div className="landing-faq-intro landing-reveal">
+                            <h2 id="faq-title" className="landing-section-title">
+                                Questions worth asking before a pilot.
+                            </h2>
+                            <p className="landing-section-lede">
+                                Coverage, sources, verification, and the limits
+                                of a wallet-submitted attestation.
+                            </p>
                             <a
                                 href={USER_GUIDE_URL}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-accent hover:underline"
+                                className="landing-text-link landing-faq-guide"
                             >
-                                User guide
+                                Read the user guide
+                                <i
+                                    className="fa-solid fa-arrow-up-right-from-square"
+                                    aria-hidden="true"
+                                ></i>
                             </a>
-                            <a
-                                href={API_DOCS_URL}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-accent hover:underline"
+                        </div>
+
+                        <div className="landing-faq-list landing-reveal landing-reveal-delay-1">
+                            {FAQS.map((faq, index) => {
+                                const open = openFaq === index;
+                                const panelId = `landing-faq-panel-${index}`;
+                                const triggerId = `landing-faq-trigger-${index}`;
+                                return (
+                                    <div
+                                        key={faq.question}
+                                        className={`landing-faq-item ${
+                                            open ? 'is-open' : ''
+                                        }`}
+                                    >
+                                        <h3 className="landing-faq-question">
+                                            <button
+                                                type="button"
+                                                id={triggerId}
+                                                aria-expanded={open}
+                                                aria-controls={panelId}
+                                                onClick={() =>
+                                                    setOpenFaq(open ? null : index)
+                                                }
+                                                className="landing-faq-trigger"
+                                            >
+                                                <span>{faq.question}</span>
+                                                <span
+                                                    className="landing-faq-icon"
+                                                    aria-hidden="true"
+                                                ></span>
+                                            </button>
+                                        </h3>
+                                        <div
+                                            id={panelId}
+                                            role="region"
+                                            aria-labelledby={triggerId}
+                                            aria-hidden={!open}
+                                            className="landing-faq-panel"
+                                        >
+                                            <div className="landing-faq-panel-inner">
+                                                <p>{faq.answer}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                </div>
+
+                <section className="landing-closer" aria-labelledby="closer-title">
+                    <div className="landing-wrap landing-closer-inner landing-reveal">
+                        <h2 id="closer-title" className="landing-closer-title">
+                            Start with <em>Quezon City.</em>
+                        </h2>
+                        <p className="landing-closer-copy">
+                            The NCR and Oriental Mindoro pilot is live on Stellar
+                            Testnet. Sign in to explore Quezon City, Calapan
+                            City, and other pilot LGUs' heat and canopy data, or
+                            check a report proof without an account.
+                        </p>
+                        <div className="landing-actions">
+                            <Link
+                                to="/login"
+                                className="report-cta landing-btn-primary"
                             >
-                                API docs
-                            </a>
-                            <a
-                                href={GITHUB_URL}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-accent hover:underline"
-                            >
-                                GitHub
-                            </a>
-                        </nav>
+                                Sign in to workspace
+                                <i
+                                    className="fa-solid fa-arrow-right"
+                                    aria-hidden="true"
+                                ></i>
+                            </Link>
+                            <Link to="/verify" className="landing-btn-secondary">
+                                Verify a report proof
+                            </Link>
+                        </div>
                     </div>
-                </footer>
-            </div>
+                </section>
+            </main>
+
+            <footer className="landing-footer">
+                <div className="landing-wrap landing-footer-inner">
+                    <p className="landing-footer-copy">
+                        INIT.AI — Urban Intelligence Platform · Stellar Testnet
+                        prototype · Wallet-submitted attestations, not LGU
+                        certification.
+                    </p>
+                    <nav aria-label="Resources" className="landing-footer-links">
+                        <Link to="/verify">Public verifier</Link>
+                        <a href={USER_GUIDE_URL} target="_blank" rel="noreferrer">
+                            User guide
+                        </a>
+                        <a href={API_DOCS_URL} target="_blank" rel="noreferrer">
+                            API docs
+                        </a>
+                        <a href={GITHUB_URL} target="_blank" rel="noreferrer">
+                            GitHub
+                        </a>
+                    </nav>
+                </div>
+            </footer>
         </div>
     );
 }
