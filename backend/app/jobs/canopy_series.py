@@ -1,4 +1,4 @@
-"""Annual Sentinel-2 dry-season canopy proxy for NCR (2019-2026).
+"""Annual Sentinel-2 dry-season canopy proxy for a pilot region (2019-2026).
 
 ESA WorldCover 2021 remains the reference static canopy map for the hotspot
 workflow. This module builds a separate annual proxy series for the Canopy
@@ -9,15 +9,16 @@ Explorer and 2025/2026 monitoring:
 * Sentinel-2 processing baseline >= 04.00 adds a +1000 BOA offset; it is
   removed before computing NDVI.
 * An NDVI threshold is calibrated against ESA WorldCover 2021's tree class
-  on NCR pixels. The same threshold is applied to every year so the proxy
-  series is internally consistent; 2021 proxy values are also validated at
-  barangay level against the WorldCover 2021 reference map.
+  on the region's pixels. The same threshold is applied to every year so the
+  proxy series is internally consistent; 2021 proxy values are also validated
+  at barangay level against the WorldCover 2021 reference map.
 * Values are screening estimates, not an official tree-cover census. Year to
   year differences include phenology, atmosphere, and cloud-mask noise.
 
-Annual NDVI composites for historical years (<= 2025) are cached under
-``backend/.cache/canopy``; set ``INITAI_CANOPY_CACHE=0`` to force recompute or
-``INITAI_CANOPY_CACHE_ALL=1`` to cache 2026 as well (useful for local runs).
+Annual NDVI composites for historical years (<= 2025) are cached under the
+region's cache directory in ``backend/.cache/canopy``; set
+``INITAI_CANOPY_CACHE=0`` to force recompute or ``INITAI_CANOPY_CACHE_ALL=1``
+to cache 2026 as well (useful for local runs).
 """
 
 from __future__ import annotations
@@ -138,11 +139,13 @@ def _overlap_fraction(item: Any, bbox: tuple[float, float, float, float]) -> flo
     return ((ix1 - ix0) * (iy1 - iy0)) / bbox_area if bbox_area else 0.0
 
 
-def _sentinel_items(year: int) -> list[Any]:
+def _sentinel_items(
+    year: int, bbox: tuple[float, float, float, float] = NCR_BBOX
+) -> list[Any]:
     client = Client.open(STAC_URL)
     search = client.search(
         collections=["sentinel-2-l2a"],
-        bbox=NCR_BBOX,
+        bbox=bbox,
         datetime=f"{year}-{SEASON_START}/{year}-{SEASON_END}",
         limit=100,
         query={"eo:cloud_cover": {"lt": CLOUD_COVER_LIMIT}},
@@ -161,9 +164,9 @@ def _sentinel_items(year: int) -> list[Any]:
                 item.id,
             ),
         )
-        # MGRS tiles that only graze the NCR bounding box do not need the same
-        # number of scenes as the two main tiles covering almost all of NCR.
-        fraction = max(_overlap_fraction(item, NCR_BBOX) for item in items)
+        # MGRS tiles that only graze the region bounding box do not need the
+        # same number of scenes as tiles covering most of the region.
+        fraction = max(_overlap_fraction(item, bbox) for item in items)
         limit = (
             SLIVER_SCENES_PER_TILE
             if fraction < 0.05
@@ -249,9 +252,16 @@ def _read_scene(
     return row0, row1, col0, col1, ndvi
 
 
-def _composite(year: int, grid: CanopyGrid) -> YearComposite:
-    cache_meta = CACHE_DIR / f"ndvi_{year}.json"
-    cache_arrays = CACHE_DIR / f"ndvi_{year}.npz"
+def _composite(
+    year: int,
+    grid: CanopyGrid,
+    *,
+    bbox: tuple[float, float, float, float] = NCR_BBOX,
+    cache_dir: Path = CACHE_DIR,
+    region_label: str = "NCR",
+) -> YearComposite:
+    cache_meta = cache_dir / f"ndvi_{year}.json"
+    cache_arrays = cache_dir / f"ndvi_{year}.npz"
     if _cache_enabled(year) and cache_meta.exists() and cache_arrays.exists():
         try:
             metadata = json.loads(cache_meta.read_text(encoding="utf-8"))
@@ -271,9 +281,11 @@ def _composite(year: int, grid: CanopyGrid) -> YearComposite:
         except (OSError, ValueError, KeyError):
             pass
 
-    selected = _sentinel_items(year)
+    selected = _sentinel_items(year, bbox)
     if not selected:
-        raise RuntimeError(f"No Sentinel-2 L2A scenes found for NCR in {year} Jan-May")
+        raise RuntimeError(
+            f"No Sentinel-2 L2A scenes found for {region_label} in {year} Jan-May"
+        )
 
     stack = np.full(
         (len(selected), grid.height, grid.width), np.nan, dtype="float32"
@@ -321,9 +333,14 @@ def _composite(year: int, grid: CanopyGrid) -> YearComposite:
         )
 
     if not scenes:
-        raise RuntimeError(f"No Sentinel-2 scenes intersected NCR for {year}")
+        raise RuntimeError(
+            f"No Sentinel-2 scenes intersected {region_label} for {year}"
+        )
     with np.errstate(all="ignore"):
-        ndvi_median = np.nanmedian(stack, axis=0).astype("float32")
+        ndvi_median = np.nanmedian(
+            stack, axis=0, overwrite_input=True
+        ).astype("float32")
+    del stack
     print(
         f"Canopy proxy {year}: {len(scenes)} scenes, "
         f"{(clear_counts >= 1).mean() * 100:.1f}% pixels with >=1 clear observation, "
@@ -331,7 +348,7 @@ def _composite(year: int, grid: CanopyGrid) -> YearComposite:
     )
 
     if _cache_enabled(year):
-        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache_dir.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(cache_arrays, ndvi=ndvi_median, clear=clear_counts)
         cache_meta.write_text(
             json.dumps(
@@ -352,22 +369,26 @@ def _composite(year: int, grid: CanopyGrid) -> YearComposite:
     )
 
 
-def _worldcover_reference(tree: CanopyGrid) -> np.ndarray:
+def _worldcover_reference(
+    tree: CanopyGrid, region_label: str = "NCR"
+) -> np.ndarray:
     client = Client.open(STAC_URL)
     items = [
         item
         for item in client.search(
-            collections=["esa-worldcover"], bbox=NCR_BBOX, limit=20
+            collections=["esa-worldcover"], bbox=tree.bbox, limit=20
         ).items()
         if "2021" in item.id
     ]
     if not items:
-        raise RuntimeError("No ESA WorldCover 2021 item intersects NCR")
+        raise RuntimeError(
+            f"No ESA WorldCover 2021 item intersects {region_label}"
+        )
     items.sort(key=lambda item: item.id, reverse=True)
     signed = planetary_computer.sign_item(items[0])
     with rasterio.open(signed.assets["map"].href) as source:
         window = (
-            from_bounds(*NCR_BBOX, transform=source.transform)
+            from_bounds(*tree.bbox, transform=source.transform)
             .round_offsets()
             .round_lengths()
         )
@@ -515,18 +536,29 @@ def _compare_barangay_values(
 def build_canopy_series(
     features: list[dict[str, Any]],
     bbox: tuple[float, float, float, float] = NCR_BBOX,
+    *,
+    cache_dir: Path = CACHE_DIR,
+    region_label: str = "NCR",
 ) -> dict[str, Any]:
     """Return per-barangay annual proxy values and provenance metadata."""
     grid = _build_grid(bbox)
-    print(f"Canopy proxy grid: {grid.width}x{grid.height} at {grid.res:g} m")
-    worldcover = _worldcover_reference(grid)
+    print(
+        f"Canopy proxy grid ({region_label}): {grid.width}x{grid.height} "
+        f"at {grid.res:g} m"
+    )
+    worldcover = _worldcover_reference(grid, region_label)
     masks = _feature_masks(features, grid)
 
-    composites: dict[int, YearComposite] = {}
-    composites[REFERENCE_YEAR] = _composite(REFERENCE_YEAR, grid)
+    reference_composite = _composite(
+        REFERENCE_YEAR,
+        grid,
+        bbox=bbox,
+        cache_dir=cache_dir,
+        region_label=region_label,
+    )
     calibration = _calibrate_threshold(
-        composites[REFERENCE_YEAR].ndvi,
-        composites[REFERENCE_YEAR].clear_counts,
+        reference_composite.ndvi,
+        reference_composite.clear_counts,
         worldcover,
     )
     threshold = float(calibration["threshold"])
@@ -540,8 +572,16 @@ def build_canopy_series(
     year_details: list[dict[str, Any]] = []
     proxy_reference_year: dict[str, float | None] = {}
     for year in YEARS:
-        composite = composites.get(year) or _composite(year, grid)
-        composites[year] = composite
+        if year == REFERENCE_YEAR:
+            composite = reference_composite
+        else:
+            composite = _composite(
+                year,
+                grid,
+                bbox=bbox,
+                cache_dir=cache_dir,
+                region_label=region_label,
+            )
         values = _zonal_pct(
             composite.ndvi, masks, lambda arr, t=threshold: arr >= t
         )
@@ -561,11 +601,15 @@ def build_canopy_series(
                 "season": "January-May",
                 "scenes": len(composite.scenes),
                 "tiles": dict(sorted(tiles.items())),
-                "ncr_valid_barangays": sum(
+                "valid_barangays": sum(
                     1 for value in values.values() if value is not None
                 ),
             }
         )
+        if year != REFERENCE_YEAR:
+            del composite
+
+    del reference_composite
 
     barangay_validation = _compare_barangay_values(
         proxy_reference_year, reference_tree
@@ -671,6 +715,7 @@ def summarize_city_canopy(
         year_key = str(detail.get("year"))
         item = dict(detail)
         item.pop("ncr_valid_barangays", None)
+        item.pop("valid_barangays", None)
         item["valid_barangays"] = sum(
             1
             for record in records

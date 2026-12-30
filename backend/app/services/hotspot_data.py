@@ -16,10 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import HotspotSnapshot
-from app.services.ncr_cities import (
-    BUNDLED_SNAPSHOT_DIR,
-    is_ncr_city,
-    slug_for_city,
+from app.services.pilot_areas import (
+    bundled_snapshot_path,
+    is_pilot_city,
 )
 
 PILOT_CITY = "Quezon City"
@@ -87,8 +86,7 @@ def _database_payload(snapshot: HotspotSnapshot) -> dict[str, Any] | None:
 
 
 def _bundled_payload(city: str) -> dict[str, Any] | None:
-    slug = slug_for_city(city)
-    bundled_path = BUNDLED_SNAPSHOT_DIR / f"{slug}.json" if slug else None
+    bundled_path = bundled_snapshot_path(city)
     if bundled_path is None or not bundled_path.exists():
         # Backwards-compatible fallback for older checkouts with only QC data.
         if city == PILOT_CITY and BUNDLED_SNAPSHOT.exists():
@@ -107,14 +105,14 @@ def load_latest_snapshot(
     city: str = PILOT_CITY,
     snapshot_hash: str | None = None,
 ) -> dict[str, Any] | None:
-    """Return the newest complete snapshot for any NCR city, else None.
+    """Return the newest complete snapshot for any pilot LGU, else None.
 
     When ``snapshot_hash`` is supplied, return only the stored snapshot that
     matches that pinned hash (database history or bundled file), never a newer
     snapshot. Reports use this so their figures stay aligned with the
     provenance pinned at save time.
     """
-    if not is_ncr_city(city):
+    if not is_pilot_city(city):
         return None
 
     if snapshot_hash:

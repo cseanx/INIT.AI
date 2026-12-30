@@ -1,9 +1,9 @@
-"""Real NCR hotspot snapshots.
+"""Real pilot hotspot snapshots.
 
 `/api/hotspots/latest?city=...` serves the newest complete snapshot for any
-of the 17 NCR LGUs. If the database has none, it serves the bundled city
-snapshot written by `python -m app.jobs.hotspots_ncr`. Both carry full
-provenance and an explicit freshness state; there is no mock fallback here.
+supported NCR or Oriental Mindoro LGU. If the database has none, it serves the
+bundled city snapshot written by the region job. Both carry full provenance
+and an explicit freshness state; there is no mock fallback here.
 """
 
 from __future__ import annotations

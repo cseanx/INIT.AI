@@ -1,8 +1,9 @@
-name: Refresh NCR hotspot snapshots
+name: Refresh pilot hotspot snapshots
 
 # The NASA MODIS Aqua 8-day composite advances every eight days. Running daily
-# keeps the refresh simple; the job exits early when the bundled NCR city
-# snapshots already cover the newest period, so unchanged runs cost one STAC search.
+# keeps the refresh simple; each region job exits early when its bundled
+# snapshots already cover the newest period, so unchanged runs cost one STAC
+# search. NCR and Oriental Mindoro are refreshed independently by the two jobs.
 on:
   schedule:
     - cron: "17 3 * * *"
@@ -17,13 +18,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: ncr-hotspot-refresh
+  group: pilot-hotspot-refresh
   cancel-in-progress: false
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
@@ -51,10 +52,11 @@ jobs:
             EXTRA="--if-newer"
           fi
           python -m app.jobs.hotspots_ncr --persist $EXTRA
+          python -m app.jobs.hotspots_oriental_mindoro --persist $EXTRA
 
       - name: Commit the refreshed snapshots
         run: |
-          SNAPSHOT_PATHS="backend/app/data/hotspots_ncr public/data/hotspots_ncr backend/app/data/hotspots_qc_latest.json public/data/hotspots_qc_latest.json"
+          SNAPSHOT_PATHS="backend/app/data/hotspots_ncr public/data/hotspots_ncr backend/app/data/hotspots_oriental_mindoro public/data/hotspots_oriental_mindoro backend/app/data/hotspots_qc_latest.json public/data/hotspots_qc_latest.json"
           if git diff --quiet -- $SNAPSHOT_PATHS; then
             echo "Snapshots unchanged; nothing to commit."
             exit 0
@@ -62,5 +64,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add $SNAPSHOT_PATHS
-          git commit -m "chore: refresh NCR hotspot snapshots"
+          git commit -m "chore: refresh pilot hotspot snapshots"
           git push

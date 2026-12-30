@@ -128,7 +128,21 @@ def test_ncr_city_gets_its_own_snapshot_metrics(client):
     assert report["snapshotHash"] == snapshot["meta"]["snapshot_hash"]
 
 
-def test_city_outside_ncr_gets_no_borrowed_metrics(client):
+def test_oriental_mindoro_lgu_gets_its_own_snapshot_metrics(client):
+    response = client.post("/api/reports", json=_body("Calapan City"))
+    snapshot = client.get(
+        "/api/hotspots/latest", params={"city": "Calapan City"}
+    ).json()
+
+    assert response.status_code == 201, response.text
+    report = response.json()
+    assert report["avgSurfaceTemp"] == snapshot["summary"]["mean_lst_c"]
+    assert report["peakTemp"] == snapshot["items"][0]["p90_lst"]
+    assert report["snapshotHash"] == snapshot["meta"]["snapshot_hash"]
+    assert report["snapshotMethodVersion"] == "om-8day-v1"
+
+
+def test_city_outside_pilot_areas_gets_no_borrowed_metrics(client):
     response = client.post("/api/reports", json=_body("Cebu City"))
 
     assert response.status_code == 201, response.text

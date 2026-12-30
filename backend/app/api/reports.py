@@ -24,7 +24,7 @@ from app.schemas.report import (
     XdrPrepareResponse,
 )
 from app.services.hotspot_data import load_latest_snapshot, report_metrics
-from app.services.ncr_cities import is_ncr_city
+from app.services.pilot_areas import is_pilot_city
 from app.services.permissions import can_manage_report
 from app.services.report_hash import attestation_hash, canonical_json
 from app.services.stellar_verify import (
@@ -232,10 +232,10 @@ _REPORT_METRIC_FIELDS = (
 def _apply_snapshot_metrics(db: Session, report: Report) -> None:
     """Replace client-supplied numbers with the latest real snapshot.
 
-    NCR city reports must have a real city snapshot; non-NCR cities have no
-    hotspot product, so their metrics stay explicitly null.
+    Supported pilot LGU reports must have a real snapshot; unsupported places
+    have no hotspot product, so their metrics stay explicitly null.
     """
-    if is_ncr_city(report.city):
+    if is_pilot_city(report.city):
         payload = load_latest_snapshot(db, report.city)
         if payload is None:
             raise HTTPException(

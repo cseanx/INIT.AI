@@ -204,6 +204,27 @@ def test_rejects_invalid_project_input(env, overrides):
     assert response.status_code == 422, response.text
 
 
+def test_create_tracked_project_for_oriental_mindoro_lgu(env):
+    client, _, _, _ = env
+    body = _body()
+    body.update(
+        {
+            "city": "Calapan City",
+            "barangay": "Buhuan",
+            "notes": "Pilot shade intervention in Calapan City.",
+        }
+    )
+    created = client.post("/api/mitigation/projects", json=body)
+    assert created.status_code == 201, created.text
+    project = created.json()
+    assert project["city"] == "Calapan City"
+    assert project["barangay"] == "Buhuan"
+    assert project["psgc"]
+    listed = client.get("/api/mitigation/projects", params={"city": "Calapan City"})
+    assert listed.status_code == 200
+    assert any(row["id"] == project["id"] for row in listed.json())
+
+
 def test_rejects_linked_report_from_another_city_and_city_change(env):
     client, _, _, data = env
     response = client.post(

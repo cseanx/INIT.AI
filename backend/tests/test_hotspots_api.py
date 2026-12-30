@@ -65,7 +65,19 @@ def test_serves_bundled_snapshot_for_every_ncr_city(client):
     assert len(payload["barangays"]) == 897
 
 
-def test_rejects_city_outside_ncr(client):
+def test_serves_bundled_snapshot_for_oriental_mindoro_lgu(client):
+    http, _ = client
+    response = http.get("/api/hotspots/latest", params={"city": "Calapan City"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["meta"]["city"] == "Calapan City"
+    assert payload["meta"]["province"] == "Oriental Mindoro"
+    assert payload["meta"]["storage"] == "bundled"
+    assert len(payload["barangays"]) == 62
+
+
+def test_rejects_city_outside_pilot_areas(client):
     http, _ = client
     response = http.get("/api/hotspots/latest", params={"city": "Cebu City"})
 

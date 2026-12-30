@@ -328,7 +328,25 @@ def test_climate_supports_another_ncr_city(env):
     assert "Quezon City" not in body["answer"]
 
 
-def test_climate_rejects_city_outside_ncr(env):
+def test_climate_supports_oriental_mindoro_lgu(env):
+    client, _, _ = env
+    status = client.get("/api/climate/status", params={"city": "Calapan City"})
+    assert status.status_code == 200, status.text
+    data = status.json()
+    assert data["city"] == "Calapan City"
+    assert data["snapshotAvailable"] is True
+
+    res = client.post(
+        "/api/climate/ask",
+        json={"question": "What are the hottest barangays?", "city": "Calapan City"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["source"] == "rules"
+    assert "Calapan City" in body["answer"]
+
+
+def test_climate_rejects_city_outside_pilot_areas(env):
     client, _, _ = env
     status = client.get("/api/climate/status", params={"city": "Cebu City"})
     assert status.status_code == 422

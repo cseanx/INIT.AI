@@ -13,7 +13,7 @@ from app.schemas.mitigation import (
     MitigationProjectUpdate,
 )
 from app.services.hotspot_data import load_latest_snapshot
-from app.services.ncr_cities import is_ncr_city
+from app.services.pilot_areas import is_pilot_city
 from app.services.permissions import can_manage_mitigation_project
 
 router = APIRouter(prefix="/mitigation", tags=["mitigation"])
@@ -52,10 +52,10 @@ def _validate_location(
     psgc: str | None,
 ) -> tuple[str, str]:
     """Resolve a barangay against the city's real snapshot."""
-    if not is_ncr_city(city):
+    if not is_pilot_city(city):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Tracked interventions are limited to NCR cities with a real snapshot.",
+            detail="Tracked interventions are limited to supported pilot LGUs with a real snapshot.",
         )
     payload = load_latest_snapshot(db, city)
     rows = (payload or {}).get("barangays") or []

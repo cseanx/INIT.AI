@@ -42,7 +42,7 @@ from app.services.climate_threads import (
     thread_history,
 )
 from app.services.hotspot_data import PILOT_CITY, add_freshness, load_latest_snapshot
-from app.services.ncr_cities import is_ncr_city
+from app.services.pilot_areas import is_pilot_city
 
 logger = logging.getLogger(__name__)
 
@@ -54,10 +54,10 @@ HISTORY_CONTENT_LIMIT = 2000
 
 def _validate_city(city: str) -> str:
     cleaned = city.strip()
-    if not is_ncr_city(cleaned):
+    if not is_pilot_city(cleaned):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="city must be one of the 17 NCR cities.",
+            detail="city must be one of the supported pilot LGUs.",
         )
     return cleaned
 

@@ -1,6 +1,6 @@
 """Grounded Climate Intelligence: Gemini first, deterministic rules fallback.
 
-Every answer is built from the selected NCR city's latest hotspot snapshot, its
+Every answer is built from the selected pilot LGU's latest hotspot snapshot, its
 mitigation recommendations, and stored reports. Gemini only phrases answers
 from a compact context we provide; citations and numeric claims are validated
 against that context, and any failure falls back to the rule engine.
@@ -25,7 +25,7 @@ from app.models import Report, ReportAttestation
 from app.schemas.climate import ClimateAnswer, ClimateCitation, ClimateMention
 from app.services.gemini_client import GeminiClient, GeminiError
 from app.services.hotspot_data import PILOT_CITY, add_freshness, load_latest_snapshot
-from app.services.ncr_cities import NCR_CITIES
+from app.services.pilot_areas import PILOT_CITIES, region_for_city
 from app.services.report_hash import attestation_hash
 
 logger = logging.getLogger(__name__)
@@ -41,8 +41,14 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
     "required": ["answer", "citationIds", "refused", "refusalReason"],
 }
 
+def _city_place_label(city: str) -> str:
+    region = region_for_city(city)
+    return region.place_label if region is not None else "Metro Manila"
+
+
 def _system_instruction(city: str) -> str:
-    return f"""You are INIT.AI Climate Intelligence, a grounded urban-heat assistant for {city}, Metro Manila.
+    place_label = _city_place_label(city)
+    return f"""You are INIT.AI Climate Intelligence, a grounded urban-heat assistant for {city}, {place_label}.
 Answer ONLY from the DATA section supplied by the backend. DATA is the only source of truth.
 
 Rules:
@@ -416,10 +422,10 @@ def _make_answer(
 # Scope checks and retrieval helpers
 # ---------------------------------------------------------------------------
 
-_NON_NCR_PLACES_RE = re.compile(
-    r"\b(cebu|davao|baguio|iloilo|bacolod|mimaropa|calabarzon|"
-    r"central luzon|zambales|pampanga|batangas|cavite|laguna|rizal|bulacan|"
-    r"bicol|visayas|mindanao)\b",
+_OUTSIDE_PILOT_PLACES_RE = re.compile(
+    r"\b(cebu|davao|baguio|iloilo|bacolod|mimaropa|occidental mindoro|"
+    r"marinduque|romblon|palawan|calabarzon|central luzon|zambales|pampanga|"
+    r"batangas|cavite|laguna|rizal|bulacan|bicol|visayas|mindanao)\b",
     re.IGNORECASE,
 )
 
@@ -430,12 +436,12 @@ def _normalize_place_text(value: str) -> str:
     return stripped.lower()
 
 
-def _mentioned_ncr_places(question: str) -> list[str]:
+def _mentioned_pilot_places(question: str) -> list[str]:
     scan = re.sub(
         r"\bmetro\s+manila\b", " ", _normalize_place_text(question)
     )
     found: list[str] = []
-    for city in NCR_CITIES:
+    for city in PILOT_CITIES:
         city_norm = _normalize_place_text(city)
         pattern = r"(?<![a-z0-9])" + re.escape(city_norm) + r"(?![a-z0-9])"
         if re.search(pattern, scan):
@@ -505,17 +511,20 @@ _SUMMARY_RE = re.compile(
 
 def detect_refusal(question: str, city: str = PILOT_CITY) -> str | None:
     """Hard refusals for data that does not exist in this pilot/dataset."""
-    other_places = [place for place in _mentioned_ncr_places(question) if place != city]
+    other_places = [
+        place for place in _mentioned_pilot_places(question) if place != city
+    ]
     if other_places:
         names = ", ".join(other_places[:3])
         return (
             f"This answer is grounded in {city}. Switch the city selector to ask "
             f"about {names}."
         )
-    if _NON_NCR_PLACES_RE.search(_normalize_place_text(question)):
+    if _OUTSIDE_PILOT_PLACES_RE.search(_normalize_place_text(question)):
         return (
-            "This dataset covers the 17 cities and municipality of the National "
-            "Capital Region (NCR) only; no data outside NCR is available."
+            "This dataset covers the supported pilot LGUs in the National Capital "
+            "Region (NCR) and Oriental Mindoro only; no data outside those areas "
+            "is available."
         )
     report_question = bool(_REPORT_QUESTION_RE.search(question))
     canopy_out_of_range = bool(_CANOPY_RE.search(question)) and bool(
@@ -1547,6 +1556,7 @@ def _build_gemini_context(
 
     lines: list[str] = [
         f"[snapshot] City: {meta.get('city', PILOT_CITY)}",
+        f"[snapshot] Region: {meta.get('region', 'National Capital Region (NCR)')}",
         f"Snapshot period: {meta.get('period_start')} to {meta.get('period_end')}",
         f"Snapshot hash: {meta.get('snapshot_hash')}",
         f"Method version: {meta.get('method_version')}",

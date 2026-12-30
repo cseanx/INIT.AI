@@ -89,63 +89,69 @@ python -m pytest tests -q
 The suite uses an in-memory SQLite database with auth stubbed out — no
 PostgreSQL or network access required.
 
-## NCR hotspot snapshots (17 LGUs)
+## Pilot hotspot snapshots (32 LGUs)
 
 `/api/hotspots/latest?city=...` serves the newest persisted snapshot for any
-of the 17 NCR cities/municipalities listed in `app/services/ncr_cities.py`.
-If the database has none, it serves the bundled
-`app/data/hotspots_ncr/<slug>.json`; the old
+supported LGU listed in `app/services/pilot_areas.py`: the 17 NCR
+cities/municipalities and the 15 Oriental Mindoro cities/municipalities.
+If the database has none, it serves the bundled snapshot from
+`app/data/hotspots_ncr/<slug>.json` or
+`app/data/hotspots_oriental_mindoro/<slug>.json`; the old
 `app/data/hotspots_qc_latest.json` remains as a Quezon City compatibility
-alias. Non-NCR cities return 404. There is no mock hotspot fallback.
+alias. Unsupported LGUs return 404. There is no mock hotspot fallback.
 
 Refresh from `backend/`:
 
 ```bash
-python -m app.jobs.hotspots_ncr            # write all bundled NCR JSON snapshots
-python -m app.jobs.hotspots_ncr --persist  # also insert/update database rows
-python -m app.jobs.hotspots_ncr --persist --if-newer  # skip when already current
+python -m app.jobs.hotspots_ncr                        # write all bundled NCR JSON snapshots
+python -m app.jobs.hotspots_oriental_mindoro           # write all bundled Oriental Mindoro snapshots
+python -m app.jobs.hotspots_region --region oriental-mindoro --persist
+python -m app.jobs.hotspots_ncr --persist --if-newer   # skip when already current
+python -m app.jobs.hotspots_oriental_mindoro --persist --if-newer
 ```
 
-The `Refresh NCR hotspot snapshots` GitHub Actions workflow runs daily with
-`--if-newer`. When the `DATABASE_URL` repository secret is set it also writes
-to the production database; the bundled JSON commit updates the frontend
-fallback and triggers deployment. Manual runs can enable **force** to rebuild
-and persist the current period even when it is already bundled.
+The `Refresh pilot hotspot snapshots` GitHub Actions workflow runs both region
+jobs daily with `--if-newer`. When the `DATABASE_URL` repository secret is set
+they also write to the production database; the bundled JSON commit updates the
+frontend fallback and triggers deployment. Manual runs can enable **force** to
+rebuild and persist the current period even when it is already bundled.
 
 The job reads NASA MODIS Aqua `MYD11A2` 8-day daytime LST and `QC_Day` from the
 Microsoft Planetary Computer, selects the newest composite that has enough
-clear-sky pixels for every NCR LGU, computes zonal p90 values for all 1,715
-PSA/NAMRIA barangays across NCR (`app/data/barangays_ncr.geojson`, sourced
-from `faeldon/philippines-json-maps` PSGC 3Q 2026), samples ESA WorldCover 2021
-v200 reference land-cover fractions (`app/jobs/decision_layers.py`), and
-area-weights WorldPop 2020 UN-adjusted constrained 100 m population estimates to
-each barangay. It also builds a separate Sentinel-2 L2A dry-season (January–May)
-canopy proxy series for 2019–2026 at 40 m (`app/jobs/canopy_series.py`): annual
-clear-sky median NDVI, a single NDVI threshold calibrated against WorldCover
-2021 tree pixels and applied to every year, and validation against the 2021
-reference. Severity comes from per-city quantiles. It needs network access but
-no API key. A barangay needs at least 30% clear-sky pixels; otherwise it is
-reported as missing data rather than estimated. WorldPop is downloaded once to
+clear-sky pixels for every LGU in the region, computes zonal p90 values for all
+barangays (`app/data/barangays_ncr.geojson` for 1,715 NCR barangays and
+`app/data/barangays_oriental_mindoro.geojson` for 426 Oriental Mindoro
+barangays, sourced from `faeldon/philippines-json-maps` PSGC 3Q 2026), samples
+ESA WorldCover 2021 v200 reference land-cover fractions
+(`app/jobs/decision_layers.py`), and area-weights WorldPop 2020 UN-adjusted
+constrained 100 m population estimates to each barangay. It also builds a
+separate Sentinel-2 L2A dry-season (January–May) canopy proxy series for
+2019–2026 at 40 m (`app/jobs/canopy_series.py`): annual clear-sky median NDVI, a
+single NDVI threshold calibrated against WorldCover 2021 tree pixels within the
+region and applied to every year, and validation against the 2021 reference.
+Severity comes from per-LGU quantiles. It needs network access but no API key. A
+barangay needs at least 30% clear-sky pixels; otherwise it is reported as
+missing data rather than estimated. WorldPop is downloaded once to
 `backend/.cache/worldpop/` (override with `INITAI_WORLDPOP_RASTER`); annual
-Sentinel-2 composites are cached under `backend/.cache/canopy/` (`INITAI_CANOPY_CACHE=0`
-forces recompute; `INITAI_CANOPY_CACHE_ALL=1` also caches 2026). Both caches are
-gitignored.
+Sentinel-2 composites are cached per region under `backend/.cache/canopy/`
+(`INITAI_CANOPY_CACHE=0` forces recompute; `INITAI_CANOPY_CACHE_ALL=1` also
+caches 2026). Both caches are gitignored.
 
-Each city payload includes every barangay (not just hotspots), population,
+Each LGU payload includes every barangay (not just hotspots), population,
 `tree_cover_pct` (WorldCover 2021 reference), `canopy_years` (2019–2026 proxy),
-`canopy_proxy_latest_pct`, `canopy_proxy_change_pp`, a city summary with
+`canopy_proxy_latest_pct`, `canopy_proxy_change_pp`, an LGU summary with
 WorldPop exposure totals and `canopy_series` metadata/validation/statistics,
 land-cover composition, mitigation recommendations with residents exposed, and a
-SHA-256 `snapshot_hash` (`method_version = ncr-8day-v3`,
-`summary_version = ncr-summary-v3`). Proxy values are screening estimates and
-are never mixed into the WorldCover 2021 reference map. Report creation
-recomputes its metrics server-side from that city's snapshot and stores the
-hash, period, and method version as provenance; the client cannot submit its own
-environmental numbers.
+SHA-256 `snapshot_hash` (`method_version = ncr-8day-v3` /
+`summary_version = ncr-summary-v3` for NCR, `om-8day-v1` / `om-summary-v3` for
+Oriental Mindoro). Proxy values are screening estimates and are never mixed into
+the WorldCover 2021 reference map. Report creation recomputes its metrics
+server-side from that LGU's snapshot and stores the hash, period, and method
+version as provenance; the client cannot submit its own environmental numbers.
 
-Bundled files are also copied to `../public/data/hotspots_ncr/` for the
-frontend fallback, with the legacy QC alias at
-`../public/data/hotspots_qc_latest.json`.
+Bundled files are also copied to `../public/data/hotspots_ncr/` and
+`../public/data/hotspots_oriental_mindoro/` for the frontend fallback, with the
+legacy QC alias at `../public/data/hotspots_qc_latest.json`.
 
 ## Migrations (Alembic)
 
@@ -217,11 +223,12 @@ All routes are mounted under `/api`.
 
 ## Climate Intelligence (grounded Gemini + rules fallback)
 
-`POST /api/climate/ask` answers questions over the selected NCR city's latest
-hotspot snapshot, its mitigation recommendations, and stored reports for that
-city. It never uses open-web knowledge or invents measurements.
+`POST /api/climate/ask` answers questions over the selected NCR or Oriental
+Mindoro LGU's latest hotspot snapshot, its mitigation recommendations, and
+stored reports for that LGU. It never uses open-web knowledge or invents
+measurements.
 
-1. Hard scope checks refuse questions about other cities/non-NCR areas,
+1. Hard scope checks refuse questions about other LGUs/unsupported areas,
    verified tree loss/deforestation, canopy before 2019 or after 2026,
    air/weather/hourly data, cooling/cost estimates, and health/legal advice
    before any model call. WorldPop 2020 exposure, the ESA WorldCover 2021

@@ -299,6 +299,18 @@ def test_gemini_uses_selected_city_context(db_grounding, monkeypatch):
     assert "City: Manila" in captured["prompt"]
     assert result.answer.snapshot_hash
 
+    captured.clear()
+    result = ci.answer_climate_question(
+        db,
+        "What is the snapshot status?",
+        city="Calapan City",
+        gemini_allowed=True,
+        gemini_configured=True,
+    )
+    assert result.answer.source == "gemini"
+    assert "for Calapan City, Oriental Mindoro" in captured["system"]
+    assert "City: Calapan City" in captured["prompt"]
+
 
 def test_no_snapshot_returns_unavailable(db_grounding, monkeypatch):
     db, _ = db_grounding

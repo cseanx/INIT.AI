@@ -361,6 +361,9 @@ def test_city_scope_allows_current_city_and_blocks_other_cities():
     assert detect_refusal("Show me the heat in Manila", "Quezon City")
     assert detect_refusal("Compare Manila and Pasig", "Manila")
     assert detect_refusal("Show me Cebu City heat", "Manila")
+    assert detect_refusal("Hottest barangays in Calapan City", "Calapan City") is None
+    assert detect_refusal("Show me the heat in Manila", "Calapan City")
+    assert detect_refusal("Show me Occidental Mindoro heat", "Calapan City")
 
 
 def test_followup_resolves_ordinal_and_pronoun_from_history(grounding):

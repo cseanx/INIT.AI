@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.services.hotspot_data import load_latest_snapshot
-from app.services.ncr_cities import BUNDLED_SNAPSHOT_DIR, NCR_CITIES, is_ncr_city
+from app.services.pilot_areas import BUNDLED_SNAPSHOT_DIR, NCR_CITIES, is_ncr_city
 
 
 def _session():
