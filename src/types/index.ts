@@ -229,6 +229,9 @@ export interface MitigationRecommendation {
 
 export interface HotspotMeta {
     city: string;
+    city_psgc?: string;
+    region?: string;
+    province?: string;
     period_start: string;
     period_end: string;
     generated_at: string;

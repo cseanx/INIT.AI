@@ -3,10 +3,10 @@ import type { HotspotSnapshot, HotspotSummary, Severity } from '../types';
 import { api, hotspotSlug } from './api';
 
 /* ==========================
-   NCR ATLAS DATA
-   The Heat Map workspace needs one regional overview across all 17 LGUs.
-   Snapshots stay per-city on the API, so the client composes them once,
-   preserves each city's own severity thresholds, and caches the result.
+   PILOT ATLAS DATA
+   The Heat Map workspace needs one overview across all supported LGUs.
+   Snapshots stay per-LGU on the API, so the client composes them once,
+   preserves each LGU's own severity thresholds, and caches the result.
 ========================== */
 
 export type AtlasLayer = 'surface' | 'lst-pass' | 'hotspots' | 'canopy';
@@ -121,10 +121,8 @@ export function buildNcrOverview(
         const summary = snapshot.summary;
         const start = meta.period_start;
         const end = meta.period_end;
-        if (!periodStart) {
-            periodStart = start;
-            periodEnd = end;
-        }
+        if (!periodStart || start < periodStart) periodStart = start;
+        if (!periodEnd || end > periodEnd) periodEnd = end;
         periods.add(`${start}|${end}`);
 
         cities.push({
@@ -241,7 +239,7 @@ export function loadAtlasSnapshot(city: CityName): Promise<HotspotSnapshot> {
     return promise;
 }
 
-/** Load all 17 city snapshots once and compose the regional overview. */
+/** Load all supported LGU snapshots once and compose the pilot overview. */
 export function loadNcrOverview(): Promise<NcrOverview> {
     if (overviewPromise) return overviewPromise;
     const promise = Promise.all(

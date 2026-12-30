@@ -37,7 +37,7 @@ export default function AtlasTopbar({
     const backLabel = city
         ? backToCity
             ? `Back to ${cityStat?.name ?? city}`
-            : 'Back to NCR overview'
+            : 'Back to pilot overview'
         : null;
 
     return (
@@ -64,8 +64,8 @@ export default function AtlasTopbar({
                             if (backToCity && cityStat) onSelectCity(cityStat.slug);
                             else onOverview();
                         }}
-                        aria-label={backLabel ?? 'Back to NCR overview'}
-                        title={backLabel ?? 'Back to NCR overview'}
+                        aria-label={backLabel ?? 'Back to pilot overview'}
+                        title={backLabel ?? 'Back to pilot overview'}
                     >
                         <i
                             className="fa-solid fa-arrow-left"
@@ -76,12 +76,12 @@ export default function AtlasTopbar({
                 <span className="atlas-crumb-dot" aria-hidden="true"></span>
                 {!city ? (
                     <span className="atlas-crumb-current" aria-current="page">
-                        NCR overview
+                        Pilot overview
                     </span>
                 ) : (
                     <>
                         <button type="button" onClick={onOverview}>
-                            NCR
+                            Pilot
                         </button>
                         <span className="atlas-crumb-sep" aria-hidden="true">
                             /
@@ -130,12 +130,12 @@ export default function AtlasTopbar({
                     className="atlas-status-badge"
                     title={
                         city
-                            ? `City snapshot period: ${periodLabel}`
-                            : `17 city snapshots covering ${periodLabel}`
+                            ? `LGU snapshot period: ${periodLabel}`
+                            : `${overview.cities.length} LGU snapshots covering ${periodLabel}`
                     }
                 >
                     <span aria-hidden="true"></span>
-                    {city ? `${city} snapshot` : '17 LGUs'} · {periodLabel}
+                    {city ? `${city} snapshot` : `${overview.cities.length} LGUs`} · {periodLabel}
                 </span>
                 <button
                     type="button"

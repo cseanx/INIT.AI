@@ -14,7 +14,7 @@ import {
     loadBarangayBoundaries,
     type BarangayBoundaries,
 } from '../components/map/barangayBorders';
-import { isNcrCity } from '../contexts/CityContext';
+import { isPilotCity } from '../contexts/CityContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
 import { discardLocalReport, loadCurrentReport, loadStoredReports } from '../reports/reportService';
@@ -146,7 +146,7 @@ export default function ReportEditor() {
         setReportBoundaries(null);
         setSnapshotError(false);
         setBoundariesError(false);
-        if (!reportCity || !isNcrCity(reportCity)) {
+        if (!reportCity || !isPilotCity(reportCity)) {
             setFiguresLoading(false);
             return;
         }
@@ -296,11 +296,11 @@ export default function ReportEditor() {
     }
 
     const period = reportPeriod(report.periodStart, report.periodEnd);
-    const isNcrReportCity = Boolean(report.city && isNcrCity(report.city));
+    const isPilotReportCity = Boolean(report.city && isPilotCity(report.city));
     const snapshotUnavailableReason = !report.city
-        ? 'No city scope is recorded for this report, so snapshot figures are unavailable.'
-        : !isNcrReportCity
-          ? `Snapshot figures are only available for NCR cities; ${report.city} has no real snapshot for this report.`
+        ? 'No city/municipality scope is recorded for this report, so snapshot figures are unavailable.'
+        : !isPilotReportCity
+          ? `Snapshot figures are only available for supported pilot LGUs; ${report.city} has no real snapshot for this report.`
           : snapshotError
             ? pinnedSnapshotHash
                 ? `The pinned snapshot ${pinnedSnapshotHash.slice(0, 12)} is not available; figures are not substituted with newer data.`
@@ -435,7 +435,7 @@ export default function ReportEditor() {
                                         Snapshot {period} ·{' '}
                                         {report.snapshotHash.slice(0, 8)}
                                     </span>
-                                ) : isNcrCity(report.city) ? (
+                                ) : isPilotCity(report.city) ? (
                                     <span className="rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-[10px] py-[4px] text-[#ffb03a]">
                                         <i className="fa-solid fa-triangle-exclamation mr-[5px]"></i>
                                         No snapshot provenance

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { isNcrCity } from '../../contexts/CityContext';
+import { isPilotCity } from '../../contexts/CityContext';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import type { Report } from '../../types';
 import { canManageReport } from '../../utils/permissions';
@@ -76,7 +76,7 @@ function ProvenanceBadge({ report }: { report: Report }) {
             </span>
         );
     }
-    if (isNcrCity(report.city)) {
+    if (isPilotCity(report.city)) {
         return (
             <span
                 className="inline-flex items-center gap-1 rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-2 py-[2px] text-[12px] font-semibold text-[#ffb03a]"

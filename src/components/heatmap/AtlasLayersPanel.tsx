@@ -150,7 +150,7 @@ export default function AtlasLayersPanel({
         'lst-pass': 'NASA GIBS · daily or 8-day',
         hotspots: city
             ? `${formatAtlasInt(hotspotCount)} in ${city}`
-            : `${formatAtlasInt(overview.totals.totalHotspots)} across NCR`,
+            : `${formatAtlasInt(overview.totals.totalHotspots)} across pilot LGUs`,
         canopy: 'WorldCover 2021 reference',
     };
 
@@ -237,7 +237,7 @@ export default function AtlasLayersPanel({
                     ]}
                 />
                 <p className="atlas-legend-note">
-                    Relative to {city}&apos;s own p90 distribution, not NCR-wide.
+                    Relative to {city}&apos;s own p90 distribution, not pilot-wide.
                 </p>
             </>
         );
@@ -356,7 +356,7 @@ export default function AtlasLayersPanel({
                     <span>{formatAtlasNumber(max)}</span>
                 </div>
                 <p className="atlas-legend-note">
-                    {city} value is absolute, shown on the NCR domain.
+                    {city} value is absolute, shown on the pilot domain.
                 </p>
             </>
         );
@@ -408,7 +408,7 @@ export default function AtlasLayersPanel({
                                         : option.id === 'lst-pass'
                                           ? 'NASA GIBS land-surface temperature raster, 1 km. Daily or 8-day, day or night pass, on the INIT.AI 10–40 °C scale.'
                                           : option.id === 'hotspots'
-                                            ? 'Hotspot barangays from the 8-day snapshot. Severity uses each city’s own p90 quantiles, not one NCR threshold.'
+                                            ? 'Hotspot barangays from the 8-day snapshot. Severity uses each LGU’s own p90 quantiles, not one shared threshold.'
                                             : 'Absolute ESA WorldCover 2021 tree-cover fraction, averaged per city.'
                                 }
                                 onClick={() => onLayerChange(option.id)}
@@ -582,7 +582,7 @@ export default function AtlasLayersPanel({
                     <span>
                         {city
                             ? `${city} snapshot · ${periodLabel}`
-                            : `17 snapshots · ${periodLabel}`}
+                            : `${overview.cities.length} snapshots · ${periodLabel}`}
                     </span>
                 </div>
             </div>

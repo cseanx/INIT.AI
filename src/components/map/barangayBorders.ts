@@ -24,19 +24,39 @@ export type BorderFeatureCollection = FeatureCollection<
 let allBoundariesPromise: Promise<BarangayBoundaries> | null = null;
 const cityBoundaryPromises = new Map<string, Promise<BarangayBoundaries>>();
 
-/** Full NCR boundary collection, cached for the atlas overview and city slices. */
-export function loadAllNcrBoundaries(): Promise<BarangayBoundaries> {
+const BOUNDARY_FILES = [
+    '/geo/barangays-ncr.geojson',
+    '/geo/barangays-oriental-mindoro.geojson',
+] as const;
+
+/** Full pilot boundary collection (NCR + Oriental Mindoro), cached for the
+ *  atlas overview and city/municipality slices. */
+export function loadAllPilotBoundaries(): Promise<BarangayBoundaries> {
     if (!allBoundariesPromise) {
-        allBoundariesPromise = fetch('/geo/barangays-ncr.geojson').then(
-            async (response) => {
+        allBoundariesPromise = Promise.all(
+            BOUNDARY_FILES.map(async (url) => {
+                const response = await fetch(url);
                 if (!response.ok) {
                     throw new Error(
                         `Unable to load barangay boundaries (${response.status})`,
                     );
                 }
-                return (await response.json()) as BarangayBoundaries;
-            },
-        );
+                const data = (await response.json()) as BarangayBoundaries;
+                if (
+                    !data ||
+                    data.type !== 'FeatureCollection' ||
+                    !Array.isArray(data.features)
+                ) {
+                    throw new Error(
+                        'Barangay boundaries were not a FeatureCollection',
+                    );
+                }
+                return data;
+            }),
+        ).then((collections) => ({
+            type: 'FeatureCollection',
+            features: collections.flatMap((collection) => collection.features),
+        }));
         allBoundariesPromise.catch(() => {
             allBoundariesPromise = null;
         });
@@ -44,7 +64,10 @@ export function loadAllNcrBoundaries(): Promise<BarangayBoundaries> {
     return allBoundariesPromise;
 }
 
-/** Slice the cached NCR boundaries down to one city. */
+/** Compatibility alias for callers using the former NCR-only loader. */
+export const loadAllNcrBoundaries = loadAllPilotBoundaries;
+
+/** Slice the cached pilot boundaries down to one city or municipality. */
 export function barangayBoundariesForCity(
     all: BarangayBoundaries,
     city: string,
@@ -57,7 +80,7 @@ export function barangayBoundariesForCity(
     };
 }
 
-/** Load PSA/NAMRIA boundaries for one NCR city (cached per city). */
+/** Load PSA/NAMRIA boundaries for one pilot LGU (cached per area). */
 export function loadBarangayBoundaries(city: string): Promise<BarangayBoundaries> {
     const existing = cityBoundaryPromises.get(city);
     if (existing) return existing;

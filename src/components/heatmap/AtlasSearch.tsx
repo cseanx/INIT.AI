@@ -111,7 +111,7 @@ export default function AtlasSearch({
                 slug: city.slug,
                 name: city.name,
                 haystack: normalizeAtlasText(
-                    `${city.name} ${city.slug.replace(/-/g, ' ')} ncr`,
+                    `${city.name} ${city.slug.replace(/-/g, ' ')} pilot lgu`,
                 ),
             })),
         [overview],
@@ -186,7 +186,9 @@ export default function AtlasSearch({
                 });
             if (remaining.length) {
                 next.push({
-                    title: recentCities.length ? 'More LGUs' : 'All 17 LGUs',
+                    title: recentCities.length
+                    ? 'More LGUs'
+                    : `All ${overview.cities.length} LGUs`,
                     items: remaining,
                 });
             }

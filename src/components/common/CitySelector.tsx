@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CITY_NAMES, useCity } from '../../contexts/CityContext';
+import {
+    CITY_CONFIG,
+    CITY_NAMES,
+    PILOT_REGION_ORDER,
+    PILOT_REGIONS,
+    useCity,
+} from '../../contexts/CityContext';
 
 const TRIGGER_CLASSES =
     'flex min-h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[14px] border border-white/8 bg-white/5 p-[10px] text-[12.5px] text-white transition-all duration-200 hover:bg-white/8 sm:gap-3 sm:rounded-[16px] sm:p-[14px_18px] sm:text-[13.5px] min-[900px]:min-h-0';
@@ -10,7 +16,7 @@ const MENU_CLASSES =
 const OPTION_CLASSES =
     'flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-between gap-3 rounded-[10px] p-[10px_12px] text-left text-[13px] text-[#ddd] transition duration-200 hover:bg-white/6 hover:text-white';
 
-/** Glassmorphism city selector — reads/writes global CityContext for all 17 NCR LGUs. */
+/** Glassmorphism city selector — reads/writes global CityContext for every pilot LGU. */
 export default function CitySelector() {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -46,6 +52,17 @@ export default function CitySelector() {
         return CITY_NAMES.filter((city) => city.toLowerCase().includes(term));
     }, [query]);
 
+    const groups = useMemo(
+        () =>
+            PILOT_REGION_ORDER.map((region) => ({
+                region,
+                cities: filtered.filter(
+                    (city) => CITY_CONFIG[city].region === region,
+                ),
+            })).filter((group) => group.cities.length > 0),
+        [filtered],
+    );
+
     return (
         <div className="relative" ref={ref}>
             <button
@@ -55,7 +72,7 @@ export default function CitySelector() {
                 onClick={() => setOpen((o) => !o)}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                aria-label={`City: ${selected}`}
+                aria-label={`Location: ${selected}`}
             >
                 <i className="fa-solid fa-city hidden text-[12px] text-accent sm:inline"></i>
                 <span>{selected}</span>
@@ -65,7 +82,11 @@ export default function CitySelector() {
             </button>
 
             {open ? (
-                <div className={MENU_CLASSES} role="listbox" aria-label="City">
+                <div
+                    className={MENU_CLASSES}
+                    role="listbox"
+                    aria-label="Pilot cities and municipalities"
+                >
                     <div className="relative mb-1 shrink-0">
                         <i
                             className="fa-solid fa-magnifying-glass pointer-events-none absolute left-[10px] top-1/2 -translate-y-1/2 text-[10px] text-[#777]"
@@ -75,37 +96,52 @@ export default function CitySelector() {
                             type="search"
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Search NCR city…"
-                            aria-label="Search city"
+                            placeholder="Search city or municipality…"
+                            aria-label="Search location"
                             autoFocus
                             className="min-h-11 w-full rounded-[10px] border border-white/8 bg-white/[.04] py-[8px] pl-[28px] pr-[8px] text-[12.5px] text-white outline-none placeholder:text-[#777] focus:border-primary"
                         />
                     </div>
                     <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
-                        {filtered.map((city) => {
-                            const isSelected = city === selected;
-                            return (
-                                <button
-                                    key={city}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={isSelected}
-                                    className={`${OPTION_CLASSES} ${isSelected ? 'text-white' : ''}`}
-                                    onClick={() => {
-                                        setSelected(city);
-                                        setOpen(false);
-                                    }}
+                        {groups.map(({ region, cities }) => (
+                            <div
+                                key={region}
+                                role="group"
+                                aria-label={PILOT_REGIONS[region].label}
+                                className="flex flex-col gap-0.5"
+                            >
+                                <span
+                                    role="presentation"
+                                    className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[.08em] text-[#888]"
                                 >
-                                    <span>{city}</span>
-                                    {isSelected ? (
-                                        <i className="fa-solid fa-check text-xs text-accent"></i>
-                                    ) : null}
-                                </button>
-                            );
-                        })}
+                                    {PILOT_REGIONS[region].label}
+                                </span>
+                                {cities.map((city) => {
+                                    const isSelected = city === selected;
+                                    return (
+                                        <button
+                                            key={city}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={isSelected}
+                                            className={`${OPTION_CLASSES} ${isSelected ? 'text-white' : ''}`}
+                                            onClick={() => {
+                                                setSelected(city);
+                                                setOpen(false);
+                                            }}
+                                        >
+                                            <span>{city}</span>
+                                            {isSelected ? (
+                                                <i className="fa-solid fa-check text-xs text-accent"></i>
+                                            ) : null}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ))}
                         {filtered.length === 0 ? (
                             <span className="px-3 py-2 text-[12px] text-[#888]">
-                                No NCR city matches
+                                No pilot LGU matches
                             </span>
                         ) : null}
                     </div>

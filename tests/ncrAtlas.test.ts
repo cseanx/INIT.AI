@@ -184,11 +184,14 @@ describe('NCR atlas overview composition', () => {
             },
         ]);
         expect(mixed.periodsUniform).toBe(false);
+        expect(mixed.period).toEqual({ start: '2026-11-25', end: '2026-12-10' });
     });
 
     it('maps slugs and layers to canonical values', () => {
         expect(citySlugFor('Parañaque')).toBe('paranaque');
+        expect(citySlugFor('Calapan City')).toBe('calapan-city');
         expect(cityNameFromSlug('quezon-city')).toBe('Quezon City');
+        expect(cityNameFromSlug('puerto-galera')).toBe('Puerto Galera');
         expect(cityNameFromSlug('not-a-city')).toBeNull();
         expect(parseAtlasLayer('hotspots')).toBe('hotspots');
         expect(parseAtlasLayer('bogus')).toBe('surface');

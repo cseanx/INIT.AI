@@ -1,5 +1,28 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
+export type PilotRegionId = 'ncr' | 'oriental-mindoro';
+
+export interface PilotRegionInfo {
+    id: PilotRegionId;
+    label: string;
+    shortLabel: string;
+}
+
+export const PILOT_REGIONS: Record<PilotRegionId, PilotRegionInfo> = {
+    ncr: {
+        id: 'ncr',
+        label: 'Metro Manila (NCR)',
+        shortLabel: 'NCR',
+    },
+    'oriental-mindoro': {
+        id: 'oriental-mindoro',
+        label: 'Oriental Mindoro (MIMAROPA)',
+        shortLabel: 'Oriental Mindoro',
+    },
+};
+
+export const PILOT_REGION_ORDER: PilotRegionId[] = ['ncr', 'oriental-mindoro'];
+
 export type CityName =
     | 'Caloocan'
     | 'Las Piñas'
@@ -17,10 +40,26 @@ export type CityName =
     | 'Quezon City'
     | 'San Juan'
     | 'Taguig'
-    | 'Valenzuela';
+    | 'Valenzuela'
+    | 'Baco'
+    | 'Bansud'
+    | 'Bongabong'
+    | 'Bulalacao'
+    | 'Calapan City'
+    | 'Gloria'
+    | 'Mansalay'
+    | 'Naujan'
+    | 'Pinamalayan'
+    | 'Pola'
+    | 'Puerto Galera'
+    | 'Roxas'
+    | 'San Teodoro'
+    | 'Socorro'
+    | 'Victoria';
 
 export interface CityConfig {
     name: CityName;
+    region: PilotRegionId;
     center: [number, number]; // [lng, lat]
     bounds: [[number, number], [number, number]]; // [[minLng, minLat],[maxLng, maxLat]]
     zoom: number;
@@ -29,6 +68,7 @@ export interface CityConfig {
 export const CITY_CONFIG: Record<CityName, CityConfig> = {
     Caloocan: {
         name: 'Caloocan',
+        region: 'ncr',
         center: [121.0308, 14.7101],
         bounds: [
             [120.9618, 14.6352],
@@ -38,6 +78,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     'Las Piñas': {
         name: 'Las Piñas',
+        region: 'ncr',
         center: [120.9958, 14.4394],
         bounds: [
             [120.9674, 14.3914],
@@ -47,6 +88,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Makati: {
         name: 'Makati',
+        region: 'ncr',
         center: [121.0245, 14.5547],
         bounds: [
             [120.9991, 14.5302],
@@ -56,6 +98,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Malabon: {
         name: 'Malabon',
+        region: 'ncr',
         center: [120.962, 14.6754],
         bounds: [
             [120.9235, 14.6482],
@@ -65,6 +108,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Mandaluyong: {
         name: 'Mandaluyong',
+        region: 'ncr',
         center: [121.0385, 14.5845],
         bounds: [
             [121.017, 14.5674],
@@ -74,6 +118,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Manila: {
         name: 'Manila',
+        region: 'ncr',
         center: [120.9838, 14.5988],
         bounds: [
             [120.9414, 14.5586],
@@ -83,6 +128,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Marikina: {
         name: 'Marikina',
+        region: 'ncr',
         center: [121.1046, 14.6476],
         bounds: [
             [121.0744, 14.6197],
@@ -92,6 +138,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Muntinlupa: {
         name: 'Muntinlupa',
+        region: 'ncr',
         center: [121.0325, 14.41],
         bounds: [
             [121.0069, 14.3531],
@@ -101,6 +148,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Navotas: {
         name: 'Navotas',
+        region: 'ncr',
         center: [120.9378, 14.6735],
         bounds: [
             [120.9066, 14.6339],
@@ -110,6 +158,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Parañaque: {
         name: 'Parañaque',
+        region: 'ncr',
         center: [121.0112, 14.484],
         bounds: [
             [120.9742, 14.4354],
@@ -119,6 +168,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Pasay: {
         name: 'Pasay',
+        region: 'ncr',
         center: [121.0069, 14.532],
         bounds: [
             [120.9785, 14.5024],
@@ -128,6 +178,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Pasig: {
         name: 'Pasig',
+        region: 'ncr',
         center: [121.0809, 14.5795],
         bounds: [
             [121.0514, 14.5349],
@@ -137,6 +188,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Pateros: {
         name: 'Pateros',
+        region: 'ncr',
         center: [121.0698, 14.5446],
         bounds: [
             [121.0623, 14.5378],
@@ -146,6 +198,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     'Quezon City': {
         name: 'Quezon City',
+        region: 'ncr',
         center: [121.0613, 14.6836],
         bounds: [
             [120.9905, 14.5896],
@@ -155,6 +208,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     'San Juan': {
         name: 'San Juan',
+        region: 'ncr',
         center: [121.0398, 14.6021],
         bounds: [
             [121.0203, 14.5907],
@@ -164,6 +218,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Taguig: {
         name: 'Taguig',
+        region: 'ncr',
         center: [121.063, 14.5163],
         bounds: [
             [121.0222, 14.4668],
@@ -173,6 +228,7 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
     },
     Valenzuela: {
         name: 'Valenzuela',
+        region: 'ncr',
         center: [120.9753, 14.7129],
         bounds: [
             [120.926, 14.6688],
@@ -180,12 +236,171 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
         ],
         zoom: 11.5,
     },
+    Baco: {
+        name: 'Baco',
+        region: 'oriental-mindoro',
+        center: [120.9705, 13.3075],
+        bounds: [
+            [120.786, 13.182],
+            [121.155, 13.433],
+        ],
+        zoom: 11.2,
+    },
+    Bansud: {
+        name: 'Bansud',
+        region: 'oriental-mindoro',
+        center: [121.3695, 12.8285],
+        bounds: [
+            [121.229, 12.742],
+            [121.51, 12.915],
+        ],
+        zoom: 11.3,
+    },
+    Bongabong: {
+        name: 'Bongabong',
+        region: 'oriental-mindoro',
+        center: [121.4055, 12.7075],
+        bounds: [
+            [121.241, 12.605],
+            [121.57, 12.81],
+        ],
+        zoom: 11.1,
+    },
+    Bulalacao: {
+        name: 'Bulalacao',
+        region: 'oriental-mindoro',
+        center: [121.3445, 12.35],
+        bounds: [
+            [121.214, 12.193],
+            [121.475, 12.507],
+        ],
+        zoom: 10.9,
+    },
+    'Calapan City': {
+        name: 'Calapan City',
+        region: 'oriental-mindoro',
+        center: [121.1945, 13.3715],
+        bounds: [
+            [121.085, 13.281],
+            [121.304, 13.462],
+        ],
+        zoom: 11.6,
+    },
+    Gloria: {
+        name: 'Gloria',
+        region: 'oriental-mindoro',
+        center: [121.3705, 12.933],
+        bounds: [
+            [121.228, 12.863],
+            [121.513, 13.003],
+        ],
+        zoom: 11.3,
+    },
+    Mansalay: {
+        name: 'Mansalay',
+        region: 'oriental-mindoro',
+        center: [121.372, 12.529],
+        bounds: [
+            [121.217, 12.392],
+            [121.527, 12.666],
+        ],
+        zoom: 11.0,
+    },
+    Naujan: {
+        name: 'Naujan',
+        region: 'oriental-mindoro',
+        center: [121.203, 13.218],
+        bounds: [
+            [120.958, 13.067],
+            [121.448, 13.369],
+        ],
+        zoom: 10.5,
+    },
+    Pinamalayan: {
+        name: 'Pinamalayan',
+        region: 'oriental-mindoro',
+        center: [121.399, 13.0415],
+        bounds: [
+            [121.225, 12.951],
+            [121.573, 13.132],
+        ],
+        zoom: 11.1,
+    },
+    Pola: {
+        name: 'Pola',
+        region: 'oriental-mindoro',
+        center: [121.461, 13.146],
+        bounds: [
+            [121.35, 13.048],
+            [121.572, 13.244],
+        ],
+        zoom: 11.3,
+    },
+    'Puerto Galera': {
+        name: 'Puerto Galera',
+        region: 'oriental-mindoro',
+        center: [120.9445, 13.47],
+        bounds: [
+            [120.867, 13.393],
+            [121.022, 13.547],
+        ],
+        zoom: 11.8,
+    },
+    Roxas: {
+        name: 'Roxas',
+        region: 'oriental-mindoro',
+        center: [121.456, 12.618],
+        bounds: [
+            [121.34, 12.551],
+            [121.572, 12.685],
+        ],
+        zoom: 11.4,
+    },
+    'San Teodoro': {
+        name: 'San Teodoro',
+        region: 'oriental-mindoro',
+        center: [120.9475, 13.381],
+        bounds: [
+            [120.805, 13.297],
+            [121.09, 13.465],
+        ],
+        zoom: 11.3,
+    },
+    Socorro: {
+        name: 'Socorro',
+        region: 'oriental-mindoro',
+        center: [121.337, 13.0635],
+        bounds: [
+            [121.225, 12.981],
+            [121.449, 13.146],
+        ],
+        zoom: 11.4,
+    },
+    Victoria: {
+        name: 'Victoria',
+        region: 'oriental-mindoro',
+        center: [121.2495, 13.141],
+        bounds: [
+            [121.149, 13.05],
+            [121.35, 13.232],
+        ],
+        zoom: 11.4,
+    },
 };
 
 export const CITY_NAMES = Object.keys(CITY_CONFIG) as CityName[];
 
-export function isNcrCity(name: string | null | undefined): name is CityName {
+export function isPilotCity(name: string | null | undefined): name is CityName {
     return !!name && name in CITY_CONFIG;
+}
+
+export function regionForCity(city: string | null | undefined): PilotRegionId | null {
+    if (!city || !(city in CITY_CONFIG)) return null;
+    return CITY_CONFIG[city as CityName].region;
+}
+
+export function citiesForRegion(region: PilotRegionId): CityName[] {
+    return CITY_NAMES.filter((city) => CITY_CONFIG[city].region === region);
 }
 
 interface CityContextValue {
@@ -198,7 +413,10 @@ const CityContext = createContext<CityContextValue | null>(null);
 
 export function CityProvider({ children }: { children: ReactNode }) {
     const [selected, setSelected] = useState<CityName>('Quezon City');
-    const value = useMemo(() => ({ selected, config: CITY_CONFIG[selected], setSelected }), [selected]);
+    const value = useMemo(
+        () => ({ selected, config: CITY_CONFIG[selected], setSelected }),
+        [selected],
+    );
     return <CityContext.Provider value={value}>{children}</CityContext.Provider>;
 }
 

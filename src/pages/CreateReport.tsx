@@ -192,7 +192,7 @@ export default function CreateReport() {
         [snapshot],
     );
 
-    // Every NCR city has one real snapshot. Pin the report period to it so a
+    // Every pilot LGU has one real snapshot. Pin the report period to it so a
     // report cannot label current data as a different month.
     useEffect(() => {
         if (!snapshot) return;

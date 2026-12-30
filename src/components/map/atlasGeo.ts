@@ -1,11 +1,17 @@
 import type { FeatureCollection, Geometry } from 'geojson';
-import { CITY_CONFIG, CITY_NAMES, type CityName } from '../../contexts/CityContext';
+import {
+    CITY_CONFIG,
+    CITY_NAMES,
+    citiesForRegion,
+    type CityName,
+    type PilotRegionId,
+} from '../../contexts/CityContext';
 import type { BarangayBoundaries } from './barangayBorders';
 
 /* ==========================
-   NCR ATLAS GEOGRAPHY
-   The Heat Map workspace needs city polygons for the regional overview and
-   barangay representative points for cross-city hotspot dots.
+   PILOT ATLAS GEOGRAPHY
+   The Heat Map workspace needs LGU polygons for the overview and barangay
+   representative points for cross-city hotspot dots.
 ========================== */
 
 export interface NcrCityProperties {
@@ -18,26 +24,41 @@ export interface NcrCityProperties {
 
 export type NcrCityBoundaries = FeatureCollection<Geometry, NcrCityProperties>;
 
+const CITY_BOUNDARY_FILES = [
+    '/geo/ncr-cities.geojson',
+    '/geo/oriental-mindoro-cities.geojson',
+] as const;
+
 let cityBoundariesPromise: Promise<NcrCityBoundaries> | null = null;
 
-/** Cached NCR city/municipality polygons (PSA/NAMRIA, PSGC 3Q 2026). */
-export function loadNcrCityBoundaries(): Promise<NcrCityBoundaries> {
+/** Cached pilot LGU polygons (PSA/NAMRIA, PSGC 3Q 2026). */
+export function loadPilotCityBoundaries(): Promise<NcrCityBoundaries> {
     if (cityBoundariesPromise) return cityBoundariesPromise;
-    const request = fetch('/geo/ncr-cities.geojson').then(async (response) => {
-        if (!response.ok) {
-            throw new Error(`Unable to load NCR city boundaries (${response.status})`);
-        }
-        const data: unknown = await response.json();
-        const collection = data as Partial<NcrCityBoundaries> | null;
-        if (
-            !collection ||
-            collection.type !== 'FeatureCollection' ||
-            !Array.isArray(collection.features)
-        ) {
-            throw new Error('NCR city boundaries were not a FeatureCollection');
-        }
-        return collection as NcrCityBoundaries;
-    });
+    const request = Promise.all(
+        CITY_BOUNDARY_FILES.map(async (url) => {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(
+                    `Unable to load LGU boundaries (${response.status})`,
+                );
+            }
+            const data: unknown = await response.json();
+            const collection = data as Partial<NcrCityBoundaries> | null;
+            if (
+                !collection ||
+                collection.type !== 'FeatureCollection' ||
+                !Array.isArray(collection.features)
+            ) {
+                throw new Error(
+                    'LGU boundaries were not a FeatureCollection',
+                );
+            }
+            return collection as NcrCityBoundaries;
+        }),
+    ).then((collections) => ({
+        type: 'FeatureCollection' as const,
+        features: collections.flatMap((collection) => collection.features),
+    }));
     cityBoundariesPromise = request;
     request.catch(() => {
         if (cityBoundariesPromise === request) cityBoundariesPromise = null;
@@ -45,12 +66,15 @@ export function loadNcrCityBoundaries(): Promise<NcrCityBoundaries> {
     return request;
 }
 
-function computeNcrBounds(): [[number, number], [number, number]] {
+/** Compatibility alias for callers using the former NCR-only loader. */
+export const loadNcrCityBoundaries = loadPilotCityBoundaries;
+
+function computeBounds(cities: CityName[]): [[number, number], [number, number]] {
     let west = Number.POSITIVE_INFINITY;
     let south = Number.POSITIVE_INFINITY;
     let east = Number.NEGATIVE_INFINITY;
     let north = Number.NEGATIVE_INFINITY;
-    for (const city of CITY_NAMES) {
+    for (const city of cities) {
         const [[cityWest, citySouth], [cityEast, cityNorth]] = CITY_CONFIG[city].bounds;
         west = Math.min(west, cityWest);
         south = Math.min(south, citySouth);
@@ -63,10 +87,22 @@ function computeNcrBounds(): [[number, number], [number, number]] {
     ];
 }
 
-/** Union of the 17 NCR city bounds, used for the overview camera fit. */
-export const NCR_BOUNDS = computeNcrBounds();
+/** Union of the 17 NCR LGU bounds, retained for existing callers/tests. */
+export const NCR_BOUNDS = computeBounds(citiesForRegion('ncr'));
 
-/** Higher-priority city labels are placed first when preventing collisions. */
+/** Union of the 15 Oriental Mindoro LGU bounds. */
+export const ORIENTAL_MINDORO_BOUNDS = computeBounds(
+    citiesForRegion('oriental-mindoro'),
+);
+
+/** Union of every supported pilot LGU, used for the overview camera fit. */
+export const PILOT_BOUNDS = computeBounds(CITY_NAMES);
+
+export function regionBounds(region: PilotRegionId): [[number, number], [number, number]] {
+    return region === 'ncr' ? NCR_BOUNDS : ORIENTAL_MINDORO_BOUNDS;
+}
+
+/** Higher-priority LGU labels are placed first when preventing collisions. */
 export const CITY_LABEL_PRIORITY: CityName[] = [
     'Quezon City',
     'Manila',
@@ -85,6 +121,21 @@ export const CITY_LABEL_PRIORITY: CityName[] = [
     'Makati',
     'San Juan',
     'Pateros',
+    'Calapan City',
+    'Naujan',
+    'Pinamalayan',
+    'Puerto Galera',
+    'Bongabong',
+    'Roxas',
+    'Mansalay',
+    'Bansud',
+    'Bulalacao',
+    'Victoria',
+    'Socorro',
+    'Pola',
+    'Gloria',
+    'Baco',
+    'San Teodoro',
 ];
 
 function collectPolygons(geometry: Geometry): number[][][][] {

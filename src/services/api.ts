@@ -38,6 +38,7 @@ import type {
     WalletSyncResult,
 } from '../types/wallets';
 import { loadStoredReports } from '../reports/reportService';
+import { regionForCity } from '../contexts/CityContext';
 
 /* ==========================
    API SERVICE LAYER
@@ -235,6 +236,21 @@ const HOTSPOT_SLUGS: Record<string, string> = {
     'San Juan': 'san-juan',
     Taguig: 'taguig',
     Valenzuela: 'valenzuela',
+    Baco: 'baco',
+    Bansud: 'bansud',
+    Bongabong: 'bongabong',
+    Bulalacao: 'bulalacao',
+    'Calapan City': 'calapan-city',
+    Gloria: 'gloria',
+    Mansalay: 'mansalay',
+    Naujan: 'naujan',
+    Pinamalayan: 'pinamalayan',
+    Pola: 'pola',
+    'Puerto Galera': 'puerto-galera',
+    Roxas: 'roxas',
+    'San Teodoro': 'san-teodoro',
+    Socorro: 'socorro',
+    Victoria: 'victoria',
 };
 
 export function hotspotSlug(city: string): string {
@@ -270,8 +286,12 @@ async function fetchHotspotSnapshotUncached(
         // The bundled snapshot below keeps the pilot usable without a live API.
     }
 
+    const snapshotDir =
+        regionForCity(city) === 'oriental-mindoro'
+            ? 'hotspots_oriental_mindoro'
+            : 'hotspots_ncr';
     const bundledUrls = [
-        `/data/hotspots_ncr/${hotspotSlug(city)}.json`,
+        `/data/${snapshotDir}/${hotspotSlug(city)}.json`,
         ...(city === HOTSPOT_CITY ? ['/data/hotspots_qc_latest.json'] : []),
     ];
     for (const url of bundledUrls) {

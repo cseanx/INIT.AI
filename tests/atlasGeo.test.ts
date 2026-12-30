@@ -3,6 +3,8 @@ import {
     buildBarangayCenters,
     geometryCenter,
     NCR_BOUNDS,
+    ORIENTAL_MINDORO_BOUNDS,
+    PILOT_BOUNDS,
 } from '../src/components/map/atlasGeo';
 import type { BarangayBoundaries } from '../src/components/map/barangayBorders';
 
@@ -91,5 +93,14 @@ describe('atlas geography helpers', () => {
     it('derives NCR bounds from all 17 city configurations', () => {
         expect(NCR_BOUNDS[0][0]).toBeLessThan(NCR_BOUNDS[1][0]);
         expect(NCR_BOUNDS[0][1]).toBeLessThan(NCR_BOUNDS[1][1]);
+    });
+
+    it('derives Oriental Mindoro and combined pilot bounds', () => {
+        expect(ORIENTAL_MINDORO_BOUNDS[0][0]).toBeLessThan(120.9);
+        expect(ORIENTAL_MINDORO_BOUNDS[0][1]).toBeLessThan(12.4);
+        expect(ORIENTAL_MINDORO_BOUNDS[1][0]).toBeGreaterThan(121.4);
+        expect(ORIENTAL_MINDORO_BOUNDS[1][1]).toBeGreaterThan(13.4);
+        expect(PILOT_BOUNDS[0][1]).toBeLessThanOrEqual(ORIENTAL_MINDORO_BOUNDS[0][1]);
+        expect(PILOT_BOUNDS[1][1]).toBeGreaterThanOrEqual(NCR_BOUNDS[1][1]);
     });
 });

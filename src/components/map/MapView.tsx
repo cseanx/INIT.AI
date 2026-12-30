@@ -29,7 +29,7 @@ import {
 } from './barangayBorders';
 import {
     CITY_LABEL_PRIORITY,
-    NCR_BOUNDS,
+    PILOT_BOUNDS,
     type NcrCityBoundaries,
 } from './atlasGeo';
 import {
@@ -148,7 +148,7 @@ export interface AtlasMapSelection {
 }
 
 export interface AtlasMapHandle {
-    /** Fit the selected city, or all of NCR in overview. */
+    /** Fit the selected LGU, or all pilot LGUs in overview. */
     fitCurrent: (animate?: boolean) => void;
     fitOverview: (animate?: boolean) => void;
     zoomIn: () => void;
@@ -509,7 +509,7 @@ export default function MapView({
     function fitOverview(animate = true, map = mapRef.current) {
         const container = mapContainerRef.current;
         if (!map || !container) return;
-        map.fitBounds(NCR_BOUNDS, {
+        map.fitBounds(PILOT_BOUNDS, {
             padding: computeAtlasPadding(container, window.innerWidth < 900),
             duration: animate && !prefersReducedMotion() ? 650 : 0,
         });
@@ -554,8 +554,8 @@ export default function MapView({
         const map = new MapLibreMap({
             container,
             style: BASEMAP_STYLE,
-            center: [121.02, 14.6],
-            zoom: 9.1,
+            center: [121.18, 13.5],
+            zoom: 7.4,
             minZoom: 6,
             maxZoom: 17,
             maxBounds: TRAVEL_LIMITS,
@@ -1624,14 +1624,14 @@ export default function MapView({
         <div
             className={`atlas-map-root ${className}`}
             role="region"
-            aria-label="Interactive NCR heat map"
+            aria-label="Interactive pilot heat map"
         >
             <div ref={mapContainerRef} className="atlas-map-canvas" />
             <div
                 ref={labelsRef}
                 className="atlas-city-labels"
                 role="group"
-                aria-label="NCR cities"
+                aria-label="Pilot cities and municipalities"
             >
                 {overview
                     ? CITY_LABEL_PRIORITY.map((name) => {

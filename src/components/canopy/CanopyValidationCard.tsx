@@ -55,7 +55,7 @@ function CanopyValidationCard({
             },
             {
                 label: 'Barangay MAE',
-                info: 'Mean absolute difference between 2021 proxy and WorldCover 2021 tree-cover percentages across NCR barangays, in percentage points (pp). Lower is closer.',
+                info: 'Mean absolute difference between 2021 proxy and WorldCover 2021 tree-cover percentages across barangays in the active pilot area, in percentage points (pp). Lower is closer.',
                 value:
                     series.validation.mae_pp != null
                         ? `${series.validation.mae_pp.toFixed(1)} pp`
@@ -71,7 +71,7 @@ function CanopyValidationCard({
             },
             {
                 label: 'Correlation',
-                info: 'Pearson correlation (r) between 2021 proxy and WorldCover 2021 tree-cover percentages across NCR barangays. Range −1 to 1; 1 is a perfect positive match.',
+                info: 'Pearson correlation (r) between 2021 proxy and WorldCover 2021 tree-cover percentages across barangays in the active pilot area. Range −1 to 1; 1 is a perfect positive match.',
                 value:
                     series.validation.correlation != null
                         ? `r = ${series.validation.correlation.toFixed(2)}`
@@ -88,7 +88,7 @@ function CanopyValidationCard({
                 title="Proxy Validation & Method"
                 actions={
                     <span className="rounded-full border border-white/8 bg-white/5 px-3 py-1.5 text-[12px] text-[#999]">
-                        NCR-wide · 2021 check
+                        Pilot-wide · 2021 check
                     </span>
                 }
             />
@@ -127,7 +127,7 @@ function CanopyValidationCard({
                         pixels; barangay metrics compare 2021 proxy and WorldCover
                         tree-cover percentages across{' '}
                         {series.validation.valid_barangays?.toLocaleString() ?? '—'}{' '}
-                        NCR barangays.
+                        barangays in this pilot area.
                     </p>
                     {series.baseline_mean_pct != null &&
                     summary?.canopy_mean_pct != null ? (

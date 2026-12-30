@@ -55,7 +55,7 @@ export const ROUTES: RouteMeta[] = [
         label: 'Climate Intelligence',
         icon: 'fa-wand-magic-sparkles',
         title: 'Climate Intelligence',
-        sub: 'Grounded AI assistant over the NCR heat snapshots',
+        sub: 'Grounded AI assistant over NCR and Oriental Mindoro snapshots',
     },
     {
         path: '/reports',

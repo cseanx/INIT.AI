@@ -10,16 +10,15 @@ import AtlasLayersPanel from '../components/heatmap/AtlasLayersPanel';
 import AtlasInspector from '../components/heatmap/AtlasInspector';
 import { useAtlasShell } from '../components/layout/AtlasShellContext';
 import { useApiResource } from '../hooks/useApiResource';
-import { useCity } from '../contexts/CityContext';
+import { CITY_CONFIG, CITY_NAMES, useCity } from '../contexts/CityContext';
 import {
     barangayBoundariesForCity,
-    loadAllNcrBoundaries,
+    loadAllPilotBoundaries,
     type BarangayBoundaries,
 } from '../components/map/barangayBorders';
 import {
-    NCR_BOUNDS,
     buildBarangayCenters,
-    loadNcrCityBoundaries,
+    loadPilotCityBoundaries,
 } from '../components/map/atlasGeo';
 import {
     DEFAULT_ATLAS_LAYER,
@@ -65,15 +64,15 @@ function buildAtlasQuery(
 }
 
 /**
- * Heat Map workspace — full-bleed NCR atlas. Starts at the regional overview,
- * drills into a city snapshot, and opens barangay dossiers without leaving the
+ * Heat Map workspace — full-bleed pilot atlas. Starts at the overview,
+ * drills into an LGU snapshot, and opens barangay dossiers without leaving the
  * map. The map is the page; controls, search, legend, timeline, and inspector
  * float over it as glass panels.
  */
 export default function HeatMap() {
     const [searchParams, setSearchParams] = useSearchParams();
     const { pathname } = useLocation();
-    const { setSelected } = useCity();
+    const { selected: activeCity, setSelected } = useCity();
     const { railHidden, toggleRailHidden, openMobileNav } = useAtlasShell();
     const layer = parseAtlasLayer(searchParams.get('layer'));
     const citySlugParam = searchParams.get('city');
@@ -82,9 +81,12 @@ export default function HeatMap() {
 
     const overviewFetcher = useCallback(() => loadNcrOverview(), []);
     const overviewResource = useApiResource(overviewFetcher);
-    const boundariesFetcher = useCallback(() => loadAllNcrBoundaries(), []);
+    const boundariesFetcher = useCallback(() => loadAllPilotBoundaries(), []);
     const boundariesResource = useApiResource(boundariesFetcher);
-    const cityBoundariesFetcher = useCallback(() => loadNcrCityBoundaries(), []);
+    const cityBoundariesFetcher = useCallback(
+        () => loadPilotCityBoundaries(),
+        [],
+    );
     const cityBoundariesResource = useApiResource(cityBoundariesFetcher);
     const snapshotFetcher = useCallback(
         () => (city ? loadAtlasSnapshot(city) : Promise.resolve(null)),
@@ -192,7 +194,7 @@ export default function HeatMap() {
                 ? selectedBarangay
                     ? `${selectedBarangay.name} · ${city}`
                     : `${city} Heat Map`
-                : 'NCR Heat Map';
+                : 'Pilot Heat Map';
             document.title = `${scope} · INIT.AI | Urban Intelligence Platform`;
         };
         syncTitle();
@@ -206,20 +208,16 @@ export default function HeatMap() {
         return () => window.clearTimeout(timer);
     }, [toast]);
 
-    // Probe for the latest clear daily LST retrieval over NCR. The pass layer
-    // stays hidden until a usable date is found instead of requesting a
-    // not-yet-published date and showing an empty raster.
+    // Probe for the latest clear daily LST retrieval over the active area. The
+    // pass layer stays hidden until a usable date is found instead of requesting
+    // a not-yet-published date and showing an empty raster.
     useEffect(() => {
         if (layer !== 'lst-pass' || lstCadence !== 'daily' || dateTouchedRef.current) {
             setLstResolving(false);
             return;
         }
         let cancelled = false;
-        const [[west, south], [east, north]] = NCR_BOUNDS;
-        const center: [number, number] = [
-            (west + east) / 2,
-            (south + north) / 2,
-        ];
+        const center: [number, number] = CITY_CONFIG[city ?? activeCity].center;
         void findLatestLstDate(
             center,
             lstSourceId,
@@ -237,7 +235,7 @@ export default function HeatMap() {
         return () => {
             cancelled = true;
         };
-    }, [layer, lstSourceId, lstCadence, lstMode]);
+    }, [layer, lstSourceId, lstCadence, lstMode, city, activeCity]);
 
     function showToast(text: string) {
         toastCounterRef.current += 1;
@@ -268,7 +266,7 @@ export default function HeatMap() {
         setSearchParams(buildAtlasQuery(null, null, layer));
     }
 
-    // Step back one level: barangay → city → NCR overview.
+    // Step back one level: barangay → LGU → overview.
     const stepBack = useCallback(() => {
         if (!city) return;
         if (selectedPsgc || barangayParam) {
@@ -528,7 +526,7 @@ export default function HeatMap() {
                             <small>
                                 {city
                                     ? 'Single snapshot · MODIS Aqua 8-day'
-                                    : '17 snapshots · MODIS Aqua 8-day'}
+                                    : `${CITY_NAMES.length} snapshots · MODIS Aqua 8-day`}
                             </small>
                             <strong>{periodLabel}</strong>
                         </div>
@@ -601,10 +599,11 @@ export default function HeatMap() {
                             className="fa-solid fa-triangle-exclamation"
                             aria-hidden="true"
                         ></i>
-                        <strong>Couldn&apos;t load NCR snapshots</strong>
+                        <strong>Couldn&apos;t load pilot snapshots</strong>
                         <p>
-                            The Heat Map needs the 17 city snapshots and
-                            boundaries. Check your connection and try again.
+                            The Heat Map needs the {CITY_NAMES.length} LGU
+                            snapshots and boundaries. Check your connection and
+                            try again.
                         </p>
                         <div className="atlas-load-error-actions">
                             <button
@@ -631,7 +630,7 @@ export default function HeatMap() {
             ) : loading ? (
                 <div className="atlas-loading" role="status" aria-live="polite">
                     <span className="atlas-spinner" aria-hidden="true"></span>
-                    <span>Loading 17 NCR city snapshots…</span>
+                    <span>Loading {CITY_NAMES.length} pilot snapshots…</span>
                 </div>
             ) : null}
         </Page>

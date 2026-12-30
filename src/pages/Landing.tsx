@@ -15,7 +15,7 @@ const FEATURES = [
     {
         icon: 'fa-earth-americas',
         title: 'Heat Map',
-        body: 'NASA GIBS MODIS Aqua daily and 8-day land-surface temperature over Metro Manila barangays, with a fixed 28–42°C scale, day/night and cadence controls, and inspector readings.',
+        body: 'NASA GIBS MODIS Aqua daily and 8-day land-surface temperature over Metro Manila and Oriental Mindoro barangays, with a fixed 28–42°C scale, day/night and cadence controls, and inspector readings.',
     },
     {
         icon: 'fa-location-dot',
@@ -35,7 +35,7 @@ const FEATURES = [
     {
         icon: 'fa-wand-magic-sparkles',
         title: 'Climate Intelligence',
-        body: 'A grounded assistant that answers from NCR snapshots with citations, conversation history, report and barangay mentions, and explicit out-of-scope refusals.',
+        body: 'A grounded assistant that answers from NCR and Oriental Mindoro snapshots with citations, conversation history, report and barangay mentions, and explicit out-of-scope refusals.',
     },
     {
         icon: 'fa-file-lines',
@@ -52,7 +52,7 @@ const DATA_SOURCES = [
 ];
 
 const LIMITS = [
-    'The live pilot covers the 17 cities and municipalities of Metro Manila (NCR); Quezon City is the primary demo dataset. Other regions are future work.',
+    'The live pilot covers the 17 LGUs of Metro Manila (NCR) and 15 LGUs of Oriental Mindoro (2,141 barangays total); Quezon City is the primary demo dataset. Other regions are future work.',
     'A 1 km MODIS pixel is not a barangay sensor. Clear-sky coverage varies, and severity thresholds are city-relative quantiles, not an absolute standard.',
     'Cooling impact and cooling-per-peso are not modeled. Tracked mitigation projects are entered records, not verified outcomes.',
     'A wallet-submitted attestation proves a digest existed at a ledger time. It does not certify the science or represent official LGU certification.',
@@ -84,7 +84,7 @@ const FAQS = [
     },
     {
         question: 'Which cities are covered by INIT.AI?',
-        answer: 'The live pilot covers the 17 cities and municipalities of Metro Manila (the National Capital Region), with Quezon City as the primary demo dataset. Other regions are not yet included.',
+        answer: 'The live pilot covers all 17 LGUs of Metro Manila (the National Capital Region) and all 15 LGUs of Oriental Mindoro, with Quezon City as the primary demo dataset. Other regions are not yet included.',
     },
     {
         question: 'What data sources does INIT.AI use?',
@@ -228,8 +228,8 @@ export default function Landing() {
                                 </Link>
                             </div>
                             <p className="mt-4 max-w-[62ch] text-[12px] leading-relaxed text-[#999]">
-                                Metro Manila pilot: 17 cities and municipalities,
-                                1,715 barangays · Quezon City demo dataset ·
+                                NCR + Oriental Mindoro pilot: 32 LGUs,
+                                2,141 barangays · Quezon City demo dataset ·
                                 Wallet-submitted attestations on Stellar Testnet.
                             </p>
                         </div>
@@ -249,7 +249,7 @@ export default function Landing() {
                             <figcaption className="mt-3 text-[12px] leading-relaxed text-[#999]">
                                 Quezon City heat briefing: MODIS land-surface
                                 temperature, canopy proxy, and priority hotspots
-                                from real NCR snapshots.
+                                from real pilot snapshots.
                             </figcaption>
                         </figure>
                     </section>
@@ -474,12 +474,12 @@ export default function Landing() {
                         <div className="flex flex-wrap items-center justify-between gap-5">
                             <div>
                                 <h2 className="text-[24px] font-bold leading-tight tracking-[-.02em] sm:text-[28px]">
-                                    Start with the Metro Manila pilot
+                                    Start with the NCR and Oriental Mindoro pilot
                                 </h2>
                                 <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-[#bbb]">
-                                    Sign in to explore Quezon City heat and
-                                    canopy data, or check a report proof without
-                                    an account.
+                                    Sign in to explore Quezon City, Calapan
+                                    City, and other pilot LGUs' heat and canopy
+                                    data, or check a report proof without an account.
                                 </p>
                             </div>
                             <div className="flex flex-wrap gap-3">

@@ -491,15 +491,15 @@ export default function Canopy() {
                         ? validation.mae_pp.toFixed(1)
                         : '—',
                 valueSuffix: validation.mae_pp != null ? 'pp MAE' : undefined,
-                label: '2021 proxy check · NCR',
-                info: `NCR-wide validation of the 2021 Sentinel-2 proxy against ESA WorldCover 2021 tree cover. MAE = mean absolute error in percentage points (pp); r = correlation. This checks the proxy against the reference map, not year-to-year change.`,
+                label: '2021 proxy check',
+                info: `Validation of the 2021 Sentinel-2 proxy against ESA WorldCover 2021 tree cover for the active pilot area. MAE = mean absolute error in percentage points (pp); r = correlation. This checks the proxy against the reference map, not year-to-year change.`,
                 trendIcon: 'fa-chart-line',
                 trend:
                     validation.correlation != null
                         ? `r = ${validation.correlation.toFixed(2)}`
                         : 'Validation unavailable',
                 trendNote: validation.valid_barangays
-                    ? `${validation.valid_barangays.toLocaleString()} NCR barangays`
+                    ? `${validation.valid_barangays.toLocaleString()} barangays`
                     : '',
                 trendTone: 'neutral',
             },

@@ -215,14 +215,14 @@ function OverviewInspector({
                 Regional overview
             </div>
             <div className="atlas-insp-top">
-                <h2>National Capital Region</h2>
+                <h2>Pilot coverage</h2>
                 <span className="atlas-badge">
                     <span className="atlas-badge-dot" aria-hidden="true"></span>
-                    17 LGUs
+                    {overview.cities.length} LGUs
                 </span>
             </div>
             <p className="atlas-insp-sub">
-                {period} · one snapshot per city · 8-day composite
+                {period} · one snapshot per LGU · 8-day composite
             </p>
 
             <div className="atlas-metric-grid">
@@ -244,7 +244,7 @@ function OverviewInspector({
                     }
                 />
                 <MetricCell
-                    label="City avg p90"
+                    label="LGU avg p90"
                     value={
                         <>
                             {stats.avgP90.toFixed(1)}
@@ -289,16 +289,16 @@ function OverviewInspector({
             </div>
 
             <p className="atlas-insp-note">
-                <strong>Reading the map.</strong> City fills use absolute mean
+                <strong>Reading the map.</strong> LGU fills use absolute mean
                 p90 surface temperature. Severity classes are relative to each
-                city&apos;s own barangay distribution, not one NCR-wide
+                LGU&apos;s own barangay distribution, not one pilot-wide
                 ranking.
             </p>
 
             <section className="atlas-insp-section">
                 <div className="atlas-insp-section-head">
-                    <h3>Warmest city averages</h3>
-                    <span>Open city</span>
+                    <h3>Warmest LGU averages</h3>
+                    <span>Open LGU</span>
                 </div>
                 <div className="atlas-insp-list">
                     {warmest.slice(0, 5).map((stat, index) => (
@@ -348,7 +348,7 @@ function OverviewInspector({
                             read with care.
                         </>
                     ) : (
-                        'All 17 LGUs report valid readings for every barangay in this snapshot.'
+                        `All ${overview.cities.length} LGUs report valid readings for every barangay in this snapshot.`
                     )}
                 </p>
             </section>
@@ -659,7 +659,7 @@ function CityInspector({
 
             <p className="atlas-insp-note-soft">
                 <strong>Severity is city-relative.</strong>
-                {thresholdText} It is not an NCR-wide ranking. Low values sit
+                {thresholdText} It is not a pilot-wide ranking. Low values sit
                 below the hotspot threshold.
             </p>
 
@@ -672,7 +672,7 @@ function CityInspector({
             </div>
             <Actions
                 onCopyLink={onCopyLink}
-                secondary={{ label: 'Back to NCR', onClick: onOverview, icon: 'fa-arrow-left' }}
+                secondary={{ label: 'Back to overview', onClick: onOverview, icon: 'fa-arrow-left' }}
                 tertiary
             />
         </>
@@ -1054,7 +1054,7 @@ export default function AtlasInspector({
                     <strong>No snapshot available</strong>
                     <p>
                         Inspector values are unavailable, not estimated. Return
-                        to the NCR overview or try again.
+                        to the pilot overview or try again.
                     </p>
                     <button
                         type="button"
@@ -1065,7 +1065,7 @@ export default function AtlasInspector({
                             className="fa-solid fa-arrow-left"
                             aria-hidden="true"
                         ></i>
-                        Back to NCR
+                        Back to overview
                     </button>
                 </div>
             </>

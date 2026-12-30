@@ -161,8 +161,9 @@ export default function Dashboard() {
                                 Could not load the {activeCity} heat snapshot.
                             </p>
                             <p className="max-w-[56ch] text-[12.5px] leading-relaxed text-[#999]">
-                                Live snapshots cover the 17 NCR LGUs. Retry loading the real
-                                snapshot; nothing is estimated or substituted.
+                                Live snapshots cover the NCR and Oriental Mindoro pilot
+                                LGUs. Retry loading the real snapshot; nothing is
+                                estimated or substituted.
                             </p>
                             <RetryButton
                                 onClick={snapshotResource.reload}
@@ -368,7 +369,7 @@ export default function Dashboard() {
                                     ? 'border-[#ffb03a]/35 bg-[#ffb03a]/10 text-[#ffb03a]'
                                     : 'border-white/10 bg-white/[.04] text-[#ddd]'
                             }`}
-                            title={`Newest 8-day composite covering every NCR LGU with at least ${snapshot.meta.valid_pixel_min_pct}% clear-sky pixels. Fresh while ≤${staleAfterDays} days old; older snapshots are flagged stale.`}
+                            title={`Newest 8-day composite covering every LGU in this pilot area with at least ${snapshot.meta.valid_pixel_min_pct}% clear-sky pixels. Fresh while ≤${staleAfterDays} days old; older snapshots are flagged stale.`}
                         >
                             <i
                                 className="fa-solid fa-satellite text-[10.5px]"
