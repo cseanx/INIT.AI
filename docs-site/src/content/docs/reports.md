@@ -19,7 +19,7 @@ Report counts in the filter rail update with the loaded list so you can see how 
 
 ## Building a report
 
-**New Report** opens a five-step builder. Report metrics require the real Quezon City pilot snapshot; if that snapshot is unavailable, the builder says so instead of inventing figures.
+**New Report** opens a five-step builder. Report metrics require the real snapshot for the report's LGU; if that snapshot is unavailable, the builder says so instead of inventing figures.
 
 1. **Basics:** report title, type, city, coverage area, reporting period, and who prepared it.
 2. **Data:** choose the datasets and analyses to include.

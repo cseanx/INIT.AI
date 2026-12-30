@@ -1,9 +1,9 @@
 ---
 title: Hotspots
-description: Filter, search, and read the ranked Quezon City barangay hotspots and their detail rail.
+description: Filter, search, and read the ranked barangay hotspots for the selected LGU and their detail rail.
 ---
 
-Hotspots turns the latest Quezon City 8-day snapshot into a ranked working list. Every detected above-median barangay is included; the list is built for scanning, while the rail on the right gives the detail behind the selected reading.
+Hotspots turns the latest 8-day snapshot for the selected LGU into a ranked working list. Every detected above-median barangay is included; the list is built for scanning, while the rail on the right gives the detail behind the selected reading.
 
 ![Hotspots page with the ranked list, filters, and the selected barangay detail rail](../../assets/screenshots/hotspots.webp)
 
@@ -38,11 +38,11 @@ Select any row to open its reading. The rail includes:
 
 ## Severity is city-relative
 
-Severity labels are quantiles of the **current Quezon City snapshot**, not an absolute health standard. A "critical" barangay is critical relative to the city distribution in that 8-day window. Treat the labels as a way to prioritize attention, not as a medical or regulatory threshold.
+Severity labels are quantiles of the **current selected LGU snapshot**, not an absolute health standard. A "critical" barangay is critical relative to that LGU's distribution in that 8-day window. Treat the labels as a way to prioritize attention, not as a medical or regulatory threshold.
 
 ## Coverage and missing data
 
-- The real hotspot pilot covers **Quezon City only**. Other cities show a **Hotspot pilot** unavailable card with a shortcut back to Quezon City.
+- Every supported NCR and Oriental Mindoro LGU has its own real snapshot. Unsupported LGUs show a **Hotspot pilot** unavailable card; no readings are borrowed.
 - Only barangays with at least **30% valid clear-sky pixels** receive a reading. Others are reported as missing data rather than estimated.
 - A barangay reading summarizes 1 km satellite pixels. It is not a barangay-level sensor reading, and it should not be read as one.
 

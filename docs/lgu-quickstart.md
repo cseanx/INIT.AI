@@ -23,7 +23,7 @@ report existed in an exact form at a specific ledger time.
 3. **Heat Map** — spatial heat patterns; zoom to barangay level and switch
    between the real NASA GIBS MODIS land-surface-temperature overlay and the
    hotspot choropleth.
-4. **Hotspots** — ranked high-heat barangays from the current Quezon City
+4. **Hotspots** — ranked high-heat barangays from the current selected LGU
    satellite snapshot.
 5. **Canopy Analysis** — WorldCover 2021 reference tree cover plus a separate
    2019–2026 Sentinel-2 dry-season canopy proxy explorer with year comparisons,
@@ -31,10 +31,11 @@ report existed in an exact form at a specific ledger time.
 6. **Mitigation** — tracked projects and rule-based recommendations from the
    measured snapshot.
 
-**Data boundary:** the real snapshot-backed modules cover **Quezon City only**
-in this prototype. Other cities show an explicit unavailable state. A 1 km
-satellite pixel is not a barangay sensor; values are decision support, not an
-official scientific certification.
+**Data boundary:** the real snapshot-backed modules cover all 17 LGUs of Metro
+Manila (NCR) and all 15 LGUs of Oriental Mindoro (32 LGUs, 2,141 barangays).
+Unsupported LGUs show an explicit unavailable state. A 1 km satellite pixel is
+not a barangay sensor; values are decision support, not an official scientific
+certification.
 
 ## 2. Create a report (10 minutes)
 

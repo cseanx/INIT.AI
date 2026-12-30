@@ -11,7 +11,7 @@
 ## Guide sections
 
 - [Welcome](https://www.initai.site/docs/): Product overview and guide map.
-- [Quick start](https://www.initai.site/docs/getting-started/): Sign in, choose a city, and explore the workspace.
+- [Quick start](https://www.initai.site/docs/getting-started/): Sign in, choose a city or municipality, and explore the workspace.
 - [Workspace basics](https://www.initai.site/docs/workspace-basics/): Navigation, reports, and demo roles.
 - [Heat Map](https://www.initai.site/docs/heat-map/), [Hotspots](https://www.initai.site/docs/hotspots/), [Canopy Analysis](https://www.initai.site/docs/canopy-analysis/), [Mitigation](https://www.initai.site/docs/mitigation/), [Climate Intelligence](https://www.initai.site/docs/climate-intelligence/), [Reports](https://www.initai.site/docs/reports/), [Transactions](https://www.initai.site/docs/transactions/).
 - [Verify a proof](https://www.initai.site/docs/verify-a-proof/): How report hashes, wallet attestations, and Stellar Testnet verification work.

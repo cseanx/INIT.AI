@@ -56,6 +56,7 @@ describe('search and crawl metadata', () => {
         expect(html).toContain('https://api.initai.site/docs');
         expect(html).toContain('Frequently asked questions');
         expect(html).toContain('NASA MODIS Aqua MYD11A2');
+        expect(html).toContain('Oriental Mindoro');
     });
 
     it('publishes robots.txt, sitemap.xml, manifest, and llms.txt', () => {
@@ -80,6 +81,7 @@ describe('search and crawl metadata', () => {
         const llms = read('public/llms.txt');
         expect(llms).toContain('https://www.initai.site/verify');
         expect(llms).toContain('https://www.initai.site/docs/');
+        expect(llms).toContain('Oriental Mindoro');
         expect(llms).toContain('does not prove scientific accuracy');
         expect(robots).toContain(
             'Sitemap: https://www.initai.site/docs/sitemap-index.xml',

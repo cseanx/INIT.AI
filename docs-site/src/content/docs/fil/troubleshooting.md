@@ -5,13 +5,13 @@ description: Mga sagot sa karaniwang tanong tungkol sa lungsod, mapa, report, wa
 
 ## Mga lungsod at data
 
-### Bakit unavailable ang value sa Manila, Pasig, at Caloocan?
+### Bakit unavailable ang value sa isang LGU?
 
-Quezon City lang ang may totoong hotspot at canopy snapshot sa pilot na ito. Hindi nanghihiram ang INIT.AI ng reading ng Quezon City para sa ibang lungsod. Gamitin ang **Switch to Quezon City** sa pahina, o piliin ito sa top bar.
+May sariling totoong hotspot at canopy snapshot ang bawat supported na LGU sa NCR at Oriental Mindoro. Hindi nanghihiram ng reading ang INIT.AI sa pagitan ng LGUs. Ang mga hindi supported na LGU ay may malinaw na unavailable state; pumili ng supported na LGU sa top bar.
 
 ### Bakit kulang ang reading ng isang barangay?
 
-Kailangan ng barangay ng hindi bababa sa **30% valid clear-sky pixels** sa 8-day composite. Ang mga barangay na mas mababa sa threshold na iyon ay ire-report bilang missing data sa halip na i-estimate. Ipinapakita ng **Barangays with Data** card sa Dashboard kung ilan sa 142 barangay ang pumasa.
+Kailangan ng barangay ng hindi bababa sa **30% valid clear-sky pixels** sa 8-day composite. Ang mga barangay na mas mababa sa threshold na iyon ay ire-report bilang missing data sa halip na i-estimate. Ipinapakita ng **Barangays with Data** card sa Dashboard kung ilan sa mga barangay ng napiling LGU ang pumasa.
 
 ### Bakit may stale-snapshot banner ang Dashboard?
 
@@ -23,17 +23,17 @@ Walang valid land-surface temperature retrieval ang mga makapal na ulap at ocean
 
 ### Bakit hindi eksaktong tugma ang petsa ng Heat Map at hotspot?
 
-Ang LST layer ng mapa ay totoong NASA GIBS imagery para sa petsang pipiliin mo. Ang hotspot layer ay mula sa hiwalay na 8-day Quezon City snapshot. Magkaugnay ang mga observation na ito, hindi parehong raster, kaya tingnan ang mga badge at legend para malaman kung anong period ang kinakatawan ng bawat layer.
+Ang LST layer ng mapa ay totoong NASA GIBS imagery para sa petsang pipiliin mo. Ang hotspot layer ay mula sa hiwalay na 8-day snapshot ng napiling LGU. Magkaugnay ang mga observation na ito, hindi parehong raster, kaya tingnan ang mga badge at legend para malaman kung anong period ang kinakatawan ng bawat layer.
 
-### Bakit hindi ko makita ang five-year canopy change?
+### Paano babasahin ang 2019–2026 canopy change?
 
-May isang kasalukuyang land-cover epoch (ESA WorldCover 2021) lang ang pilot na ito. Kung walang pangalawang epoch, walang tapat na change value, kaya minamarkahan ng INIT.AI ang historical canopy change bilang unavailable.
+Nagko-compare ang Canopy Analysis ng kahit aling dalawang taon sa Sentinel-2 dry-season proxy series (2019–2026), isang screening estimate na naka-calibrate sa ESA WorldCover 2021. Kasama sa year-to-year shifts ang phenology, atmosphere, at cloud-mask noise; hindi ito claim ng verified tree loss, canopy sa labas ng 2019–2026, o species/height/health. Nananatiling blangko ang barangay-years na walang malinaw na observation sa halip na i-impute. Nananatiling reference tree-cover map ang WorldCover 2021.
 
 ## Reports
 
 ### Bakit sinasabing unavailable ang report metrics sa New Report?
 
-Kailangan ng report metrics ang totoong Quezon City pilot snapshot. Kapag hindi ma-load ang snapshot, sadyang hindi available ang report generation sa halip na gumawa ng estimate.
+Kailangan ng report metrics ang totoong snapshot ng LGU ng report. Kapag hindi ma-load ang snapshot, sadyang hindi available ang report generation sa halip na gumawa ng estimate.
 
 ### Bakit hindi ko ma-edit o ma-attest ang report?
 

@@ -3,7 +3,7 @@ title: Canopy Analysis
 description: Read current tree cover, land cover composition, low-canopy barangays, and priority zones.
 ---
 
-Canopy Analysis shows how much tree cover and built-up surface each part of Quezon City has, using ESA WorldCover 2021 land-cover data paired with the current hotspot snapshot.
+Canopy Analysis shows how much tree cover and built-up surface each part of the selected LGU has, using ESA WorldCover 2021 reference land-cover data and the separate 2019–2026 Sentinel-2 canopy proxy paired with the current hotspot snapshot.
 
 ![Canopy Analysis page with tree cover stats, land-cover composition, and low-canopy barangays](../../assets/screenshots/canopy-analysis.webp)
 
@@ -38,9 +38,9 @@ The **Priority Zones** panel lists low-canopy barangays that also appear in the 
 
 ## What is not available
 
-> **Caution:** **Five-year canopy change is not available in this pilot.** The app has one current land-cover epoch (2021), so it reports current tree cover and explicitly marks historical canopy change as unavailable instead of estimating it.
+> **Caution:** **The Sentinel-2 canopy proxy is a screening estimate, not verified tree loss.** It covers 2019–2026 dry seasons at 40 m with a threshold calibrated against WorldCover 2021; year-to-year shifts include phenology, atmosphere, and cloud-mask noise. WorldCover 2021 remains the reference tree-cover map.
 
-Other cities show a **Canopy values cover Quezon City only** card with a **Switch to Quezon City** button; no borrowed values are displayed.
+All supported NCR and Oriental Mindoro LGUs have their own snapshots. Unsupported LGUs show an explicit unavailable state; no borrowed values are displayed.
 
 ## Related pages
 

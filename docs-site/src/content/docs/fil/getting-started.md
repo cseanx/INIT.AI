@@ -14,16 +14,16 @@ Pumunta sa [www.initai.site](https://www.initai.site). Mapupunta ka sa sign-in s
 
 Awtomatikong magsi-sign in ang mga demo button gamit ang sample LGU account. Tingnan ang [Mga demo role at pag-access](/docs/fil/roles-and-demo/) para malaman kung ano ang kinakatawan ng bawat role.
 
-## 2. Tiyaking nasa Quezon City pilot ka
+## 2. Tiyaking nakapili ng LGU
 
-Tingnan ang top bar. Naka-default ang city selector sa **Quezon City**, ang tanging lungsod na may totoong hotspot at canopy data sa prototype na ito.
+Tingnan ang top bar. Naka-default ang location selector sa **Quezon City** at saklaw nito ang lahat ng 17 LGU ng Metro Manila (NCR) at lahat ng 15 LGU ng Oriental Mindoro. May sariling totoong hotspot at canopy snapshot ang bawat supported na LGU.
 
-Kapag lumipat ka sa Manila, Pasig, o Caloocan, hindi manghihiram ang INIT.AI ng numero mula sa Quezon City. Magpapakita ang mga pahina ng malinaw na unavailable state at mag-aalok ng **Switch to Quezon City** shortcut.
+Kapag pumili ka ng ibang supported na LGU, gagamitin ng mga pahina ang snapshot ng LGU na iyon sa halip na hiramin ang numero ng Quezon City. Ang mga hindi supported na LGU ay may malinaw na unavailable state.
 
 ## 3. Gawin ang tour
 
 1. **Dashboard:** Basahin ang citywide snapshot: average surface temperature, active hotspot, canopy coverage, at pinakamainit na barangay sa pinakabagong 8-day period.
-2. **Heat Map:** Buksan ang mapa para makita ang totoong NASA land-surface temperature imagery at ang Quezon City hotspot layer. I-click ang barangay para buksan ang area inspector.
+2. **Heat Map:** Buksan ang mapa para makita ang totoong NASA land-surface temperature imagery at ang hotspot layer ng napiling LGU. I-click ang barangay para buksan ang area inspector.
 3. **Hotspots:** Ihambing ang mga barangay sa ranked list, i-filter ayon sa severity, at basahin ang detail rail ng napiling hotspot.
 4. **Canopy Analysis:** Suriin ang kasalukuyang tree cover, built-up share, at mga barangay na may pinakamababang canopy.
 5. **Mitigation:** Tingnan ang mga rule-based na ideya sa interbensyon para sa mga barangay na pinakamainit at pinakamababa ang canopy.
@@ -35,9 +35,9 @@ Kapag lumipat ka sa Manila, Pasig, o Caloocan, hindi manghihiram ang INIT.AI ng 
 | Label | Kahulugan |
 | --- | --- |
 | **Real LST** | NASA GIBS land-surface temperature imagery (MODIS Aqua, MODIS Terra, o VIIRS NOAA-20), na muling kinulayan sa INIT.AI 10–40 °C scale. |
-| **Satellite hotspots** | Ang totoong 8-day MODIS Aqua snapshot para sa Quezon City, na buod ayon sa barangay. |
+| **Satellite hotspots** | Ang totoong 8-day MODIS Aqua snapshot para sa napiling LGU, na buod ayon sa barangay. |
 | **8-day** | Ang composite window na ginagamit ng hotspot snapshot, karaniwang mga isang linggo ang luma kumpara sa totoong oras. |
-| **Prototype module** | Screen na nagpapakita ng direksyon pero hindi pa konektado sa totoong processing, tulad ng Climate Intelligence. |
+| **Prototype module** | Screen o feature na preview pa lang o hindi pa konektado sa totoong processing. |
 | **TESTNET** | Gumagamit ng Stellar Testnet. Walang mainnet contract o totoong halaga ng transaksyon na kasangkot. |
 
 > **Mag-ingat: trust boundary.** Ang mga attestation ay **wallet-submitted**. Pinapatunayan ng mga ito na may wallet na nagtala ng partikular na report digest sa Stellar sa partikular na oras. Hindi nito pinapatunayan ang kawastuhan ng siyensya, pagkakakilanlan ng signer, o pag-endorso ng LGU.

@@ -1,9 +1,9 @@
 ---
 title: Hotspots
-description: I-filter, hanapin, at basahin ang ranked na Quezon City barangay hotspot at ang detail rail nito.
+description: I-filter, hanapin, at basahin ang ranked na barangay hotspot ng napiling LGU at ang detail rail nito.
 ---
 
-Ginagawang ranked na working list ng Hotspots ang pinakabagong 8-day snapshot ng Quezon City. Kasama ang bawat na-detect na above-median barangay; para sa mabilisang pag-scan ang list, habang ibinibigay ng rail sa kanan ang detalye ng napiling reading.
+Ginagawang ranked na working list ng Hotspots ang pinakabagong 8-day snapshot ng napiling LGU. Kasama ang bawat na-detect na above-median barangay; para sa mabilisang pag-scan ang list, habang ibinibigay ng rail sa kanan ang detalye ng napiling reading.
 
 ![Hotspots page na may ranked list, filters, at detail rail ng napiling barangay](../../../assets/screenshots/hotspots.webp)
 
@@ -38,11 +38,11 @@ Piliin ang kahit anong row para buksan ang reading nito. Kasama sa rail ang:
 
 ## Relatibo sa lungsod ang severity
 
-Ang severity label ay quantile ng **kasalukuyang Quezon City snapshot**, hindi absolute health standard. Ang isang "critical" na barangay ay critical kaugnay ng distribution ng lungsod sa 8-day window na iyon. Gamitin ang mga label para unahin ang pagtuon, hindi bilang medical o regulatory threshold.
+Ang severity label ay quantile ng **kasalukuyang snapshot ng napiling LGU**, hindi absolute health standard. Ang isang "critical" na barangay ay critical kaugnay ng distribution ng LGU na iyon sa 8-day window na iyon. Gamitin ang mga label para unahin ang pagtuon, hindi bilang medical o regulatory threshold.
 
 ## Coverage at missing data
 
-- Saklaw ng totoong hotspot pilot ang **Quezon City lamang**. Ang ibang lungsod ay may **Hotspot pilot** unavailable card na may shortcut pabalik sa Quezon City.
+- May sariling totoong snapshot ang bawat supported na LGU sa NCR at Oriental Mindoro. Ang mga hindi supported na LGU ay may **Hotspot pilot** unavailable card; walang hiram na reading.
 - Ang mga barangay na may hindi bababa sa **30% valid clear-sky pixels** lang ang nakakakuha ng reading. Ang iba ay ire-report bilang missing data sa halip na i-estimate.
 - Binubuod ng barangay reading ang 1 km satellite pixels. Hindi ito barangay-level sensor reading, at hindi dapat basahin na ganoon.
 

@@ -45,7 +45,7 @@ An above-median barangay in the city's current snapshot ranking. "Hotspot" is re
 City-relative quantile classes of p90 LST. They help prioritize attention; they are not absolute health or regulatory thresholds.
 
 **Snapshot**
-One complete Quezon City 8-day analysis with a period, method version, barangay values, and a provenance hash. Pages and reports are pinned to a snapshot.
+One complete 8-day analysis for an LGU with a period, method version, barangay values, and a provenance hash. Pages and reports are pinned to a snapshot.
 
 **Snapshot hash**
 A SHA-256 fingerprint of the snapshot data used to show which inputs produced a metric or report.

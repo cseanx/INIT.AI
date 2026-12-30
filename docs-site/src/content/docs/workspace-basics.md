@@ -29,7 +29,7 @@ When the sidebar is collapsed, hover over an icon to see its label in a tooltip.
 The top bar identifies the current page and holds the controls that apply everywhere:
 
 - **Page title and subtitle:** a short reminder of what the page covers.
-- **City selector:** switches between Quezon City, Manila, Pasig, and Caloocan. Only Quezon City has the real pilot snapshot; other cities show explicit unavailable states rather than borrowed numbers.
+- **Location selector:** switches between the 17 LGUs of Metro Manila (NCR) and the 15 LGUs of Oriental Mindoro, grouped by region. Every supported LGU has its own real snapshot; unsupported LGUs show explicit unavailable states rather than borrowed numbers.
 - **Clock:** local date and time, hidden on very narrow screens.
 - **TESTNET / wallet indicator:** shows the current Stellar network and opens wallet connection controls. In this prototype the badge reads **TESTNET DEMO**.
 

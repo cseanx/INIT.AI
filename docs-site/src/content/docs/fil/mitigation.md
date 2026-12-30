@@ -3,7 +3,7 @@ title: Mitigation
 description: Basahin ang mga rule-based na rekomendasyon sa interbensyon mula sa nasusukat na heat, tree cover, at built-up share.
 ---
 
-Ginagawang ranked list ng mga mungkahing interbensyon ng Mitigation ang kasalukuyang Quezon City snapshot. Ito ang pahinang "ano ang susunod nating gagawin?" pagkatapos ng hotspot at canopy analysis.
+Ginagawang ranked list ng mga mungkahing interbensyon ng Mitigation ang kasalukuyang snapshot ng napiling LGU. Ito ang pahinang "ano ang susunod nating gagawin?" pagkatapos ng hotspot at canopy analysis.
 
 ![Mitigation page na may summary ng rekomendasyon at ranked na intervention row](../../../assets/screenshots/mitigation.webp)
 
@@ -36,7 +36,7 @@ Naglalaman ang bawat row ng:
 
 ## Coverage
 
-Ang totoong rekomendasyon ay mula sa Quezon City hotspot at canopy snapshot. Para sa ibang lungsod, ipinapakita ng pahina ang **Mitigation priorities cover Quezon City only** na may **Switch to Quezon City** shortcut. Hindi ito nanghihiram ng aksyon mula sa Quezon City.
+Ang totoong rekomendasyon ay mula sa hotspot at canopy snapshot ng napiling LGU. May sariling snapshot ang bawat supported na LGU sa NCR at Oriental Mindoro; ang mga hindi supported na LGU ay may malinaw na unavailable state. Hindi nanghihiram ng aksyon ang INIT.AI mula sa ibang LGU.
 
 ## Mga kaugnay na pahina
 

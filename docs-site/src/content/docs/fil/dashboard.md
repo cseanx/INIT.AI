@@ -3,7 +3,7 @@ title: Dashboard
 description: Basahin ang citywide heat summary, pinakamainit na barangay, mahahalagang metric, priority hotspot, at canopy-versus-heat chart.
 ---
 
-Ang Dashboard ang citywide overview. Pinagsasama nito ang pinakabagong 8-day snapshot ng Quezon City sa isang pahinang madaling tingnan at dinadala ka nito sa mas malalim na pagsusuri.
+Ang Dashboard ang LGU overview. Pinagsasama nito ang pinakabagong 8-day snapshot ng napiling lungsod o munisipalidad sa isang pahinang madaling tingnan at dinadala ka nito sa mas malalim na pagsusuri.
 
 ![INIT.AI Dashboard na nagpapakita ng city overview, stats, priority hotspots, at canopy-versus-heat chart](../../../assets/screenshots/dashboard.webp)
 
@@ -32,7 +32,7 @@ Sa kanan, itinatampok ng hero ang pinakamainit na barangay sa kasalukuyang snaps
 | **Avg. Surface Temp** | Mean ng p90 surface temperature ng mga barangay sa snapshot. | Inihahambing ng delta ang kasalukuyang 8-day period sa nakaraan. |
 | **Active Hotspots** | Bilang ng barangay na na-detect bilang above-median hotspot. | Relatibo ang pagbabago sa nakaraang 8-day snapshot. |
 | **Canopy Coverage** | City mean tree-cover share mula sa ESA WorldCover 2021. | Baseline ito ng kasalukuyang land cover, hindi trend. |
-| **Barangays with Data** | Ilan sa 142 barangay ng lungsod ang pumasa sa clear-sky threshold. | Kailangan ng barangay ng hindi bababa sa 30% valid pixel para makakuha ng reading. |
+| **Barangays with Data** | Ilan sa mga barangay ng LGU ang pumasa sa clear-sky threshold. | Kailangan ng barangay ng hindi bababa sa 30% valid pixel para makakuha ng reading. |
 
 Domain-aware ang kulay ng trend: negatibo (pula) ang tumataas na heat o mas maraming hotspot, habang positibo (mint) ang bumababang heat o mas kaunting hotspot.
 
@@ -41,12 +41,12 @@ Domain-aware ang kulay ng trend: negatibo (pula) ang tumataas na heat o mas mara
 Sa ibaba ng mga card:
 
 - **Priority Hotspots** ay naglilista ng mga barangay na may pinakamataas na priority, kasama ang temperatura at maikling buod ng driver. Binubuksan ng **View all** ang buong pahina ng [Hotspots](/docs/fil/hotspots/).
-- **Canopy vs Heat** ay naglalagay ng tree cover ng barangay laban sa surface temperature. Sa Quezon City pilot, pababa ang relasyon: mas kaunting canopy ang kadalasang kasabay ng mas mataas na surface temperature. Hindi proof ng causation ang correlation; basahin ito kasama ng mga pahina ng hotspot at mitigation.
+- **Canopy vs Heat** ay naglalagay ng tree cover ng barangay laban sa surface temperature. Hindi proof ng causation ang correlation; basahin ito kasama ng mga pahina ng hotspot at mitigation.
 
 ## Kapag hindi available ang snapshot
 
 - Kapag hindi ma-load ang API o bundled snapshot, may banner na **No real snapshot could be loaded** at gitling ang values sa halip na estimate.
-- Para sa mga lungsod maliban sa Quezon City, ipinapaliwanag ng hero na saklaw lang ng Quezon City ang hotspot metrics at may **Switch to Quezon City** button.
+- Ang mga hindi supported na LGU ay may malinaw na unavailable state sa halip na hiramin ang reading ng ibang LGU.
 
 ## Mga kaugnay na pahina
 

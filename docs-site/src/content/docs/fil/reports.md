@@ -19,7 +19,7 @@ Nag-a-update ang bilang ng report sa filter rail kasabay ng naka-load na list pa
 
 ## Paggawa ng report
 
-Binubuksan ng **New Report** ang five-step builder. Kailangan ng report metrics ang totoong Quezon City pilot snapshot; kapag hindi available ang snapshot, sinasabi ito ng builder sa halip na gumawa ng numero.
+Binubuksan ng **New Report** ang five-step builder. Kailangan ng report metrics ang totoong snapshot ng LGU ng report; kapag hindi available ang snapshot, sinasabi ito ng builder sa halip na gumawa ng numero.
 
 1. **Basics:** title ng report, type, city, coverage area, reporting period, at sino ang naghanda.
 2. **Data:** piliin ang mga dataset at analysis na isasama.

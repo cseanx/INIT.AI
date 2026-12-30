@@ -11,7 +11,7 @@
 
 ## Coverage and data sources
 
-- Live pilot: 17 cities and municipalities of Metro Manila (NCR), 1,715 barangays; Quezon City is the primary demo dataset.
+- Live pilot: all 17 LGUs of Metro Manila (NCR) and all 15 LGUs of Oriental Mindoro, 2,141 barangays total; Quezon City is the primary demo dataset.
 - Land-surface temperature: NASA MODIS Aqua `MYD11A2` 8-day daytime LST with `QC_Day` clear-sky filtering; p90 per barangay on PSA/NAMRIA boundaries.
 - Land cover and canopy: ESA WorldCover 2021 plus a 2019–2026 Sentinel-2 dry-season canopy proxy with published validation caveats.
 - Population exposure: WorldPop 2020.
@@ -23,4 +23,4 @@
 - The live deployment runs on Stellar Testnet. No Mainnet contract, production audit, or official endorsement is claimed.
 - A 1 km MODIS pixel is not a barangay sensor; clear-sky coverage varies and severity thresholds are city-relative quantiles.
 - Cooling impact and cost-effectiveness are not modeled. Tracked mitigation projects are entered records.
-- Expansion beyond Metro Manila is future work.
+- Expansion beyond Metro Manila (NCR) and Oriental Mindoro is future work.

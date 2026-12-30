@@ -14,16 +14,16 @@ Go to [www.initai.site](https://www.initai.site). You will land on the sign-in s
 
 The demo buttons sign you in instantly with a sample LGU account. See [Demo roles & access](/docs/roles-and-demo/) for what each role represents.
 
-## 2. Confirm you are in the Quezon City pilot
+## 2. Confirm your selected LGU
 
-Look at the top bar. The city selector defaults to **Quezon City**, which is the only city with real hotspot and canopy data in this prototype.
+Look at the top bar. The location selector defaults to **Quezon City** and covers all 17 LGUs of Metro Manila (NCR) and all 15 LGUs of Oriental Mindoro. Every supported LGU has its own real hotspot and canopy snapshot.
 
-If you switch to Manila, Pasig, or Caloocan, INIT.AI does not borrow Quezon City numbers. Pages show an explicit unavailable state and offer a **Switch to Quezon City** shortcut.
+If you choose another supported LGU, pages use that LGU's own snapshot instead of borrowing Quezon City numbers. Unsupported LGUs show an explicit unavailable state.
 
 ## 3. Take the tour
 
 1. **Dashboard:** Read the citywide snapshot: average surface temperature, active hotspots, canopy coverage, and the hottest barangay in the latest 8-day period.
-2. **Heat Map:** Open the map to see real NASA land-surface temperature imagery and the Quezon City hotspot layer. Click a barangay to open the area inspector.
+2. **Heat Map:** Open the map to see real NASA land-surface temperature imagery and the selected LGU's hotspot layer. Click a barangay to open the area inspector.
 3. **Hotspots:** Compare barangays in a ranked list, filter by severity, and read the detail rail for the selected hotspot.
 4. **Canopy Analysis:** Review current tree cover, built-up share, and the lowest-canopy barangays.
 5. **Mitigation:** See rule-based intervention ideas for the most heat-stressed, low-canopy barangays.
@@ -35,9 +35,9 @@ If you switch to Manila, Pasig, or Caloocan, INIT.AI does not borrow Quezon City
 | Label | What it means |
 | --- | --- |
 | **Real LST** | NASA GIBS land-surface temperature imagery (MODIS Aqua, MODIS Terra, or VIIRS NOAA-20), recolored to the INIT.AI 10–40 °C scale. |
-| **Satellite hotspots** | The real 8-day MODIS Aqua snapshot for Quezon City, summarized per barangay. |
+| **Satellite hotspots** | The real 8-day MODIS Aqua snapshot for the selected LGU, summarized per barangay. |
 | **8-day** | The composite window used by the hotspot snapshot, typically about a week behind real time. |
-| **Prototype module** | A screen that exists to show direction but is not connected to real processing yet, such as Climate Intelligence. |
+| **Prototype module** | A screen or feature that is a preview or is not connected to real processing yet. |
 | **TESTNET** | Stellar Testnet is in use. No mainnet contract or real-value transaction is involved. |
 
 > **Caution: trust boundary.** Attestations are **wallet-submitted**. They prove that a wallet recorded a specific report digest on Stellar at a specific time. They do not certify the science, the signer's identity, or LGU endorsement.

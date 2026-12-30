@@ -12,7 +12,7 @@ The Heat Map is the spatial workspace. The map occupies the left side on desktop
 Two different data layers can appear:
 
 - **Real LST:** satellite land-surface temperature from NASA GIBS, rendered at 1 km resolution and recolored to the INIT.AI 10–40 °C scale. You can choose MODIS Aqua, MODIS Terra, or VIIRS NOAA-20, Daily or 8-day cadence, and Day or Night passes.
-- **Hotspot borders:** the Quezon City barangay choropleth from the current 8-day hotspot snapshot. Colors indicate severity (critical, high, moderate).
+- **Hotspot borders:** the selected LGU's barangay choropleth from the current 8-day hotspot snapshot. Colors indicate severity (critical, high, moderate).
 
 The layer selector lets you show or hide each layer independently.
 
@@ -56,7 +56,7 @@ The inspector summarizes the selected barangay in one rail:
 - **City hotspots:** nearby ranked hotspots for quick comparison.
 - **Provenance:** the snapshot period, method, and source context.
 
-Fields without a verified source, such as hourly temperature, population exposure, or a modeled cooling estimate, are shown as unavailable rather than filled in.
+Fields without a verified source, such as hourly temperature or a modeled cooling estimate, are shown as unavailable rather than filled in.
 
 ## Map navigation
 

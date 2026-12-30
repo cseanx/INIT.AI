@@ -12,7 +12,7 @@ Ang Heat Map ang spatial workspace. Sinasakop ng mapa ang kaliwang bahagi sa des
 Dalawang magkaibang data layer ang maaaring lumitaw:
 
 - **Real LST:** satellite land-surface temperature mula sa NASA GIBS, naka-render sa 1 km resolution at muling kinulayan sa INIT.AI 10–40 °C scale. Maaari kang pumili ng MODIS Aqua, MODIS Terra, o VIIRS NOAA-20, Daily o 8-day cadence, at Day o Night pass.
-- **Hotspot borders:** ang Quezon City barangay choropleth mula sa kasalukuyang 8-day hotspot snapshot. Ang mga kulay ay nagsasaad ng severity (critical, high, moderate).
+- **Hotspot borders:** ang barangay choropleth ng napiling LGU mula sa kasalukuyang 8-day hotspot snapshot. Ang mga kulay ay nagsasaad ng severity (critical, high, moderate).
 
 Pinapayagan ka ng layer selector na ipakita o itago ang bawat layer nang hiwalay.
 
@@ -56,7 +56,7 @@ Binubuod ng inspector ang napiling barangay sa isang rail:
 - **City hotspots:** mga kalapit na ranked hotspot para mabilis na paghahambing.
 - **Provenance:** snapshot period, method, at source context.
 
-Ang mga field na walang verified source, tulad ng hourly temperature, population exposure, o modeled cooling estimate, ay ipinapakitang unavailable sa halip na lagyan ng value.
+Ang mga field na walang verified source, tulad ng hourly temperature o modeled cooling estimate, ay ipinapakitang unavailable sa halip na lagyan ng value.
 
 ## Nabigasyon sa mapa
 

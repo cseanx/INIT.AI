@@ -45,7 +45,7 @@ Isang above-median na barangay sa ranking ng lungsod sa kasalukuyang snapshot. R
 Mga city-relative quantile class ng p90 LST. Tumutulong ang mga ito sa pag-prioritize; hindi ang mga ito ang absolute health o regulatory threshold.
 
 **Snapshot**
-Isang kumpletong 8-day analysis ng Quezon City na may period, method version, barangay value, at provenance hash. Nakapin sa isang snapshot ang mga pahina at report.
+Isang kumpletong 8-day analysis ng isang LGU na may period, method version, barangay value, at provenance hash. Nakapin sa isang snapshot ang mga pahina at report.
 
 **Snapshot hash**
 SHA-256 fingerprint ng snapshot data na ginagamit para ipakita kung aling input ang pinagmulan ng isang metric o report.
