@@ -172,30 +172,6 @@ alembic revision --autogenerate -m "describe change"   # new migration
 alembic downgrade -1      # roll back one step
 ```
 
-## Seed demo data
-
-The seed script creates missing local tables first, so this works on a fresh
-SQLite database:
-
-```bash
-python -m app.db.seed
-```
-
-The seed upserts only the demo users (fixing password hashes on re-runs). No
-heat, canopy, mitigation, or report rows are seeded: the live product reads
-the real hotspot snapshot.
-
-### Demo accounts (development only)
-
-| Role                | Email             | Password        |
-|---------------------|-------------------|-----------------|
-| LGU Administrator   | admin@init.ai     | admin123        |
-| Climate Analyst     | analyst@init.ai   | analyst123      |
-| Field Coordinator   | coordinator@init.ai | coordinator123 |
-
-Passwords are stored as Argon2id hashes — never in plaintext. These
-credentials are for local development only.
-
 ## Endpoints
 
 All routes are mounted under `/api`.
