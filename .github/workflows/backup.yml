@@ -1,0 +1,70 @@
+name: Database backup
+
+# A daily encrypted copy of the production database, restore-tested before it
+# is kept. Setup and recovery: docs/operations.md.
+on:
+  schedule:
+    - cron: "43 18 * * *" # 02:43 in Manila
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      restore-target:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: restore-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DB_URL: ${{ secrets.BACKUP_DATABASE_URL || secrets.DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::No backup was made. Set BACKUP_DATABASE_URL and BACKUP_PASSPHRASE (docs/operations.md)."
+            exit 1
+          fi
+
+      - name: Dump the database
+        run: |
+          # pg_dump needs a plain URL and a direct (not pooled) Neon host.
+          url="${DB_URL/postgresql+psycopg:/postgresql:}"
+          export PGURL="${url/-pooler./.}"
+          docker run --rm --network host -e PGURL -v "$PWD:/out" postgres:18 \
+            sh -c 'pg_dump "$PGURL" --format=custom --no-owner --no-privileges --schema=public --file=/out/db.dump'
+
+      - name: Prove the dump restores
+        env:
+          PGPASSWORD: restore-test-only
+        run: |
+          docker run --rm --network host -e PGPASSWORD -v "$PWD:/out" postgres:18 \
+            pg_restore --host=localhost --username=postgres --dbname=postgres \
+              --clean --if-exists --no-owner --no-privileges --exit-on-error /out/db.dump
+          docker run --rm --network host -e PGPASSWORD postgres:18 \
+            psql --host=localhost --username=postgres --dbname=postgres --set=ON_ERROR_STOP=1 \
+              --command="SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM reports) AS reports"
+
+      # The dump holds emails and password hashes, and artifacts of a public
+      # repository can be downloaded by others. Only ciphertext is uploaded.
+      - name: Encrypt
+        run: |
+          gpg --batch --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output db.dump.gpg db.dump \
+            <<< "$BACKUP_PASSPHRASE"
+          rm -f db.dump
+
+      - name: Keep for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-backup
+          path: db.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
