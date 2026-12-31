@@ -10,11 +10,11 @@ import { useApiResource } from '../hooks/useApiResource';
 import { api } from '../services/api';
 import { useAuth } from '../auth/AuthContext';
 import { useCity } from '../contexts/CityContext';
+import { PlacePicker } from '../components/common/CitySelector';
 import type { ReportCoverage, ReportDatasetKey, ReportDraft, ReportSectionKey, ReportType } from '../types';
 import {
     COVERAGE_OPTIONS,
     DATASET_OPTIONS,
-    REPORT_CITIES,
     REPORT_TYPES,
     SECTION_OPTIONS,
     buildLocalReport,
@@ -511,9 +511,11 @@ export default function CreateReport() {
                                 />
                             </Field>
                             <Field label="Selected city" required error={invalid('city')} errorText={errorMessages.city}>
-                                <MenuSelect
+                                <PlacePicker
+                                    variant="field"
+                                    label="Selected city"
                                     value={draft.city}
-                                    onChange={(value) =>
+                                    onSelect={(value) =>
                                         setDraft({
                                             ...draft,
                                             city: value,
@@ -521,8 +523,6 @@ export default function CreateReport() {
                                             autoPriorityAreas: false,
                                         })
                                     }
-                                    options={REPORT_CITIES.map((c) => ({ value: c, label: c }))}
-                                    ariaLabel="Selected city"
                                 />
                             </Field>
                             <Field label="Coverage area" required error={invalid('coverage')} errorText={errorMessages.coverage}>

@@ -35,26 +35,6 @@ export const REPORT_TYPES: { value: ReportType; label: string; icon: string }[] 
     { value: 'Custom', label: 'Custom', icon: 'fa-pen-ruler' },
 ];
 
-export const REPORT_CITIES = [
-    'Caloocan',
-    'Las Piñas',
-    'Makati',
-    'Malabon',
-    'Mandaluyong',
-    'Manila',
-    'Marikina',
-    'Muntinlupa',
-    'Navotas',
-    'Parañaque',
-    'Pasay',
-    'Pasig',
-    'Pateros',
-    'Quezon City',
-    'San Juan',
-    'Taguig',
-    'Valenzuela',
-] as const;
-
 export const COVERAGE_OPTIONS = ['Entire city', 'District', 'Barangay'] as const;
 
 export const DATASET_OPTIONS: { key: ReportDatasetKey; label: string; icon: string }[] = [

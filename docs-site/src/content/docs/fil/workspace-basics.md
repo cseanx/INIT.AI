@@ -24,7 +24,7 @@ Sa mga screen na mas mababa sa 900 px, nagiging off-canvas drawer ang sidebar na
 Ipinapakita ng top bar ang kasalukuyang pahina at hawak nito ang mga control na applicable sa lahat:
 
 - **Page title at subtitle:** maikling paalala kung ano ang saklaw ng pahina.
-- **Location selector:** lumilipat sa pagitan ng 17 LGU ng Metro Manila (NCR) at 15 LGU ng Oriental Mindoro, na pinangkat ayon sa rehiyon. May sariling totoong snapshot ang bawat supported na LGU; ang mga hindi supported na LGU ay may malinaw na unavailable state sa halip na hiram na numero.
+- **Location selector:** nagbubukas sa mga huli mong pinuntahan at puwedeng i-browse ayon sa rehiyon. Maghanap gamit ang lungsod, bayan, o probinsya; hindi kailangan ang tuldik, kaya lalabas ang Las Piñas kahit "las pinas" ang i-type. Saklaw ang 17 LGU ng Metro Manila (NCR) at 15 LGU ng Oriental Mindoro; lumalabas sa paghahanap ang ibang lugar bilang **Not covered yet**. Gamitin ang **Always open … first** para piliin ang unang lungsod sa device na ito.
 - **Clock:** lokal na petsa at oras, nakatago sa napakakitid na screen.
 - **TESTNET / wallet indicator:** ipinapakita ang kasalukuyang Stellar network (**Testnet Demo**) at binubuksan ang wallet connection controls.
 

@@ -24,7 +24,7 @@ On screens narrower than 900 px, the sidebar becomes an off-canvas drawer opened
 The top bar identifies the current page and holds the controls that apply everywhere:
 
 - **Page title and subtitle:** a short reminder of what the page covers.
-- **Location selector:** switches between the 17 LGUs of Metro Manila (NCR) and the 15 LGUs of Oriental Mindoro, grouped by region. Every supported LGU has its own real snapshot; unsupported LGUs show explicit unavailable states rather than borrowed numbers.
+- **Location selector:** opens with your recent places and lets you browse by region. Search by city, town, or province; accents are optional, so "las pinas" finds Las Piñas. Coverage is the 17 LGUs of Metro Manila (NCR) and the 15 LGUs of Oriental Mindoro; other places appear in search as **Not covered yet**. Use **Always open … first** to choose which city this device starts on.
 - **Clock:** local date and time, hidden on very narrow screens.
 - **TESTNET / wallet indicator:** shows the current Stellar network (**Testnet Demo**) and opens wallet connection controls.
 

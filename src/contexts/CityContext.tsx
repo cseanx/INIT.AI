@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { loadDefaultPlace, rememberPlace } from '../utils/places';
 
 export type PilotRegionId = 'ncr' | 'oriental-mindoro';
 
@@ -390,6 +391,48 @@ export const CITY_CONFIG: Record<CityName, CityConfig> = {
 
 export const CITY_NAMES = Object.keys(CITY_CONFIG) as CityName[];
 
+/** Official PSGC code of every covered city. Names repeat across the country; codes do not. */
+export const CITY_PSGC: Record<CityName, string> = {
+    Caloocan: '1380100000',
+    'Las Piñas': '1380200000',
+    Makati: '1380300000',
+    Malabon: '1380400000',
+    Mandaluyong: '1380500000',
+    Manila: '1380600000',
+    Marikina: '1380700000',
+    Muntinlupa: '1380800000',
+    Navotas: '1380900000',
+    Parañaque: '1381000000',
+    Pasay: '1381100000',
+    Pasig: '1381200000',
+    Pateros: '1381701000',
+    'Quezon City': '1381300000',
+    'San Juan': '1381400000',
+    Taguig: '1381500000',
+    Valenzuela: '1381600000',
+    Baco: '1705201000',
+    Bansud: '1705202000',
+    Bongabong: '1705203000',
+    Bulalacao: '1705204000',
+    'Calapan City': '1705205000',
+    Gloria: '1705206000',
+    Mansalay: '1705207000',
+    Naujan: '1705208000',
+    Pinamalayan: '1705209000',
+    Pola: '1705210000',
+    'Puerto Galera': '1705211000',
+    Roxas: '1705212000',
+    'San Teodoro': '1705213000',
+    Socorro: '1705214000',
+    Victoria: '1705215000',
+};
+
+const CITY_BY_PSGC = new Map(CITY_NAMES.map((city) => [CITY_PSGC[city], city]));
+
+export function cityForPsgc(psgc: string | null | undefined): CityName | null {
+    return (psgc && CITY_BY_PSGC.get(psgc)) || null;
+}
+
 export function isPilotCity(name: string | null | undefined): name is CityName {
     return !!name && name in CITY_CONFIG;
 }
@@ -412,10 +455,16 @@ interface CityContextValue {
 const CityContext = createContext<CityContextValue | null>(null);
 
 export function CityProvider({ children }: { children: ReactNode }) {
-    const [selected, setSelected] = useState<CityName>('Quezon City');
+    const [selected, setCity] = useState<CityName>(
+        () => cityForPsgc(loadDefaultPlace()) ?? 'Quezon City',
+    );
+    const setSelected = useCallback((city: CityName) => {
+        setCity(city);
+        rememberPlace(CITY_PSGC[city]);
+    }, []);
     const value = useMemo(
         () => ({ selected, config: CITY_CONFIG[selected], setSelected }),
-        [selected],
+        [selected, setSelected],
     );
     return <CityContext.Provider value={value}>{children}</CityContext.Provider>;
 }
