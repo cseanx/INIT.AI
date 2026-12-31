@@ -10,6 +10,7 @@ import {
     TRACKED_STATUS_LABEL,
     TRACKED_STATUS_ORDER,
 } from '../../utils/decisionData';
+import MenuSelect from '../settings/MenuSelect';
 
 export interface MitigationProjectFormValues {
     title: string;
@@ -25,12 +26,14 @@ export interface MitigationProjectFormValues {
 export interface ReportOption {
     id: number;
     label: string;
+    description?: string;
 }
 
 const FIELD_LABEL =
     'mb-1.5 block text-[12px] font-medium text-[#aaa]';
 const INPUT_CLASSES =
     'w-full rounded-[12px] border border-white/10 bg-white/[.04] px-3 py-2.5 text-[13.5px] text-white outline-none transition duration-200 placeholder:text-[#777] focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] disabled:cursor-not-allowed disabled:opacity-50';
+const SELECT_CLASSES = `${INPUT_CLASSES} flex cursor-pointer items-center justify-between gap-3 text-left`;
 
 export default function MitigationProjectForm({
     city,
@@ -150,22 +153,19 @@ export default function MitigationProjectForm({
                     <label htmlFor="mitigation-barangay" className={FIELD_LABEL}>
                         Barangay
                     </label>
-                    <select
+                    <MenuSelect
                         id="mitigation-barangay"
+                        ariaLabel="Barangay"
                         value={barangay}
-                        onChange={(event) => handleBarangayChange(event.target.value)}
-                        required
-                        className={`${INPUT_CLASSES} cursor-pointer`}
-                    >
-                        <option value="" disabled>
-                            Select a barangay…
-                        </option>
-                        {sortedBarangays.map((row) => (
-                            <option key={`${row.psgc}-${row.name}`} value={row.name}>
-                                {row.name}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={handleBarangayChange}
+                        placeholder="Select a barangay…"
+                        searchPlaceholder="Search barangays"
+                        triggerClassName={SELECT_CLASSES}
+                        options={sortedBarangays.map((row) => ({
+                            value: row.name,
+                            label: row.name,
+                        }))}
+                    />
                     <p className="mt-1.5 text-[11px] leading-relaxed text-[#888]">
                         Validated against the current {city} snapshot.
                     </p>
@@ -175,24 +175,16 @@ export default function MitigationProjectForm({
                     <label htmlFor="mitigation-category" className={FIELD_LABEL}>
                         Intervention type
                     </label>
-                    <select
+                    <MenuSelect
                         id="mitigation-category"
+                        ariaLabel="Intervention type"
                         value={category}
-                        onChange={(event) =>
-                            setCategory(
-                                event.target.value as TrackedMitigationCategory,
-                            )
-                        }
-                        className={`${INPUT_CLASSES} cursor-pointer`}
-                    >
-                        {(
+                        onChange={(value) => setCategory(value as TrackedMitigationCategory)}
+                        triggerClassName={SELECT_CLASSES}
+                        options={(
                             Object.keys(CATEGORY_LABEL) as TrackedMitigationCategory[]
-                        ).map((key) => (
-                            <option key={key} value={key}>
-                                {CATEGORY_LABEL[key]}
-                            </option>
-                        ))}
-                    </select>
+                        ).map((key) => ({ value: key, label: CATEGORY_LABEL[key] }))}
+                    />
                     <p className="mt-1.5 text-[11px] leading-relaxed text-[#888]">
                         Matches the rule-based recommendation categories.
                     </p>
@@ -202,20 +194,17 @@ export default function MitigationProjectForm({
                     <label htmlFor="mitigation-status" className={FIELD_LABEL}>
                         Status
                     </label>
-                    <select
+                    <MenuSelect
                         id="mitigation-status"
+                        ariaLabel="Status"
                         value={status}
-                        onChange={(event) =>
-                            setStatus(event.target.value as TrackedMitigationStatus)
-                        }
-                        className={`${INPUT_CLASSES} cursor-pointer`}
-                    >
-                        {TRACKED_STATUS_ORDER.map((key) => (
-                            <option key={key} value={key}>
-                                {TRACKED_STATUS_LABEL[key]}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(value) => setStatus(value as TrackedMitigationStatus)}
+                        triggerClassName={SELECT_CLASSES}
+                        options={TRACKED_STATUS_ORDER.map((key) => ({
+                            value: key,
+                            label: TRACKED_STATUS_LABEL[key],
+                        }))}
+                    />
                 </div>
 
                 <div>
@@ -250,24 +239,29 @@ export default function MitigationProjectForm({
                     <label htmlFor="mitigation-report" className={FIELD_LABEL}>
                         Linked report <span className="text-[#777]">(optional)</span>
                     </label>
-                    <select
+                    <MenuSelect
                         id="mitigation-report"
+                        ariaLabel="Linked report"
                         value={reportId}
-                        onChange={(event) => setReportId(event.target.value)}
+                        onChange={setReportId}
                         disabled={!hasReports}
-                        className={`${INPUT_CLASSES} cursor-pointer`}
-                    >
-                        <option value="">
-                            {hasReports
-                                ? 'No linked report'
-                                : `No saved reports for ${city} yet`}
-                        </option>
-                        {reports.map((report) => (
-                            <option key={report.id} value={String(report.id)}>
-                                {report.label}
-                            </option>
-                        ))}
-                    </select>
+                        searchPlaceholder="Search by title or date"
+                        triggerClassName={SELECT_CLASSES}
+                        options={[
+                            {
+                                value: '',
+                                label: hasReports
+                                    ? 'No linked report'
+                                    : `No saved reports for ${city} yet`,
+                                pinned: true,
+                            },
+                            ...reports.map((report) => ({
+                                value: String(report.id),
+                                label: report.label,
+                                description: report.description,
+                            })),
+                        ]}
+                    />
                     <p className="mt-1.5 text-[11px] leading-relaxed text-[#888]">
                         {hasReports
                             ? 'Links this intervention to the saved report that documents its evidence.'

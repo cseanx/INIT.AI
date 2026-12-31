@@ -175,10 +175,16 @@ export default function Mitigation() {
                 )
                 .map((report) => ({
                     id: report.id,
-                    label: `${report.title} · ${reportPeriod(
-                        report.snapshotPeriodStart ?? report.periodStart,
-                        report.snapshotPeriodEnd ?? report.periodEnd,
-                    )}`,
+                    label: report.title,
+                    description: [
+                        reportPeriod(
+                            report.snapshotPeriodStart ?? report.periodStart,
+                            report.snapshotPeriodEnd ?? report.periodEnd,
+                            'No period',
+                        ),
+                        // Separates reports that share a title and period.
+                        report.date ? `saved ${report.date}` : `#${report.id}`,
+                    ].join(' · '),
                 })),
         [reports, activeCity],
     );
