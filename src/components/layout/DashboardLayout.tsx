@@ -122,8 +122,10 @@ export default function DashboardLayout() {
         preferences,
         setSidebarCollapsed,
         saveError,
+        loadError,
         savingPreference,
         retryPreferenceSave,
+        retryPreferenceLoad,
     } = usePreferences();
     const standardCollapsed = preferences.sidebar_collapsed;
     const [visited, setVisited] = useState<Set<string>>(
@@ -404,7 +406,7 @@ export default function DashboardLayout() {
                         })}
                     </div>
                 </main>
-                {saveError ? (
+                {saveError || loadError ? (
                     <div
                         role="status"
                         aria-live="polite"
@@ -414,14 +416,14 @@ export default function DashboardLayout() {
                             className="fa-solid fa-triangle-exclamation mt-0.5 text-[12px]"
                             aria-hidden="true"
                         ></i>
-                        <span className="min-w-0 flex-1">{saveError}</span>
+                        <span className="min-w-0 flex-1">{saveError ?? loadError}</span>
                         <button
                             type="button"
-                            onClick={retryPreferenceSave}
-                            disabled={savingPreference}
-                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-[10px] border border-current bg-transparent px-2.5 text-[12px] font-semibold text-[#ffb03a] transition hover:bg-[#ffb03a]/10 disabled:cursor-wait disabled:opacity-60 lg:min-h-[32px]"
+                            onClick={saveError ? retryPreferenceSave : retryPreferenceLoad}
+                            disabled={savingPreference && !!saveError}
+                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-[10px] border border-current bg-transparent px-2.5 text-[12px] font-semibold text-[#ffb03a] transition hover:bg-[#ffb03a]/10 disabled:cursor-wait disabled:opacity-60"
                         >
-                            {savingPreference ? 'Retrying…' : 'Retry'}
+                            {savingPreference && saveError ? 'Retrying…' : 'Retry'}
                         </button>
                     </div>
                 ) : null}

@@ -1051,13 +1051,13 @@ nav a span,
 ========================== */
 
 .theme-card.active {
-    border-color: rgba(var(--accent-glow), .4);
-    background: linear-gradient(135deg, rgba(var(--accent-glow), .14), rgba(var(--accent-glow), .1));
+    border-color: rgba(255, 255, 255, .26);
+    background: rgba(255, 255, 255, .08);
     color: #fff;
 }
 
 .theme-card.active i {
-    color: var(--color-accent);
+    color: inherit;
 }
 
 .swatch.active {
@@ -1103,6 +1103,15 @@ nav a span,
 
 .switch input:checked + .slider::before {
     transform: translate(20px, -50%);
+}
+
+.switch input:focus-visible + .slider {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+[data-theme='light'] .switch input:focus-visible + .slider {
+    outline-color: #b01239;
 }
 
 /* ==========================
@@ -1776,6 +1785,7 @@ p {
     color: #ffd23f;
 }
 
+[data-theme='light'] .keep-dark.text-\[\#ffb03a\],
 [data-theme='light'] .keep-dark .text-\[\#ffb03a\] {
     color: #ffb03a;
 }
@@ -1786,8 +1796,12 @@ p {
 
 /* Keyboard focus is always visible and always brand-red. */
 :focus-visible {
-    outline: 2px solid rgba(var(--accent-glow), .65);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+}
+
+[data-theme='light'] :focus-visible {
+    outline-color: #b01239;
 }
 
 ::selection {
@@ -1806,8 +1820,13 @@ p {
 
 /* Reports primary actions use a deeper thermal red so white labels clear
    WCAG AA (4.5:1) in both themes while keeping the red-glow shadow. */
-.report-cta {
+.report-cta,
+.primary-cta {
     background-image: linear-gradient(120deg, #b01239 0%, #c21b44 100%);
+    color: #fff;
+}
+
+[data-theme='light'] .primary-cta {
     color: #fff;
 }
 
@@ -1818,6 +1837,15 @@ p {
 
 /* Respect the OS motion preference: keep state meaning, drop decoration. */
 @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
     .animate-view-in,
     [class*='animate-'] {
         animation: none !important;
@@ -1834,6 +1862,33 @@ p {
     .particle {
         display: none !important;
     }
+}
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion='true'] .animate-view-in,
+html[data-reduce-motion='true'] [class*='animate-'] {
+    animation: none !important;
+}
+
+html[data-reduce-motion='true'] .particle {
+    display: none !important;
+}
+
+.no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
 }
 
 .logo-circle.about-logo {
@@ -1905,8 +1960,13 @@ html[data-theme='light'] {
     background: linear-gradient(135deg, rgba(var(--accent-glow), .13), rgba(var(--accent-glow), .09));
 }
 
+[data-theme='light'] .theme-card.active {
+    border-color: rgba(20, 25, 35, .28);
+    background: rgba(20, 25, 35, .07);
+}
+
 [data-theme='light'] .theme-card.active i {
-    color: var(--color-accent);
+    color: #181a20;
 }
 
 /* Floating dropdowns and info popovers switch to a light surface in light mode. */

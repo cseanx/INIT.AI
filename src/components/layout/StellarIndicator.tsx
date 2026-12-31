@@ -9,7 +9,7 @@ function shortAddress(address: string): string {
 }
 
 const LINE2_CLASSES =
-    'inline-flex min-h-11 cursor-pointer items-center gap-[6px] rounded-full px-[10px] py-[4px] text-[12px] font-semibold transition duration-200 min-[900px]:min-h-0';
+    'inline-flex min-h-11 cursor-pointer items-center gap-[6px] rounded-full px-[10px] py-[4px] text-[12px] font-semibold transition duration-200';
 
 type OpenMenu = 'network' | 'wallet' | null;
 
@@ -74,7 +74,7 @@ export default function StellarIndicator() {
                             ? 'Stellar Mainnet — verifying costs real XLM. Click to switch.'
                             : 'Stellar Testnet — free practice funds. Click to switch.'
                     }
-                    className={`inline-flex min-h-11 cursor-pointer items-center gap-[5px] rounded-full border px-[10px] py-[3px] text-[12px] font-bold uppercase tracking-[.08em] transition duration-200 sm:px-[10px] sm:text-[12px] min-[900px]:min-h-0 ${
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-[5px] rounded-full border px-[10px] py-[3px] text-[12px] font-bold uppercase tracking-[.08em] transition duration-200 sm:px-[10px] sm:text-[12px] ${
                         config.isMainnet
                             ? 'border-mint/30 bg-mint/10 text-mint hover:bg-mint/20'
                             : 'border-[#ffb03a]/30 bg-[#ffb03a]/10 text-[#ffb03a] hover:bg-[#ffb03a]/20'

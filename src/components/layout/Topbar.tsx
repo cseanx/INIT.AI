@@ -18,6 +18,7 @@ export default function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
     const { user } = useAuth();
     const { time, date } = useClock();
     const isDashboard = pathname === '/dashboard';
+    const isSettings = pathname === '/settings';
     const ownsPageHeading =
         isDashboard || pathname === '/climate-intelligence';
     const firstName = user?.name.trim().split(/\s+/)[0] || '';
@@ -64,8 +65,8 @@ export default function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
                 </div>
             </div>
 
-            <div className="topbar-right flex w-full min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 min-[900px]:w-auto min-[900px]:flex-nowrap min-[900px]:justify-end lg:gap-5">
-                <CitySelector />
+            <div className={`topbar-right flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3 min-[900px]:w-auto min-[900px]:flex-nowrap min-[900px]:justify-end lg:gap-5 ${isSettings ? 'justify-end' : 'justify-between'}`}>
+                {isSettings ? null : <CitySelector />}
 
                 <div className="datetime hidden flex-col items-end gap-0.5 min-[620px]:flex">
                     <span className="date text-[12px] tracking-[.02em] text-[#999]" id="dateDisplay">
