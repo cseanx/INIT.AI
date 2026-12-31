@@ -1060,19 +1060,26 @@
     font-size: 10px;
 }
 
-.atlas-select-wrap > i:last-child {
-    position: absolute;
-    right: 10px;
-    color: #8a8a96;
-    font-size: 8px;
-    pointer-events: none;
+.atlas-select-wrap:has(.atlas-select:focus-visible) {
+    outline: 2px solid rgba(255, 96, 126, 0.92);
+    outline-offset: 2px;
 }
 
-.atlas-select {
+/* The wrapper draws the focus ring, around the icon and the value together. */
+.atlas .atlas-select:focus-visible {
+    outline: none;
+}
+
+.atlas .atlas-select {
+    display: flex;
     flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     min-width: 0;
     height: 100%;
-    padding: 0 16px 0 0;
+    padding: 0;
+    text-align: left;
     border: 0;
     outline: none;
     background: transparent;
@@ -1081,12 +1088,6 @@
     font-size: 11.5px;
     font-weight: 550;
     cursor: pointer;
-    appearance: none;
-}
-
-.atlas-select option {
-    background: #111116;
-    color: #f1f1f4;
 }
 
 .atlas-date-control {

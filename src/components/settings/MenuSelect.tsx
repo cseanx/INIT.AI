@@ -23,6 +23,12 @@ interface MenuSelectProps {
     /** Replaces the default trigger style so a form can match its inputs. */
     triggerClassName?: string;
     searchPlaceholder?: string;
+    describedBy?: string;
+    title?: string;
+    /** Classes for the wrapper, when the trigger sits in a flex row. */
+    className?: string;
+    /** Extra classes for the popover, e.g. `keep-dark` over the map. */
+    menuClassName?: string;
 }
 
 /** Lists longer than this get a search box. */
@@ -30,6 +36,8 @@ const SEARCH_THRESHOLD = 8;
 const MENU_MAX_HEIGHT = 360;
 const GAP = 6;
 const EDGE = 12;
+/** Compact triggers still get a readable menu. */
+const MENU_MIN_WIDTH = 180;
 
 const TRIGGER_CLASSES =
     'flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] border border-white/10 bg-white/[.04] p-[13px_16px] text-left text-sm text-white outline-none transition duration-200 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] disabled:cursor-not-allowed disabled:opacity-50';
@@ -51,6 +59,10 @@ export default function MenuSelect({
     placeholder,
     triggerClassName,
     searchPlaceholder = 'Search',
+    describedBy,
+    title,
+    className,
+    menuClassName = '',
 }: MenuSelectProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
@@ -77,9 +89,15 @@ export default function MenuSelect({
         const below = window.innerHeight - rect.bottom - GAP - EDGE;
         const above = rect.top - GAP - EDGE;
         const upward = below < Math.min(MENU_MAX_HEIGHT, 240) && above > below;
+        // A narrow trigger's label would clip once the check mark sits beside it.
+        const room = rect.width < 320 ? rect.width + 32 : rect.width;
+        const width = Math.min(
+            Math.max(room, MENU_MIN_WIDTH),
+            window.innerWidth - EDGE * 2,
+        );
         setMenuStyle({
-            width: `${rect.width}px`,
-            left: `${rect.left}px`,
+            width: `${width}px`,
+            left: `${Math.max(EDGE, Math.min(rect.left, window.innerWidth - width - EDGE))}px`,
             maxHeight: `${Math.min(MENU_MAX_HEIGHT, upward ? above : below)}px`,
             ...(upward
                 ? { bottom: `${window.innerHeight - rect.top + GAP}px` }
@@ -100,6 +118,7 @@ export default function MenuSelect({
     }
 
     function choose(option: MenuSelectOption) {
+        if (option.disabled) return;
         onChange(option.value);
         closeMenu();
     }
@@ -152,15 +171,21 @@ export default function MenuSelect({
         } else if (last >= 0 && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
             event.preventDefault();
             const step = event.key === 'ArrowDown' ? 1 : -1;
-            setActive((activeIndex + step + shown.length) % shown.length);
+            let next = activeIndex;
+            for (let moved = 0; moved < shown.length; moved++) {
+                next = (next + step + shown.length) % shown.length;
+                if (!shown[next].disabled) break;
+            }
+            setActive(next);
         } else if (!searchable && (event.key === 'Home' || event.key === 'End')) {
             event.preventDefault();
-            setActive(event.key === 'Home' ? 0 : last);
+            const enabled = shown.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
+            setActive(enabled[event.key === 'Home' ? 0 : enabled.length - 1] ?? 0);
         }
     }
 
     return (
-        <div className="relative min-w-0">
+        <div className={`relative min-w-0 ${className ?? ''}`}>
             <button
                 ref={triggerRef}
                 id={id}
@@ -176,6 +201,8 @@ export default function MenuSelect({
                 }}
                 aria-haspopup="listbox"
                 aria-expanded={open}
+                aria-describedby={describedBy}
+                title={title}
                 aria-label={ariaLabel ? `${ariaLabel}: ${valueText}` : undefined}
             >
                 <span className={`min-w-0 truncate ${selected || value ? '' : 'text-[#999]'}`}>
@@ -193,7 +220,7 @@ export default function MenuSelect({
                       <div
                           ref={menuRef}
                           onKeyDown={onMenuKeyDown}
-                          className="menu-select-menu fixed z-[999] flex flex-col gap-1 rounded-[14px] border border-white/10 bg-[#101010] p-[6px] shadow-[0_16px_40px_rgba(0,0,0,.55)]"
+                          className={`menu-select-menu fixed z-[999] flex flex-col gap-1 rounded-[14px] border border-white/10 bg-[#101010] p-[6px] shadow-[0_16px_40px_rgba(0,0,0,.55)] ${menuClassName}`}
                           style={menuStyle}
                       >
                           {searchable ? (
@@ -228,7 +255,7 @@ export default function MenuSelect({
                               aria-label={ariaLabel}
                               aria-activedescendant={searchable ? undefined : activeId}
                               tabIndex={-1}
-                              className="relative flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain outline-none [scrollbar-color:rgba(128,128,128,.45)_transparent] [scrollbar-width:thin]"
+                              className="relative flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain outline-none! [scrollbar-color:rgba(128,128,128,.45)_transparent] [scrollbar-width:thin]"
                           >
                               {shown.map((option, index) => {
                                   const isSelected = option.value === value;
@@ -240,7 +267,8 @@ export default function MenuSelect({
                                           role="option"
                                           tabIndex={-1}
                                           aria-selected={isSelected}
-                                          className={`${OPTION_CLASSES} ${isSelected ? 'is-chosen' : index === activeIndex ? 'bg-white/8' : ''}`}
+                                          aria-disabled={option.disabled}
+                                          className={`${OPTION_CLASSES} ${option.disabled ? 'cursor-default! opacity-45' : isSelected ? 'is-chosen' : index === activeIndex ? 'bg-white/8' : ''}`}
                                           onPointerMove={() => setActive(index)}
                                           onClick={() => choose(option)}
                                       >
@@ -272,7 +300,8 @@ export default function MenuSelect({
                               </p>
                           ) : null}
                       </div>,
-                      document.body,
+                      // Only the fullscreen element paints while one is active.
+                      document.fullscreenElement ?? document.body,
                   )
                 : null}
         </div>

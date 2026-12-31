@@ -5,6 +5,7 @@ export interface MenuSelectOption {
     description?: string;
     /** Stays listed whatever is typed, e.g. a "none" choice. */
     pinned?: boolean;
+    disabled?: boolean;
 }
 
 /** Ignore case and accents, so "penafrancia" finds "Peñafrancia". */

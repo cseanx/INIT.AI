@@ -2043,6 +2043,21 @@ html[data-theme='light'] {
     box-shadow: 0 16px 40px rgba(20, 25, 35, .18);
 }
 
+[data-theme='light'] .menu-select-menu.keep-dark {
+    --color-white: #ffffff;
+    background-color: #101010;
+    border-color: rgba(255, 255, 255, .1);
+}
+
+[data-theme='light'] .menu-select-menu.keep-dark .text-\[\#ddd\] {
+    color: #ddd;
+}
+
+[data-theme='light'] .menu-select-menu.keep-dark .is-chosen {
+    background: linear-gradient(135deg, rgba(var(--accent-glow), .22), rgba(var(--accent-glow), .15));
+    color: #fff;
+}
+
 [data-theme='light'] .account-menu .text-\[\#ddd\],
 [data-theme='light'] .city-menu .text-\[\#ddd\],
 [data-theme='light'] .menu-select-menu .text-\[\#ddd\],

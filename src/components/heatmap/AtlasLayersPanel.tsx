@@ -3,6 +3,7 @@ import type { CityName } from '../../contexts/CityContext';
 import type { HotspotSnapshot } from '../../types';
 import type { AtlasLayer, NcrOverview } from '../../services/ncrAtlas';
 import LstDatePicker from '../map/LstDatePicker';
+import MenuSelect from '../settings/MenuSelect';
 import {
     LST_CADENCE_LABEL,
     LST_MODE_LABEL,
@@ -481,27 +482,19 @@ export default function AtlasLayersPanel({
                                 className="fa-solid fa-satellite"
                                 aria-hidden="true"
                             ></i>
-                            <select
-                                aria-label="LST satellite source"
+                            <MenuSelect
+                                ariaLabel="LST satellite source"
                                 value={lstSourceId}
                                 title={`${lstSource.label}: ${lstSource.algorithm} LST, ${lstSource.resolution}. Day pass ${lstSource.overpass.day}, night pass ${lstSource.overpass.night}. ${lstSource.description}`}
-                                onChange={(event) =>
-                                    onSourceChange(
-                                        event.target.value as LstSourceId,
-                                    )
-                                }
-                                className="atlas-select"
-                            >
-                                {LST_SOURCE_IDS.map((id) => (
-                                    <option key={id} value={id}>
-                                        {getLstSource(id).label}
-                                    </option>
-                                ))}
-                            </select>
-                            <i
-                                className="fa-solid fa-chevron-down"
-                                aria-hidden="true"
-                            ></i>
+                                onChange={(value) => onSourceChange(value as LstSourceId)}
+                                className="flex h-full flex-1"
+                                triggerClassName="atlas-select"
+                                menuClassName="keep-dark"
+                                options={LST_SOURCE_IDS.map((id) => ({
+                                    value: id,
+                                    label: getLstSource(id).label,
+                                }))}
+                            />
                         </div>
                         <div className="atlas-date-control">
                             <LstDatePicker

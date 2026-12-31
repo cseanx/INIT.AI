@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
+import MenuSelect from '../components/settings/MenuSelect';
 import { FormSkeleton } from '../components/common/Skeleton';
 import Switch from '../components/settings/Switch';
 import ThemePicker from '../components/settings/ThemePicker';
@@ -36,6 +37,7 @@ const LABEL_CLASSES = 'text-[13px] text-[#bbb]';
 const HELPER_CLASSES = 'text-[12px] leading-relaxed text-[#888]';
 const FIELD_CLASSES =
     'w-full rounded-[14px] border border-white/10 bg-white/[.04] px-4 py-[13px] text-[16px] text-white outline-none transition duration-200 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.16)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm';
+const SELECT_CLASSES = `${FIELD_CLASSES} flex cursor-pointer items-center justify-between gap-3 text-left`;
 const PRIMARY_BTN_CLASSES =
     'primary-cta flex min-h-11 w-auto cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none px-5 py-[11px] text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0';
 const SECONDARY_BTN_CLASSES =
@@ -1060,22 +1062,16 @@ export default function Settings() {
                                 <label htmlFor="settings-default-landing" className={LABEL_CLASSES}>
                                     Open after sign-in
                                 </label>
-                                <select
+                                <MenuSelect
                                     id="settings-default-landing"
+                                    ariaLabel="Open after sign-in"
                                     value={preferences.default_landing}
-                                    onChange={(event) =>
-                                        updatePreferences({
-                                            default_landing: event.target.value as DefaultLanding,
-                                        })
+                                    onChange={(value) =>
+                                        updatePreferences({ default_landing: value as DefaultLanding })
                                     }
-                                    className={FIELD_CLASSES}
-                                >
-                                    {LANDING_OPTIONS.map((option) => (
-                                        <option key={option.value} value={option.value}>
-                                            {option.label}
-                                        </option>
-                                    ))}
-                                </select>
+                                    triggerClassName={SELECT_CLASSES}
+                                    options={LANDING_OPTIONS}
+                                />
                                 <p className={HELPER_CLASSES}>
                                     You can still reach every module from the sidebar at any time.
                                 </p>
@@ -1092,61 +1088,52 @@ export default function Settings() {
                                     <label htmlFor="settings-heatmap-layer" className={LABEL_CLASSES}>
                                         Default layer
                                     </label>
-                                    <select
+                                    <MenuSelect
                                         id="settings-heatmap-layer"
+                                        ariaLabel="Default layer"
                                         value={preferences.heatmap_layer}
-                                        onChange={(event) =>
-                                            updatePreferences({
-                                                heatmap_layer: event.target
-                                                    .value as HeatmapLayerPreference,
-                                            })
+                                        onChange={(value) =>
+                                            updatePreferences({ heatmap_layer: value as HeatmapLayerPreference })
                                         }
-                                        className={FIELD_CLASSES}
-                                    >
-                                        {HEATMAP_LAYER_OPTIONS.map((option) => (
-                                            <option key={option.value} value={option.value}>
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={HEATMAP_LAYER_OPTIONS}
+                                    />
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <label htmlFor="settings-heatmap-cadence" className={LABEL_CLASSES}>
                                         Thermal pass cadence
                                     </label>
-                                    <select
+                                    <MenuSelect
                                         id="settings-heatmap-cadence"
+                                        ariaLabel="Thermal pass cadence"
                                         value={preferences.heatmap_cadence}
-                                        onChange={(event) =>
-                                            updatePreferences({
-                                                heatmap_cadence: event.target
-                                                    .value as HeatmapCadencePreference,
-                                            })
+                                        onChange={(value) =>
+                                            updatePreferences({ heatmap_cadence: value as HeatmapCadencePreference })
                                         }
-                                        className={FIELD_CLASSES}
-                                    >
-                                        <option value="daily">Daily</option>
-                                        <option value="weekly">8-day composite</option>
-                                    </select>
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={[
+        { value: 'daily', label: 'Daily' },
+        { value: 'weekly', label: '8-day composite' },
+    ]}
+                                    />
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <label htmlFor="settings-heatmap-pass" className={LABEL_CLASSES}>
                                         Thermal pass time
                                     </label>
-                                    <select
+                                    <MenuSelect
                                         id="settings-heatmap-pass"
+                                        ariaLabel="Thermal pass time"
                                         value={preferences.heatmap_pass}
-                                        onChange={(event) =>
-                                            updatePreferences({
-                                                heatmap_pass: event.target
-                                                    .value as HeatmapPassPreference,
-                                            })
+                                        onChange={(value) =>
+                                            updatePreferences({ heatmap_pass: value as HeatmapPassPreference })
                                         }
-                                        className={FIELD_CLASSES}
-                                    >
-                                        <option value="day">Day</option>
-                                        <option value="night">Night</option>
-                                    </select>
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={[
+        { value: 'day', label: 'Day' },
+        { value: 'night', label: 'Night' },
+    ]}
+                                    />
                                 </div>
                                 <div className="flex items-start justify-between gap-5 self-end max-[700px]:self-stretch">
                                     <div>
@@ -1185,22 +1172,16 @@ export default function Settings() {
                                     <label htmlFor="settings-report-type" className={LABEL_CLASSES}>
                                         Default report type
                                     </label>
-                                    <select
+                                    <MenuSelect
                                         id="settings-report-type"
+                                        ariaLabel="Default report type"
                                         value={preferences.report_type}
-                                        onChange={(event) =>
-                                            updatePreferences({
-                                                report_type: event.target.value as ReportType,
-                                            })
+                                        onChange={(value) =>
+                                            updatePreferences({ report_type: value as ReportType })
                                         }
-                                        className={FIELD_CLASSES}
-                                    >
-                                        {REPORT_TYPES.map((option) => (
-                                            <option key={option.value} value={option.value}>
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={REPORT_TYPES}
+                                    />
                                 </div>
 
                                 <div>
@@ -1343,22 +1324,21 @@ export default function Settings() {
                                     >
                                         Visual effects
                                     </label>
-                                    <select
+                                    <MenuSelect
                                         id="settings-visual-effects"
+                                        ariaLabel="Visual effects"
                                         value={preferences.visual_effects}
-                                        onChange={(event) =>
-                                            updatePreferences({
-                                                visual_effects: event.target
-                                                    .value as VisualEffectsPreference,
-                                            })
+                                        onChange={(value) =>
+                                            updatePreferences({ visual_effects: value as VisualEffectsPreference })
                                         }
-                                        aria-describedby="settings-visual-effects-helper"
-                                        className={FIELD_CLASSES}
-                                    >
-                                        <option value="auto">Auto</option>
-                                        <option value="full">Full</option>
-                                        <option value="lite">Lite</option>
-                                    </select>
+                                        describedBy="settings-visual-effects-helper"
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={[
+        { value: 'auto', label: 'Auto' },
+        { value: 'full', label: 'Full' },
+        { value: 'lite', label: 'Lite' },
+    ]}
+                                    />
                                     <p id="settings-visual-effects-helper" className={HELPER_CLASSES}>
                                         Auto follows device capabilities and lowers visual effects when
                                         frames drop. Lite removes frosted glass and decorative motion for

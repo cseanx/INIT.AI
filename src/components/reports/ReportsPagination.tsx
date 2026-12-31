@@ -4,6 +4,7 @@ import {
     type ReportSortDirection,
     type ReportSortField,
 } from '../../utils/reportList';
+import MenuSelect from '../settings/MenuSelect';
 
 /** Page buttons shown around the current page. Always includes first and
  *  last; a 'gap' marker replaces the runs between them and the window. */
@@ -34,7 +35,7 @@ const PAGE_IDLE_CLASSES =
     'border-white/10 bg-white/[.04] text-[#bbb] hover:bg-white/8 hover:text-white';
 
 const RESULT_SELECT_CLASSES =
-    'min-h-10 cursor-pointer appearance-none rounded-[10px] border border-white/10 bg-white/[.04] py-1.5 pl-2.5 pr-8 text-[12.5px] font-semibold tabular-nums text-[#ddd] outline-none transition duration-200 hover:bg-white/8 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)]';
+    'flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-[10px] border border-white/10 bg-white/[.04] px-2.5 py-1.5 text-left text-[12.5px] font-semibold tabular-nums text-[#ddd] outline-none transition duration-200 hover:bg-white/8 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)]';
 
 const SORT_OPTIONS: Array<{
     field: ReportSortField;
@@ -98,62 +99,39 @@ export default function ReportsPagination({
 
             {total > 0 ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <label className="flex items-center gap-1.5 text-[12px] text-[#999]">
+                    <div className="flex items-center gap-1.5 text-[12px] text-[#999]">
                         <span>Sort</span>
-                        <span className="relative inline-flex">
-                            <select
-                                value={sortValue}
-                                onChange={(event) => {
-                                    const [field, direction] =
-                                        event.target.value.split(':');
-                                    onSortChange({
-                                        field: field as ReportSortField,
-                                        direction:
-                                            direction === 'asc' ? 'asc' : 'desc',
-                                    });
-                                }}
-                                aria-label="Sort reports"
-                                className={`${RESULT_SELECT_CLASSES} min-w-[132px] font-medium`}
-                            >
-                                {SORT_OPTIONS.map((option) => (
-                                    <option
-                                        key={`${option.field}:${option.direction}`}
-                                        value={`${option.field}:${option.direction}`}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
-                            <i
-                                className="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[#888]"
-                                aria-hidden="true"
-                            ></i>
-                        </span>
-                    </label>
+                        <MenuSelect
+                            ariaLabel="Sort reports"
+                            value={sortValue}
+                            onChange={(value) => {
+                                const [field, direction] = value.split(':');
+                                onSortChange({
+                                    field: field as ReportSortField,
+                                    direction: direction === 'asc' ? 'asc' : 'desc',
+                                });
+                            }}
+                            triggerClassName={`${RESULT_SELECT_CLASSES} min-w-[132px] font-medium`}
+                            options={SORT_OPTIONS.map((option) => ({
+                                value: `${option.field}:${option.direction}`,
+                                label: option.label,
+                            }))}
+                        />
+                    </div>
 
-                    <label className="flex items-center gap-1.5 text-[12px] text-[#999]">
+                    <div className="flex items-center gap-1.5 text-[12px] text-[#999]">
                         <span>Rows</span>
-                        <span className="relative inline-flex">
-                            <select
-                                value={pageSize}
-                                onChange={(event) =>
-                                    onPageSizeChange(Number(event.target.value))
-                                }
-                                aria-label="Reports per page"
-                                className={RESULT_SELECT_CLASSES}
-                            >
-                                {REPORT_PAGE_SIZES.map((size) => (
-                                    <option key={size} value={size}>
-                                        {size}
-                                    </option>
-                                ))}
-                            </select>
-                            <i
-                                className="fa-solid fa-chevron-down pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[#888]"
-                                aria-hidden="true"
-                            ></i>
-                        </span>
-                    </label>
+                        <MenuSelect
+                            ariaLabel="Reports per page"
+                            value={String(pageSize)}
+                            onChange={(value) => onPageSizeChange(Number(value))}
+                            triggerClassName={`${RESULT_SELECT_CLASSES} min-w-[68px]`}
+                            options={REPORT_PAGE_SIZES.map((size) => ({
+                                value: String(size),
+                                label: String(size),
+                            }))}
+                        />
+                    </div>
 
                     {pageCount > 1 ? (
                         <nav aria-label="Reports pages" className="flex items-center gap-1.5">

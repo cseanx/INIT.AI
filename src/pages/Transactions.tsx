@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import Card from '../components/common/Card';
+import MenuSelect from '../components/settings/MenuSelect';
 import { StatBoxesSkeleton } from '../components/common/Skeleton';
 import CopyButton from '../components/common/CopyButton';
 import PanelHead from '../components/common/PanelHead';
@@ -26,7 +27,7 @@ type StatusFilter = 'all' | 'pending' | 'confirmed' | 'failed';
 type NetworkFilter = 'all' | 'testnet' | 'mainnet';
 
 const FILTER_CLASSES =
-    'min-h-[40px] cursor-pointer rounded-[12px] border border-white/10 bg-white/[.04] px-3 text-[12.5px] font-medium text-white outline-none transition hover:bg-white/8 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [color-scheme:dark]';
+    'flex min-h-[40px] w-full min-w-[140px] cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-white/10 bg-white/[.04] px-3 text-left text-[12.5px] font-medium text-white outline-none transition hover:bg-white/8 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 function shortHash(value: string | null): string {
     if (!value) return '';
@@ -532,27 +533,29 @@ export default function Transactions() {
                                     className="min-h-[40px] w-full rounded-[12px] border border-white/10 bg-white/[.04] pl-9 pr-3 text-[12.5px] text-white outline-none transition placeholder:text-[#777] focus:border-primary"
                                 />
                             </div>
-                            <select
-                                aria-label="Filter by status"
+                            <MenuSelect
+                                ariaLabel="Filter by status"
                                 value={statusFilter}
-                                onChange={(event) => changeStatus(event.target.value as StatusFilter)}
-                                className={FILTER_CLASSES}
-                            >
-                                <option value="all">All statuses</option>
-                                <option value="confirmed">Confirmed</option>
-                                <option value="pending">Pending</option>
-                                <option value="failed">Failed</option>
-                            </select>
-                            <select
-                                aria-label="Filter by network"
+                                onChange={(value) => changeStatus(value as StatusFilter)}
+                                triggerClassName={FILTER_CLASSES}
+                                options={[
+        { value: 'all', label: 'All statuses' },
+        { value: 'confirmed', label: 'Confirmed' },
+        { value: 'pending', label: 'Pending' },
+        { value: 'failed', label: 'Failed' },
+    ]}
+                            />
+                            <MenuSelect
+                                ariaLabel="Filter by network"
                                 value={networkFilter}
-                                onChange={(event) => changeNetwork(event.target.value as NetworkFilter)}
-                                className={FILTER_CLASSES}
-                            >
-                                <option value="all">All networks</option>
-                                <option value="testnet">Testnet</option>
-                                <option value="mainnet">Mainnet</option>
-                            </select>
+                                onChange={(value) => changeNetwork(value as NetworkFilter)}
+                                triggerClassName={FILTER_CLASSES}
+                                options={[
+        { value: 'all', label: 'All networks' },
+        { value: 'testnet', label: 'Testnet' },
+        { value: 'mainnet', label: 'Mainnet' },
+    ]}
+                            />
                             {hasFilters ? (
                                 <button
                                     type="button"

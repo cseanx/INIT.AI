@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { api, hotspotSlug } from '../services/api';
 import { useApiResource } from '../hooks/useApiResource';
 import { useCity } from '../contexts/CityContext';
+import MenuSelect from '../components/settings/MenuSelect';
 import { usePreferences } from '../preferences/PreferencesContext';
 import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
@@ -58,7 +59,7 @@ type TableFilter =
 const PAGE_SIZE = 15;
 const FOCUS_RING =
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-0';
-const SELECT_CLASSES = `min-h-[44px] w-full cursor-pointer rounded-[10px] border border-white/10 bg-white/[.04] px-3 py-2 text-[13px] text-[#ddd] outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[40px] sm:w-auto sm:max-w-[290px]`;
+const SELECT_CLASSES = `flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-white/[.04] px-3 py-2 text-left text-[13px] font-normal normal-case tracking-normal text-[#ddd] outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[40px] sm:w-auto sm:max-w-[290px]`;
 const PRESET_CLASSES = (active: boolean) =>
     `inline-flex min-h-[44px] cursor-pointer items-center rounded-[9px] border px-3 text-[12.5px] font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[36px] ${
         active
@@ -635,46 +636,34 @@ export default function Canopy() {
 
                         <div className="mt-4 flex flex-col gap-4 border-b border-white/8 pb-4">
                             <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-                                <label className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999] sm:flex-none sm:basis-auto">
+                                <div className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999] sm:flex-none sm:basis-auto">
                                     Baseline year
-                                    <select
-                                        value={safeBase}
-                                        onChange={(event) =>
-                                            handleBaseChange(Number(event.target.value))
-                                        }
-                                        className={SELECT_CLASSES}
-                                    >
-                                        {years.map((year) => (
-                                            <option
-                                                key={year}
-                                                value={year}
-                                                disabled={year === maxYear}
-                                            >
-                                                {canopyYearLabel(snapshot, year)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                <label className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999] sm:flex-none sm:basis-auto">
+                                    <MenuSelect
+                                        ariaLabel="Baseline year"
+                                        value={String(safeBase)}
+                                        onChange={(value) => handleBaseChange(Number(value))}
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={years.map((year) => ({
+                                            value: String(year),
+                                            label: canopyYearLabel(snapshot, year),
+                                            disabled: year === maxYear,
+                                        }))}
+                                    />
+                                </div>
+                                <div className="flex min-w-0 flex-1 basis-[160px] flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999] sm:flex-none sm:basis-auto">
                                     Comparison year
-                                    <select
-                                        value={safeCompare}
-                                        onChange={(event) =>
-                                            handleCompareChange(Number(event.target.value))
-                                        }
-                                        className={SELECT_CLASSES}
-                                    >
-                                        {years.map((year) => (
-                                            <option
-                                                key={year}
-                                                value={year}
-                                                disabled={year === minYear}
-                                            >
-                                                {canopyYearLabel(snapshot, year)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
+                                    <MenuSelect
+                                        ariaLabel="Comparison year"
+                                        value={String(safeCompare)}
+                                        onChange={(value) => handleCompareChange(Number(value))}
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={years.map((year) => ({
+                                            value: String(year),
+                                            label: canopyYearLabel(snapshot, year),
+                                            disabled: year === minYear,
+                                        }))}
+                                    />
+                                </div>
                                 <div className="flex flex-col gap-1.5">
                                     <span className="text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
                                         Quick range
@@ -853,46 +842,38 @@ export default function Canopy() {
                                         ) : null}
                                     </span>
                                 </label>
-                                <label className="flex min-w-0 flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
+                                <div className="flex min-w-0 flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
                                     Filter
-                                    <select
+                                    <MenuSelect
+                                        ariaLabel="Filter canopy table"
                                         value={filter}
-                                        onChange={(event) => {
-                                            setFilter(event.target.value as TableFilter);
+                                        onChange={(value) => {
+                                            setFilter(value as TableFilter);
                                             setPage(1);
                                         }}
-                                        aria-label="Filter canopy table"
-                                        className={SELECT_CLASSES}
-                                    >
-                                        {(Object.keys(FILTER_LABELS) as TableFilter[]).map(
-                                            (key) => (
-                                                <option key={key} value={key}>
-                                                    {FILTER_LABELS[key]}
-                                                </option>
-                                            ),
-                                        )}
-                                    </select>
-                                </label>
-                                <label className="flex min-w-0 flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={(Object.keys(FILTER_LABELS) as TableFilter[]).map((key) => ({
+                                            value: key,
+                                            label: FILTER_LABELS[key],
+                                        }))}
+                                    />
+                                </div>
+                                <div className="flex min-w-0 flex-col gap-1.5 text-[12px] font-semibold uppercase tracking-[.07em] text-[#999]">
                                     Sort
-                                    <select
+                                    <MenuSelect
+                                        ariaLabel="Sort canopy table"
                                         value={sortBy}
-                                        onChange={(event) => {
-                                            setSortBy(event.target.value as SortKey);
+                                        onChange={(value) => {
+                                            setSortBy(value as SortKey);
                                             setPage(1);
                                         }}
-                                        aria-label="Sort canopy table"
-                                        className={SELECT_CLASSES}
-                                    >
-                                        {(Object.keys(SORT_LABELS) as SortKey[]).map(
-                                            (key) => (
-                                                <option key={key} value={key}>
-                                                    {SORT_LABELS[key]}
-                                                </option>
-                                            ),
-                                        )}
-                                    </select>
-                                </label>
+                                        triggerClassName={SELECT_CLASSES}
+                                        options={(Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({
+                                            value: key,
+                                            label: SORT_LABELS[key],
+                                        }))}
+                                    />
+                                </div>
                             </div>
                         </div>
 

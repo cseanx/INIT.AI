@@ -4,6 +4,7 @@ import type {
     ReportStatusFilter,
     ReportVerificationFilter,
 } from '../../utils/reportList';
+import MenuSelect from '../settings/MenuSelect';
 
 export type {
     ReportCounts,
@@ -15,7 +16,7 @@ const SEARCH_INPUT_CLASSES =
     'min-h-11 w-full rounded-[14px] border border-white/10 bg-white/[.04] py-2 pl-10 pr-11 text-[16px] text-white outline-none transition duration-200 focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] sm:text-[13.5px] [&::-webkit-search-cancel-button]:hidden';
 
 const SELECT_CLASSES =
-    'min-h-11 cursor-pointer appearance-none rounded-[12px] border border-white/10 bg-white/[.04] py-2 pl-3 pr-9 text-[13px] font-medium text-white outline-none transition duration-200 hover:bg-white/[.06] focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] disabled:cursor-not-allowed disabled:opacity-50';
+    'flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-white/10 bg-white/[.04] px-3 py-2 text-left text-[13px] font-medium text-white outline-none transition duration-200 hover:bg-white/[.06] focus:border-primary focus:shadow-[0_0_0_3px_rgba(var(--accent-glow),.15)] disabled:cursor-not-allowed disabled:opacity-50';
 
 const RESET_BTN_CLASSES =
     'inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-white/10 bg-white/[.04] px-3.5 text-[12.5px] font-semibold text-[#ddd] transition duration-200 hover:bg-white/9 hover:text-white';
@@ -56,34 +57,25 @@ function FilterSelect({
     stacked?: boolean;
 }) {
     return (
-        <label
+        <div
             className={`min-w-0 text-[12px] text-[#999] ${
                 stacked ? 'flex flex-col gap-1.5' : 'flex items-center gap-2'
             }`}
         >
             <span className={stacked ? '' : 'shrink-0'}>{label}</span>
-            <span className={`relative ${stacked ? 'block w-full' : 'inline-flex min-w-0'}`}>
-                <select
-                    value={value}
-                    disabled={disabled}
-                    onChange={(event) => onChange(event.target.value)}
-                    aria-label={`Filter by ${label.toLowerCase()}`}
-                    className={`${SELECT_CLASSES} ${
-                        stacked ? 'w-full' : 'w-auto min-w-[176px]'
-                    }`}
-                >
-                    {options.map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.label} ({option.count ?? '…'})
-                        </option>
-                    ))}
-                </select>
-                <i
-                    className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-[#888]"
-                    aria-hidden="true"
-                ></i>
-            </span>
-        </label>
+            <MenuSelect
+                ariaLabel={`Filter by ${label.toLowerCase()}`}
+                value={value}
+                disabled={disabled}
+                onChange={onChange}
+                className={stacked ? 'w-full' : ''}
+                triggerClassName={`${SELECT_CLASSES} ${stacked ? 'w-full' : 'w-auto min-w-[176px]'}`}
+                options={options.map((option) => ({
+                    value: option.value,
+                    label: `${option.label} (${option.count ?? '.'})`,
+                }))}
+            />
+        </div>
     );
 }
 
