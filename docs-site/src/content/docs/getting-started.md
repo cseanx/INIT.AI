@@ -19,13 +19,14 @@ If you choose another supported LGU, pages use that LGU's own snapshot instead o
 
 ## 3. Take the tour
 
-1. **Dashboard:** Read the citywide snapshot: average surface temperature, active hotspots, canopy coverage, and the hottest barangay in the latest 8-day period.
-2. **Heat Map:** Open the map to see real NASA land-surface temperature imagery and the selected LGU's hotspot layer. Click a barangay to open the area inspector.
+1. **Dashboard:** Read the selected LGU's mean p90 surface temperature, active hotspots, 2026 canopy proxy, residents in hotspot barangays, and hottest barangay.
+2. **Heat Map:** Open the atlas overview or the selected LGU's hotspot layer, then click a barangay to open its inspector.
 3. **Hotspots:** Compare barangays in a ranked list, filter by severity, and read the detail rail for the selected hotspot.
 4. **Canopy Analysis:** Review current tree cover, built-up share, and the lowest-canopy barangays.
 5. **Mitigation:** See rule-based intervention ideas for the most heat-stressed, low-canopy barangays.
-6. **Reports:** Open an existing report or create a new one from the current snapshot. Reports record their provenance and can be attested on Stellar Testnet.
-7. **Verify a proof:** Open the public verification page from the login footer or a shared proof link. No account is required.
+6. **Climate Intelligence:** Ask grounded questions about the snapshot, canopy, exposure, recommendations, or stored reports. Answers cite sources, save conversation history per LGU, and refuse unavailable data.
+7. **Reports:** Open an existing report or create a new one from the current snapshot. Reports record their provenance and can be attested on Stellar Testnet.
+8. **Verify a proof:** Open the public verification page from the login footer or a shared proof link. No account is required.
 
 ## 4. Know what the labels mean
 

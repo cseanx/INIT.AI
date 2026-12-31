@@ -1,48 +1,56 @@
 ---
 title: Canopy Analysis
-description: Read current tree cover, land cover composition, low-canopy barangays, and priority zones.
+description: Explore the 2019–2026 Sentinel-2 canopy proxy, compare two years, inspect barangays, and read validation caveats.
 ---
 
-Canopy Analysis shows how much tree cover and built-up surface each part of the selected LGU has, using ESA WorldCover 2021 reference land-cover data and the separate 2019–2026 Sentinel-2 canopy proxy paired with the current hotspot snapshot.
+Canopy Analysis is the Sentinel-2 annual canopy proxy explorer for the selected LGU. It compares two dry-season years from 2019–2026 alongside the ESA WorldCover 2021 reference map and the current heat snapshot.
 
-![Canopy Analysis page with tree cover stats, land-cover composition, and low-canopy barangays](../../assets/screenshots/canopy-analysis.webp)
+![Canopy Analysis explorer with summary metrics, year controls, map, inspector, and validation card](../../assets/screenshots/canopy-analysis.webp)
 
-## Summary cards
+## Summary metrics
 
-| Card | What it shows |
+The four metrics at the top describe the active comparison:
+
+| Metric | What it shows |
 | --- | --- |
-| **Tree Cover Area** | Total mapped tree-cover area in hectares for the city. |
-| **Canopy Coverage** | City mean tree-cover share, with the count of barangays covered. |
-| **Impervious Surface** | Area-weighted built-up share across all barangays. |
+| **Canopy proxy cover · {year}** | Area-weighted mean of barangay Sentinel-2 dry-season canopy proxy estimates for the comparison year. |
+| **Proxy change · {base}→{compare}** | Change in the area-weighted mean proxy between the two selected years, with counts of barangays lower, higher, and unchanged. |
+| **Proxy tree area · {year}** | Area-weighted estimated canopy area in hectares for the comparison year. Screening estimate, not a tree inventory. |
+| **2021 proxy check** | Region-wide validation of the 2021 proxy against WorldCover 2021 tree cover: MAE in percentage points, correlation (r), and the number of barangays validated. |
 
-All three describe the **current** land-cover baseline. They are not a historical trend.
+## Choosing years and layers
 
-## Land cover composition
+- Choose any **Baseline year** and **Comparison year** from 2019–2026, or use the **1 yr**, **3 yr**, **5 yr**, and **Max** quick-range presets.
+- Switch the **Map layer** between **Cover · {comparison year}** and **Change · {base}→{compare}**.
+- Use **Export CSV** to download the current filtered table with both years and the change value.
 
-The **Land Cover Composition** donut breaks the city into mapped classes such as tree cover, built-up land, bare soil, water, and grassland. It is labeled **City-wide · ESA WorldCover 2021**.
+## Map and inspector
 
-An insight strip beneath the chart restates the city's built-up and tree-cover shares and points to the lowest-cover barangays.
+The clickable barangay choropleth shows proxy cover for the comparison year or proxy change between the two years. Missing barangay-years stay hatched/unavailable instead of being imputed. The map supports zoom in, zoom out, and reset view.
 
-## Lowest tree cover by barangay
+Select a barangay on the map or in the table to open its detail panel:
 
-The bar chart ranks the barangays with the least tree cover. Use it to spot where replanting or shade interventions would reach the most exposed areas, then compare those barangays with their heat readings on [Hotspots](/docs/hotspots/).
+- Barangay name, PSGC, and whether the selected comparison is a proxy loss or gain.
+- Canopy proxy value for the comparison year and change from the baseline year.
+- WorldCover 2021 reference tree-cover share (a separate method, shown for comparison).
+- WorldPop 2020 residents exposed estimate.
+- An annual 2019–2026 proxy bar chart, with **Show values** for exact numbers.
+- A shortcut to the [Mitigation](/docs/mitigation/) page for that barangay.
 
-## Priority zones
+## Barangay table
 
-The **Priority Zones** panel lists low-canopy barangays that also appear in the snapshot's mitigation recommendations. Each entry shows:
+The table lists all barangays with search, a filter menu (all, priority areas, losing, gaining, unchanged, unavailable comparison), sorting (largest change, highest/lowest cover, name), and pagination. Rows show the baseline and comparison values, change, WorldCover reference, and priority markers.
 
-- Tree-cover percentage
-- Priority level (Critical or High)
-- p90 surface temperature
-- A link to inspect the barangay
+## Validation, method, and land cover
 
-## What is not available
+- **Proxy Validation & Method** reports 2021 pixel F1, precision, recall, barangay MAE, mean bias, correlation, threshold, scene coverage by year, and annual observation coverage.
+- **Land Cover Composition** shows the WorldCover 2021 reference breakdown for the LGU (built-up, tree cover, and other mapped classes).
 
-> **Caution:** **The Sentinel-2 canopy proxy is a screening estimate, not verified tree loss.** It covers 2019–2026 dry seasons at 40 m with a threshold calibrated against WorldCover 2021; year-to-year shifts include phenology, atmosphere, and cloud-mask noise. WorldCover 2021 remains the reference tree-cover map.
+> **Caution:** **The Sentinel-2 canopy proxy is a screening estimate, not verified tree loss or gain.** It covers 2019–2026 dry seasons at 40 m with a threshold calibrated against WorldCover 2021 within each pilot region; year-to-year shifts include phenology, atmosphere, and cloud-mask noise. WorldCover 2021 remains the reference tree-cover map for heat, hotspot, and priority metrics. The Oriental Mindoro validation has a high positive bias (proxy levels run above WorldCover), so compare years within the proxy series rather than treating levels as census tree cover.
 
 All supported NCR and Oriental Mindoro LGUs have their own snapshots. Unsupported LGUs show an explicit unavailable state; no borrowed values are displayed.
 
 ## Related pages
 
-- [Mitigation](/docs/mitigation/): the interventions ranked from heat and canopy data.
-- [Data sources & limits](/docs/data-and-limits/): source datasets and the epoch caveat.
+- [Mitigation](/docs/mitigation/): interventions ranked from heat and canopy data.
+- [Data sources & limits](/docs/data-and-limits/): source datasets and proxy caveats.

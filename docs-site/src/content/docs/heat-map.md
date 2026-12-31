@@ -1,68 +1,52 @@
 ---
 title: Heat Map
-description: Use the satellite land-surface temperature map, platform and date controls, hotspot borders, and area inspector.
+description: Use the pilot heat-map atlas, satellite LST pass layer, hotspot borders, and area inspector.
 ---
 
-The Heat Map is the spatial workspace. The map occupies the left side on desktop and the area inspector sits beside it on the right; below 1100 px the two stack vertically.
+The Heat Map is a full-bleed MapLibre atlas for all 32 pilot LGUs in Metro Manila (NCR) and Oriental Mindoro. Glass panels float over the map: layers on the left, the inspector on the right, the period timeline along the bottom, and map tools on the lower left. On narrow screens, the panels stack and collapse instead of covering the map.
 
-![Heat Map workspace with the satellite layer, controls, and the area inspector](../../assets/screenshots/heat-map.webp)
+![Heat Map atlas with the layers panel, map, and LGU inspector](../../assets/screenshots/heat-map.webp)
 
-## What is on the map
+## Overview and LGU drill-down
 
-Two different data layers can appear:
+- The atlas opens at the **pilot overview**, showing city/municipality averages, hotspot dots, and the 2021 reference canopy across both regions.
+- Use the search box in the top bar to jump to a city, municipality, or barangay by name, or click a label/boundary on the map.
+- Selecting an LGU fits the map to its boundary and opens its snapshot dossier: mean p90 surface, hotspot count, reference canopy, built-up share, 2026 canopy proxy, residents exposed, and valid-reading coverage.
+- Selecting a barangay opens its dossier. Use the back arrow or **Escape** to step back one level (barangay → LGU → pilot overview). The view state is stored in the URL (`layer`, `city`, `barangay`) so a view can be bookmarked or shared with **Copy view link**.
 
-- **Real LST:** satellite land-surface temperature from NASA GIBS, rendered at 1 km resolution and recolored to the INIT.AI 10–40 °C scale. You can choose MODIS Aqua, MODIS Terra, or VIIRS NOAA-20, Daily or 8-day cadence, and Day or Night passes.
-- **Hotspot borders:** the selected LGU's barangay choropleth from the current 8-day hotspot snapshot. Colors indicate severity (critical, high, moderate).
+## Map layers
 
-The layer selector lets you show or hide each layer independently.
+The Layers panel switches between four views:
 
-## Controls in the map header
-
-| Control | What it does |
+| Layer | What it shows |
 | --- | --- |
-| **Satellite source** | Switches between MODIS Aqua, MODIS Terra, and VIIRS NOAA-20. |
-| **Cadence** | Switches between **Daily** and **8-day** composites. |
-| **Day / Night** | Switches between daytime and nighttime passes. |
-| **Date picker** | Picks a date within the available range. On load, the map finds the latest date with a clear city retrieval for the selected source, mode, and cadence. |
-| **Hotspots link** | Shows the number of critical hotspots in the snapshot and opens the full Hotspots page. |
+| **Surface heat** | The current 8-day snapshot: LGU mean p90 surface temperature in the overview, or hotspot severity and city summary when an LGU is open. |
+| **MODIS LST pass** | Real NASA GIBS land-surface temperature raster at 1 km, recolored to the INIT.AI 10–40 °C scale. Choose MODIS Aqua, MODIS Terra, or VIIRS NOAA-20, **Daily** or **8-day** cadence, **Day** or **Night** pass, and a date in the available range. |
+| **Hotspots** | Hotspot barangay dots from the 8-day snapshot, colored by each LGU's own p90 severity quantiles (not a shared national threshold). |
+| **Canopy (2021 ref)** | Absolute ESA WorldCover 2021 tree-cover fraction averaged per LGU. |
 
-The legend reports the selected platform, cadence, and the true observation age, so a cloudy week never looks like a current reading.
+The **Barangay borders** switch appears when an LGU is open. The legend updates with the active layer and reports the true observation age for the satellite pass, so a cloudy week does not look current.
 
 ## Reading the raster and popups
 
-Click a location on the satellite layer to open a compact reading popup. It decodes the approximate surface temperature from the visible color bin and lists:
+Click a location on the satellite layer to open a compact popup. It decodes the approximate surface temperature from the visible color bin and lists the pass date, mode (day/night), cadence, platform retrieval details, coordinates, and attribution. If a location has no valid retrieval (for example, cloud or ocean gaps), the popup says **No retrieval** instead of guessing a temperature. This is a 1 km color-bin estimate, not a live sensor reading.
 
-- Estimated temperature on the INIT.AI scale
-- Pass date, mode (day/night), and cadence
-- Platform retrieval details
-- Coordinates
-- Source attribution (NASA GIBS)
+## The inspector
 
-If a location has no valid retrieval (for example, cloud or ocean gaps), the popup says **No retrieval** instead of guessing a temperature.
+The right-hand inspector changes with the selected level:
 
-## Selecting a barangay
-
-Click a barangay on the hotspot layer, or choose one from the map/list, to update the inspector. The selection is reflected in the URL as `?barangay=…`, so a view can be bookmarked or shared.
-
-## The area inspector
-
-The inspector summarizes the selected barangay in one rail:
-
-- **Identity and verdict:** barangay name and risk severity.
-- **Surface temperature:** the 90th-percentile daytime LST reading from the current snapshot, with sample confidence and valid pixel count.
-- **Drivers and conditions:** canopy share, built-up share, and the main heat driver where available.
-- **Trend:** comparison with the previous 8-day period when a previous snapshot exists.
-- **Recommended actions:** rule-based suggestions derived from measured heat, tree cover, and built-up share.
-- **City hotspots:** nearby ranked hotspots for quick comparison.
-- **Provenance:** the snapshot period, method, and source context.
+- **Pilot overview:** hotspot/barangay totals, with-readings coverage, LGU mean p90, mean reference canopy, built-up share, residents in hotspot barangays (WorldPop 2020), warmest LGU averages, and coverage gaps.
+- **LGU snapshot:** period, mean p90, hotspot count, WorldCover reference canopy, built-up share, 2026 canopy proxy, residents exposed, severity mix, and top hotspots.
+- **Barangay dossier:** severity relative to its own LGU distribution, p90 temperature, valid-pixel sample confidence, reference canopy and built-up shares, canopy proxy values, residents exposed, driver, and nearby hotspots.
 
 Fields without a verified source, such as hourly temperature or a modeled cooling estimate, are shown as unavailable rather than filled in.
 
 ## Map navigation
 
-Use the on-map controls to zoom, reset the view, and toggle layers. The map is centered on the selected city and remains usable at phone widths, where the inspector flows beneath the map.
+Use the map tools to zoom in, zoom out, and fit the current view. The atlas supports keyboard focus and reduced-motion preferences, and stays usable at phone widths.
 
 ## Related pages
 
-- [Hotspots](/docs/hotspots/): the full ranked list behind the map layer.
+- [Hotspots](/docs/hotspots/): the full ranked list behind the hotspot layer.
+- [Canopy Analysis](/docs/canopy-analysis/): the 2019–2026 Sentinel-2 canopy proxy explorer.
 - [Data sources & limits](/docs/data-and-limits/): pixel resolution, clear-sky filtering, and severity rules.

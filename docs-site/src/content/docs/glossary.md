@@ -100,7 +100,7 @@ A downloadable JSON file summarizing a confirmed proof: digest, transaction hash
 ## Product terms
 
 **Prototype module**
-A screen shown for direction but not connected to live processing, such as [Climate Intelligence](/docs/climate-intelligence/). The UI labels these explicitly.
+A screen or feature explicitly labeled as a preview or not connected to live processing. The UI labels these explicitly.
 
 **Wallet-submitted vs LGU-certified**
 A wallet-submitted proof is cryptographic evidence of a submission. An LGU certification would require an authorized human or institutional review process that this prototype does not claim.

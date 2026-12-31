@@ -11,16 +11,17 @@ Hotspots turns the latest 8-day snapshot for the selected LGU into a ranked work
 
 Each row shows:
 
-- City rank (always based on the full city ranking, even when filters are applied)
+- LGU rank (always based on the full LGU ranking, even when filters are applied)
 - Severity dot
 - Barangay name and short heat driver
 - p90 surface temperature in the severity accent color
+- Residents exposed (WorldPop 2020 estimate)
 
 Use the controls above the list to narrow it:
 
 - **Severity filter:** All, Critical, High, or Moderate, with counts for the current snapshot.
-- **Search:** matches barangay name or driver text. The search term is stored in the URL as `?q=…`, so the Dashboard's **Inspect hotspot** links can open a pre-filtered view.
-- **Sort:** toggle between hottest-first and coolest-first.
+- **Search:** matches barangay name or driver text. The search term is stored in the URL as `?q=…`, so the Dashboard's Inspect action can open a pre-filtered view.
+- **Sort:** choose temperature or residents exposed, and toggle ascending/descending order.
 
 The list scrolls inside its panel at every width, so the page stays anchored while you move through many barangays.
 
@@ -30,13 +31,13 @@ Select any row to open its reading. The rail includes:
 
 - Barangay name, severity badge, and the large p90 surface temperature
 - Sample context: valid 1 km pixels and confidence
-- Canopy share, built-up share, and area where available
+- Canopy share, built-up share, residents exposed, and area where available
 - Previous-period change when a prior snapshot exists
 - The main heat driver
 - Recommended intervention ideas linked to the [Mitigation](/docs/mitigation/) logic
-- The next hotter and next cooler barangay in the city ranking, so you can step through the distribution
+- The next hotter and next cooler barangay in the LGU ranking, so you can step through the distribution
 
-## Severity is city-relative
+## Severity is LGU-relative
 
 Severity labels are quantiles of the **current selected LGU snapshot**, not an absolute health standard. A "critical" barangay is critical relative to that LGU's distribution in that 8-day window. Treat the labels as a way to prioritize attention, not as a medical or regulatory threshold.
 

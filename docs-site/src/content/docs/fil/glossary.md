@@ -100,7 +100,7 @@ Naida-download na JSON file na nagbubuod sa confirmed proof: digest, transaction
 ## Mga termino sa produkto
 
 **Prototype module**
-Screen na ipinapakita para sa direksyon pero hindi pa konektado sa live processing, tulad ng [Climate Intelligence](/docs/fil/climate-intelligence/). Malinaw itong nila-label ng UI.
+Screen o feature na malinaw na nila-label bilang preview o hindi pa konektado sa live processing. Malinaw itong nila-label ng UI.
 
 **Wallet-submitted vs LGU-certified**
 Ang wallet-submitted proof ay cryptographic evidence ng isang submission. Ang LGU certification ay mangangailangan ng awtorisadong tao o institutional review process na hindi sinasabi ng prototype na ito.

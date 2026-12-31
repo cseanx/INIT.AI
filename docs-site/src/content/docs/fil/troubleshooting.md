@@ -11,7 +11,7 @@ May sariling totoong hotspot at canopy snapshot ang bawat supported na LGU sa NC
 
 ### Bakit kulang ang reading ng isang barangay?
 
-Kailangan ng barangay ng hindi bababa sa **30% valid clear-sky pixels** sa 8-day composite. Ang mga barangay na mas mababa sa threshold na iyon ay ire-report bilang missing data sa halip na i-estimate. Ipinapakita ng **Barangays with Data** card sa Dashboard kung ilan sa mga barangay ng napiling LGU ang pumasa.
+Kailangan ng barangay ng hindi bababa sa **30% valid clear-sky pixels** sa 8-day composite. Ang mga barangay na mas mababa sa threshold na iyon ay ire-report bilang missing data sa halip na i-estimate. Ipinapakita ng Dashboard status row kung ilan sa mga barangay ng napiling LGU ang nakakuha ng valid reading.
 
 ### Bakit may stale-snapshot banner ang Dashboard?
 
@@ -96,9 +96,9 @@ Malamang nasa collapsed desktop rail ka. I-hover ang icon para makita ang label 
 
 ## Climate Intelligence
 
-### Bakit hindi sumasagot ang assistant sa prompt ko?
+### Bakit tumatahimik o bumabalik sa rules ang assistant?
 
-**Prototype preview** lang ang Climate Intelligence. Naka-disable ang send action, placeholder lang ang attachment at image, at walang ipinapadala o iniimbak na kahit anong ita-type mo. Ipinapakita ng [Mitigation](/docs/fil/mitigation/) page ang totoong rule-based na rekomendasyong available ngayon.
+Grounded assistant ang Climate Intelligence na sumasagot mula sa snapshot at stored reports ng napiling LGU. Tumatahimik ito sa mga tanong na hindi masasagot mula sa data — tulad ng hourly o air temperature, weather forecasts, cooling/cost estimates, health o legal advice, canopy sa labas ng 2019–2026, o mga lugar sa labas ng supported na NCR at Oriental Mindoro LGUs — sa halip na manghula. Kapag hindi naka-configure ang Gemini, over quota, o hindi pumasa sa validation ang output, ang deterministic rules engine ang sumasagot; nakikita ang source badge at fallback reason sa bawat sagot. Hindi supported ang attachments at images. Tingnan ang [Climate Intelligence](/docs/fil/climate-intelligence/) para sa detalye.
 
 ## Hindi pa rin maayos?
 

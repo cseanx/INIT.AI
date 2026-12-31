@@ -1,6 +1,6 @@
 ---
 title: Workspace basics
-description: Navigate the INIT.AI sidebar, top bar, city selector, theme controls, and mobile layout.
+description: Navigate the INIT.AI sidebar, top bar, location selector, theme controls, and mobile layout.
 ---
 
 INIT.AI is a fixed-viewport console. The sidebar stays in place, while the main column holds the top bar and whichever page you open.
@@ -9,20 +9,15 @@ INIT.AI is a fixed-viewport console. The sidebar stays in place, while the main 
 
 At the top of the sidebar is the INIT.AI mark and wordmark. On desktop, the small chevron beside it collapses the sidebar into an icon-only rail; when collapsed, the chevron sits beneath the mark and points right to expand it again.
 
-The primary navigation is a flat list, in this order:
+The primary navigation is grouped by workflow:
 
-- Dashboard
-- Heat Map
-- Hotspots
-- Canopy Analysis
-- Mitigation
-- Climate Intelligence
-- Reports
-- Transactions
+- **Monitor:** Dashboard, Heat Map, Hotspots
+- **Analyze & act:** Canopy Analysis, Mitigation, Climate Intelligence
+- **Report & verify:** Reports, Transactions
 
-At the bottom you will find **User Guide** (this site), **Settings**, and the account card. Selecting the account card opens the menu with **Log Out**.
+At the bottom you will find **Settings** and the account card. Selecting the account card opens the menu with **User Guide** (opens in a new tab) and **Log Out**.
 
-When the sidebar is collapsed, hover over an icon to see its label in a tooltip. On screens narrower than 900 px, the sidebar becomes an off-canvas drawer opened by the menu button in the top bar.
+On screens narrower than 900 px, the sidebar becomes an off-canvas drawer opened by the menu button in the top bar. In the collapsed desktop rail, hover an icon to see its label tooltip.
 
 ## The top bar
 
@@ -31,7 +26,7 @@ The top bar identifies the current page and holds the controls that apply everyw
 - **Page title and subtitle:** a short reminder of what the page covers.
 - **Location selector:** switches between the 17 LGUs of Metro Manila (NCR) and the 15 LGUs of Oriental Mindoro, grouped by region. Every supported LGU has its own real snapshot; unsupported LGUs show explicit unavailable states rather than borrowed numbers.
 - **Clock:** local date and time, hidden on very narrow screens.
-- **TESTNET / wallet indicator:** shows the current Stellar network and opens wallet connection controls. In this prototype the badge reads **TESTNET DEMO**.
+- **TESTNET / wallet indicator:** shows the current Stellar network (**Testnet Demo**) and opens wallet connection controls.
 
 ## Reading the visual language
 
@@ -43,7 +38,7 @@ INIT.AI uses color for meaning, not decoration:
 - **Sky blue** marks neutral data and water-related context.
 - **A dash (—)** or an explicit unavailable message means there is no measured value. INIT.AI does not fill gaps with guesses.
 
-Each page's subtitle and badges state whether the data is a real snapshot, a pilot-only module, or a prototype.
+Each page's subtitles, badges, and method notes state whether data is a real snapshot or an explicitly unavailable value.
 
 ## Theme and sidebar preference
 
@@ -61,5 +56,5 @@ Open [Settings](/docs/settings/) to switch between the dark obsidian theme and t
 Below 900 px:
 
 - The top bar wraps its controls onto a second row instead of cutting off the title.
-- The sidebar opens as a 272 px drawer with a dimmed backdrop and a close button.
+- The sidebar opens as a drawer with a dimmed backdrop and a close button.
 - Primary links scroll inside the drawer on short screens so Settings and the account card stay reachable.

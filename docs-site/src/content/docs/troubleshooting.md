@@ -11,7 +11,7 @@ Every supported NCR and Oriental Mindoro LGU has its own real hotspot and canopy
 
 ### Why does a barangay show a missing reading?
 
-A barangay needs at least **30% valid clear-sky pixels** in the 8-day composite. Barangays below that threshold are reported as missing data rather than estimated. The **Barangays with Data** card on the Dashboard shows how many of the selected LGU's barangays qualified.
+A barangay needs at least **30% valid clear-sky pixels** in the 8-day composite. Barangays below that threshold are reported as missing data rather than estimated. The Dashboard status row shows how many of the selected LGU's barangays received valid readings.
 
 ### Why does the Dashboard show a stale-snapshot banner?
 
@@ -96,9 +96,9 @@ You are probably in the collapsed desktop rail. Hover an icon to see its label t
 
 ## Climate Intelligence
 
-### Why doesn't the assistant answer my prompt?
+### Why does the assistant refuse or fall back?
 
-Climate Intelligence is a **prototype preview**. The send action is disabled, attachments and images are placeholders, and nothing you type is sent or stored. The [Mitigation](/docs/mitigation/) page shows the real rule-based recommendations available today.
+Climate Intelligence is a grounded assistant over the selected LGU's snapshot and stored reports. It refuses questions it cannot answer from that data — such as hourly or air temperature, weather forecasts, cooling/cost estimates, health or legal advice, canopy outside 2019–2026, or places outside the supported NCR and Oriental Mindoro LGUs — instead of guessing. If Gemini is not configured, over quota, or returns output that fails validation, the deterministic rules engine answers instead; the source badge and fallback reason are shown on each answer. Attachments and images are not supported. See [Climate Intelligence](/docs/climate-intelligence/) for details.
 
 ## Still stuck?
 

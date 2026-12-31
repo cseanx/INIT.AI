@@ -19,13 +19,14 @@ Kapag pumili ka ng ibang supported na LGU, gagamitin ng mga pahina ang snapshot 
 
 ## 3. Gawin ang tour
 
-1. **Dashboard:** Basahin ang citywide snapshot: average surface temperature, active hotspot, canopy coverage, at pinakamainit na barangay sa pinakabagong 8-day period.
-2. **Heat Map:** Buksan ang mapa para makita ang totoong NASA land-surface temperature imagery at ang hotspot layer ng napiling LGU. I-click ang barangay para buksan ang area inspector.
+1. **Dashboard:** Basahin ang mean p90 surface temperature, active hotspots, 2026 canopy proxy, residents sa hotspot barangays, at pinakamainit na barangay ng napiling LGU.
+2. **Heat Map:** Buksan ang atlas overview o ang hotspot layer ng napiling LGU, pagkatapos i-click ang barangay para buksan ang inspector nito.
 3. **Hotspots:** Ihambing ang mga barangay sa ranked list, i-filter ayon sa severity, at basahin ang detail rail ng napiling hotspot.
 4. **Canopy Analysis:** Suriin ang kasalukuyang tree cover, built-up share, at mga barangay na may pinakamababang canopy.
 5. **Mitigation:** Tingnan ang mga rule-based na ideya sa interbensyon para sa mga barangay na pinakamainit at pinakamababa ang canopy.
-6. **Reports:** Buksan ang existing report o gumawa ng bago mula sa kasalukuyang snapshot. Itinatala ng mga report ang kanilang provenance at maaaring i-attest sa Stellar Testnet.
-7. **I-verify ang proof:** Buksan ang public verification page mula sa login footer o sa shared proof link. Hindi kailangan ng account.
+6. **Climate Intelligence:** Magtanong ng grounded na sagot tungkol sa snapshot, canopy, exposure, recommendations, o stored reports. May citations ang mga sagot, naka-save ang conversation history kada LGU, at tinatanggihan ang unavailable na data.
+7. **Reports:** Buksan ang existing report o gumawa ng bago mula sa kasalukuyang snapshot. Itinatala ng mga report ang kanilang provenance at maaaring i-attest sa Stellar Testnet.
+8. **I-verify ang proof:** Buksan ang public verification page mula sa login footer o sa shared proof link. Hindi kailangan ng account.
 
 ## 4. Alamin ang kahulugan ng mga label
 
