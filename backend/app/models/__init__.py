@@ -7,6 +7,7 @@ from app.models.mitigation_project import MitigationProject
 from app.models.password_reset_token import PasswordResetToken
 from app.models.preference import UserPreference
 from app.models.project_transaction import ProjectTransaction
+from app.models.rate_limit import RateLimit
 from app.models.report import Report
 from app.models.report_attestation import ReportAttestation
 from app.models.session import UserSession
@@ -25,6 +26,7 @@ __all__ = [
     "MitigationProject",
     "PasswordResetToken",
     "ProjectTransaction",
+    "RateLimit",
     "Report",
     "ReportAttestation",
     "User",

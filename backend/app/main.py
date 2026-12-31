@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_routers
@@ -14,6 +14,7 @@ from app.db.ensure import (
     ensure_user_columns,
 )
 from app.db.session import engine
+from app.services.rate_limit import enforce_rate_limit
 
 # Ensure every table the app needs exists in the configured database.
 # create_all is idempotent — it only creates tables that are missing — so
@@ -27,7 +28,11 @@ ensure_attestation_indexes(engine)
 ensure_user_columns(engine)
 ensure_legacy_schema_removed(engine)
 
-app = FastAPI(title="INIT.AI API", version="0.1.0")
+app = FastAPI(
+    title="INIT.AI API",
+    version="0.1.0",
+    dependencies=[Depends(enforce_rate_limit)],
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,6 +43,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 
 

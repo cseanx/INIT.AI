@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = True
     session_cookie_samesite: str = "none"
 
+    # Per-client request limits (app/services/rate_limit.py).
+    rate_limit_enabled: bool = True
+
     # Login attempt guard: lock out an IP + email after too many failures,
     # so repeated wrong logins stop burning expensive Argon2 verifications.
     login_max_attempts: int = 5
