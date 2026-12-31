@@ -62,6 +62,7 @@ docs/*
 !docs/qa-checklist.md
 !docs/lgu-quickstart.md
 !docs/integration-guide.md
+!docs/settings-security-alerts-roadmap.md
 !docs/week-2/
 !docs/week-3/
 !docs/week-4/
