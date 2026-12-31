@@ -2,9 +2,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.api import api_routers
 from app.core.config import settings
+from app.core.monitoring import init_sentry, log_failures
 from app.db.base import Base
 from app.db.ensure import (
     ensure_attestation_columns,
@@ -13,8 +18,10 @@ from app.db.ensure import (
     ensure_report_columns,
     ensure_user_columns,
 )
-from app.db.session import engine
+from app.db.session import engine, get_db
 from app.services.rate_limit import enforce_rate_limit
+
+init_sentry()
 
 # Ensure every table the app needs exists in the configured database.
 # create_all is idempotent — it only creates tables that are missing — so
@@ -34,6 +41,9 @@ app = FastAPI(
     dependencies=[Depends(enforce_rate_limit)],
 )
 
+# Added before CORS so that CORS wraps it and error responses stay readable.
+app.middleware("http")(log_failures)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -43,12 +53,17 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Retry-After"],
+    expose_headers=["Retry-After", "X-Request-ID"],
 )
 
 
-@app.get("/api/health")
-def health() -> dict[str, str]:
+@app.get("/api/health", response_model=None)
+def health(db: Session = Depends(get_db)) -> dict[str, str] | JSONResponse:
+    """Fails when the database is unreachable, so uptime checks notice."""
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return JSONResponse({"status": "unavailable"}, status_code=503)
     return {"status": "ok"}
 
 

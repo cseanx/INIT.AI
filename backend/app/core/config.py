@@ -58,6 +58,8 @@ class Settings(BaseSettings):
 
     # Per-client request limits (app/services/rate_limit.py).
     rate_limit_enabled: bool = True
+    # Optional error reporting; nothing is sent anywhere while unset.
+    sentry_dsn: str | None = None
 
     # Login attempt guard: lock out an IP + email after too many failures,
     # so repeated wrong logins stop burning expensive Argon2 verifications.

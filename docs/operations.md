@@ -1,5 +1,22 @@
 # Operations
 
+## Monitoring
+
+| What | How | You are told by |
+|---|---|---|
+| API, database or website down | `.github/workflows/uptime.yml`, every 15 minutes | GitHub's failed-workflow email |
+| Server errors | Logged with a request ID in the Vercel logs | Sentry, if `SENTRY_DSN` is set |
+
+A user who hits a server error sees `Reference: <id>`. Search the backend logs
+for `request_id=<id>`.
+
+To turn on error alerts, create a Python project in Sentry and add its DSN as
+`SENTRY_DSN` to the backend's Vercel environment. Request bodies, headers,
+cookies, query strings and local variables are not sent. Exception messages
+are, so avoid putting personal data in them.
+
+Browser errors are not monitored.
+
 ## Rate limits
 
 Counted per client address in the `rate_limits` table. Over the limit, the API
