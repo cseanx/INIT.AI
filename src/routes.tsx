@@ -37,6 +37,13 @@ export const ROUTES: RouteMeta[] = [
         sub: 'AI-detected urban heat islands requiring attention',
     },
     {
+        path: '/province',
+        label: 'Province View',
+        icon: 'fa-ranking-star',
+        title: 'Province View',
+        sub: 'Cities and towns compared by heat and residents exposed',
+    },
+    {
         path: '/canopy',
         label: 'Canopy Analysis',
         icon: 'fa-tree',
@@ -83,7 +90,7 @@ function routesForPaths(paths: string[]): RouteMeta[] {
 export const NAV_GROUPS: Array<{ label: string; routes: RouteMeta[] }> = [
     {
         label: 'Monitor',
-        routes: routesForPaths(['/dashboard', '/heatmap', '/hotspots']),
+        routes: routesForPaths(['/dashboard', '/heatmap', '/hotspots', '/province']),
     },
     {
         label: 'Analyze & act',

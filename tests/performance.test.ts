@@ -17,6 +17,7 @@ const ROW_FIELDS = [
     'priority',
     'driver',
     'area',
+    'population',
 ] as const;
 
 /** Real bundled snapshots, keyed by city name. */

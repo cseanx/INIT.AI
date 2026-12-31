@@ -40,6 +40,7 @@ OVERVIEW_ROW_FIELDS: tuple[str, ...] = (
     "priority",
     "driver",
     "area",
+    "population",
 )
 BUNDLED_SNAPSHOT = (
     Path(__file__).resolve().parents[1] / "data" / "hotspots_qc_latest.json"

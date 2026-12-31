@@ -10,6 +10,7 @@ Disallow: /climate-intelligence
 Disallow: /reports
 Disallow: /report/
 Disallow: /transactions
+Disallow: /province
 Disallow: /settings
 Disallow: /verify-email
 Disallow: /verify-email-change

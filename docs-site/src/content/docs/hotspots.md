@@ -52,3 +52,9 @@ Severity labels are quantiles of the **current selected LGU snapshot**, not an a
 - [Heat Map](/docs/heat-map/): see the hotspot layer in geographic context.
 - [Mitigation](/docs/mitigation/): interventions derived from the hotspot and canopy snapshot.
 - [Data sources & limits](/docs/data-and-limits/): the full method and caveats.
+
+## Province View
+
+**Province View** (under Monitor) ranks the cities and towns of Metro Manila or Oriental Mindoro side by side. By default it sorts by residents living in barangays hotter than the area's middle barangay reading; you can also sort by peak surface temperature or tree cover. Select a name to open its dashboard.
+
+Hotspot severity is relative to each city, so it is not used to compare cities. Treat the ranking as a screening aid, not a health-risk estimate.

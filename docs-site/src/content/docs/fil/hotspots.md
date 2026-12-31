@@ -52,3 +52,9 @@ Ang severity label ay quantile ng **kasalukuyang snapshot ng napiling LGU**, hin
 - [Heat Map](/docs/fil/heat-map/): tingnan ang hotspot layer sa konteksto ng mapa.
 - [Mitigation](/docs/fil/mitigation/): mga interbensyon mula sa hotspot at canopy snapshot.
 - [Mga source ng data at limitasyon](/docs/fil/data-and-limits/): ang buong method at mga caveat.
+
+## Province View
+
+Iniraranggo ng **Province View** (nasa ilalim ng Monitor) nang magkakatabi ang mga lungsod at bayan ng Metro Manila o Oriental Mindoro. Sa default, nakaayos ito ayon sa dami ng residenteng nakatira sa mga barangay na mas mainit kaysa sa gitnang barangay reading ng lugar; puwede ring ayusin ayon sa peak surface temperature o tree cover. Piliin ang pangalan para buksan ang dashboard nito.
+
+Ang hotspot severity ay relatibo sa bawat lungsod, kaya hindi ito ginagamit sa paghahambing ng mga lungsod. Gamitin ang ranking bilang paunang pagsusuri, hindi bilang sukat ng panganib sa kalusugan.

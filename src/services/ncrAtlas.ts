@@ -55,6 +55,8 @@ export interface AtlasBarangayIndex {
     priority: boolean;
     driver: string;
     area: number;
+    /** Null when the snapshot carries no population estimate. */
+    population: number | null;
 }
 
 export interface AtlasCoverageGap {
@@ -110,6 +112,7 @@ export interface AtlasSnapshotSource {
             | 'priority'
             | 'driver'
             | 'area'
+            | 'population'
         >
     >;
 }
@@ -163,6 +166,11 @@ export function decodeAtlasOverview(data: unknown): AtlasOverviewEntry[] | null 
             >
         ).map((entry) => [entry.city, entry]),
     );
+    // Appended later, so older API deployments simply omit it.
+    const rowFields: readonly string[] =
+        payload.row_fields[OVERVIEW_ROW_FIELDS.length] === 'population'
+            ? [...OVERVIEW_ROW_FIELDS, 'population']
+            : OVERVIEW_ROW_FIELDS;
     const entries: AtlasOverviewEntry[] = [];
     for (const city of CITY_NAMES) {
         const entry = byCity.get(city);
@@ -183,7 +191,7 @@ export function decodeAtlasOverview(data: unknown): AtlasOverviewEntry[] | null 
                 barangays: entry.rows.map(
                     (row) =>
                         Object.fromEntries(
-                            OVERVIEW_ROW_FIELDS.map((field, index) => [field, row[index]]),
+                            rowFields.map((field, index) => [field, row[index]]),
                         ) as AtlasSnapshotSource['barangays'][number],
                 ),
             },
@@ -281,6 +289,7 @@ export function buildNcrOverview(
                 priority: Boolean(row.priority),
                 driver: row.driver ?? '',
                 area: Number(row.area ?? 0),
+                population: row.population ?? null,
             });
         }
     }
