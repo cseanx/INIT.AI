@@ -1,8 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyVisualEffectsPreference } from '../src/utils/perfTier';
+import { DEFAULT_PREFERENCES } from '../src/preferences/PreferencesContext';
+import { applyVisualEffectsPreference, VISUAL_EFFECTS_OPTIONS } from '../src/utils/perfTier';
 
 const dataset: Record<string, string> = {};
 const storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+
+describe('visual effects options', () => {
+    it('names the three looks and keeps the stored values', () => {
+        expect(VISUAL_EFFECTS_OPTIONS.map((o) => [o.value, o.label])).toEqual([
+            ['full', 'Glass'],
+            ['auto', 'Frosted Acrylic'],
+            ['lite', 'Frosted Acrylic Lite'],
+        ]);
+    });
+
+    it('defaults to Frosted Acrylic', () => {
+        const chosen = VISUAL_EFFECTS_OPTIONS.find((o) => o.value === DEFAULT_PREFERENCES.visual_effects);
+        expect(chosen?.label).toBe('Frosted Acrylic');
+    });
+});
 
 describe('full glass gate', () => {
     beforeEach(() => {

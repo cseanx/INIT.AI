@@ -30,6 +30,16 @@ export function isLitePerf(): boolean {
 }
 
 /**
+ * The three looks as Settings names them. The stored values predate the names:
+ * `auto` is Frosted Acrylic, the default, which still drops to Lite by itself.
+ */
+export const VISUAL_EFFECTS_OPTIONS = [
+    { value: 'full', label: 'Glass', description: 'Lens edges and drift. Uses more power.' },
+    { value: 'auto', label: 'Frosted Acrylic', description: 'Default. Turns Lite on slow devices.' },
+    { value: 'lite', label: 'Frosted Acrylic Lite', description: 'No blur or decorative motion.' },
+];
+
+/**
  * Apply the signed-in user's visual-effects preference.
  * `auto` falls back to the same device hints + measured-jank signal used at boot.
  */

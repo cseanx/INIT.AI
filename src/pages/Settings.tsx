@@ -4,6 +4,7 @@ import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
 import MenuSelect from '../components/settings/MenuSelect';
+import { VISUAL_EFFECTS_OPTIONS } from '../utils/perfTier';
 import { FormSkeleton } from '../components/common/Skeleton';
 import Switch from '../components/settings/Switch';
 import ThemePicker from '../components/settings/ThemePicker';
@@ -1341,17 +1342,14 @@ export default function Settings() {
                                         }
                                         describedBy="settings-visual-effects-helper"
                                         triggerClassName={SELECT_CLASSES}
-                                        options={[
-        { value: 'auto', label: 'Auto' },
-        { value: 'full', label: 'Full' },
-        { value: 'lite', label: 'Lite' },
-    ]}
+                                        options={VISUAL_EFFECTS_OPTIONS}
                                     />
                                     <p id="settings-visual-effects-helper" className={HELPER_CLASSES}>
-                                        Auto follows device capabilities and lowers visual effects when
-                                        frames drop. Full adds lens-like glass edges and slow background
-                                        drift, and uses more graphics power. Lite removes frosted glass
-                                        and decorative motion for slower field devices.
+                                        {
+                                            VISUAL_EFFECTS_OPTIONS.find(
+                                                (option) => option.value === preferences.visual_effects,
+                                            )?.description
+                                        }
                                     </p>
                                 </div>
 
