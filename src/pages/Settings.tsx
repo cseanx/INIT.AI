@@ -10,6 +10,7 @@ import ThemePicker from '../components/settings/ThemePicker';
 import WalletLinkCard from '../components/wallets/WalletLinkCard';
 import { usePreferences } from '../preferences/PreferencesContext';
 import { useAuth } from '../auth/AuthContext';
+import { normalizeFullName, validateFullName } from '../utils/fullName';
 import { USER_GUIDE_URL } from '../links';
 import { ApiError, api } from '../services/api';
 import {
@@ -303,7 +304,7 @@ export default function Settings() {
     const [pwdSubmitting, setPwdSubmitting] = useState(false);
 
     const savedName = user?.name ?? '';
-    const profileDirty = name.trim() !== savedName;
+    const profileDirty = normalizeFullName(name) !== savedName;
     const hasPasswordInput = Boolean(currentPassword || newPassword || confirmPassword);
 
     useEffect(() => {
@@ -388,9 +389,9 @@ export default function Settings() {
     async function handleSaveProfile(event: FormEvent) {
         event.preventDefault();
         setProfileStatus(null);
-        const trimmed = name.trim();
-        if (trimmed.length < 2) {
-            setNameError('Enter your full name using at least 2 characters.');
+        const validation = validateFullName(name);
+        if (validation.error) {
+            setNameError(validation.error);
             setProfileStatus({ type: 'error', text: 'Check the highlighted field.' });
             focusById('settings-name');
             return;
@@ -398,7 +399,7 @@ export default function Settings() {
         setNameError(undefined);
         setSavingProfile(true);
         try {
-            const updated = await api.account.updateProfile(trimmed);
+            const updated = await api.account.updateProfile(validation.value);
             setUser(updated);
             setName(updated.name);
             setProfileStatus({ type: 'success', text: 'Name updated successfully.' });
@@ -669,7 +670,7 @@ export default function Settings() {
                         <SettingsSection
                             id="settings-profile"
                             title="Profile"
-                            description="This is how your name appears on reports you prepare."
+                            description="Shown in the workspace and prefilled as Prepared by on new reports."
                         >
                             <form onSubmit={handleSaveProfile} noValidate className="flex flex-col gap-4">
                                 <div className="flex flex-col gap-2">
@@ -688,9 +689,16 @@ export default function Settings() {
                                         placeholder="Full name"
                                         autoComplete="name"
                                         aria-invalid={nameError ? true : undefined}
-                                        aria-describedby={nameError ? 'settings-name-error' : undefined}
+                                        aria-describedby={
+                                            nameError
+                                                ? 'settings-name-helper settings-name-error'
+                                                : 'settings-name-helper'
+                                        }
                                         className={FIELD_CLASSES}
                                     />
+                                    <p id="settings-name-helper" className={HELPER_CLASSES}>
+                                        Use 2-40 characters: letters, spaces, and . &apos; - only.
+                                    </p>
                                     <FieldError id="settings-name-error" message={nameError} />
                                 </div>
                                 <StatusMessage status={profileStatus} />

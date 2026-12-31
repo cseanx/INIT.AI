@@ -4,6 +4,7 @@ import Particles from '../components/common/Particles';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../services/api';
 import MenuSelect from '../components/settings/MenuSelect';
+import { validateFullName } from '../utils/fullName';
 import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
 const INPUT_CLASSES =
@@ -44,8 +45,13 @@ export default function Register() {
         if (submitting) return;
         setError(null);
         setSuccess(null);
-        if (!name.trim() || !organization.trim()) {
-            setError('Full name and organization are required.');
+        const nameValidation = validateFullName(name);
+        if (nameValidation.error) {
+            setError(nameValidation.error);
+            return;
+        }
+        if (!organization.trim()) {
+            setError('LGU / Organization is required.');
             return;
         }
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,7 +70,7 @@ export default function Register() {
         setSubmitting(true);
         try {
             await register({
-                name: name.trim(),
+                name: nameValidation.value,
                 email: email.trim(),
                 password,
                 confirm_password: confirmPassword,
@@ -119,10 +125,14 @@ export default function Register() {
                                 placeholder="Juan Dela Cruz"
                                 required
                                 autoComplete="name"
+                                aria-describedby="reg-name-help"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 className={INPUT_CLASSES}
                             />
+                            <p id="reg-name-help" className="mt-1.5 text-[12px] text-[#9f9f9f]">
+                                Use 2-40 characters: letters, spaces, and . &apos; - only.
+                            </p>
                         </div>
                         <div>
                             <label htmlFor="reg-email" className="mb-2 block text-sm text-[#d4d4d4]">Email Address</label>

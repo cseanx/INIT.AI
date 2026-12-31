@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 
 from app.core.config import settings
-from app.services.validators import MIN_PASSWORD_LENGTH, is_valid_email
+from app.services.validators import MIN_PASSWORD_LENGTH, is_valid_email, validate_full_name
 
 
 class LoginRequest(BaseModel):
@@ -35,11 +35,7 @@ class RegisterRequest(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
-        if not v or not v.strip():
-            raise ValueError("Full name is required.")
-        if len(v.strip()) < 2:
-            raise ValueError("Full name must be at least 2 characters.")
-        return v.strip()
+        return validate_full_name(v)
 
     @field_validator("organization")
     @classmethod
@@ -96,11 +92,7 @@ class ChangeNameRequest(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_name(cls, v: str) -> str:
-        if not v or not v.strip():
-            raise ValueError("Full name is required.")
-        if len(v.strip()) < 2:
-            raise ValueError("Full name must be at least 2 characters.")
-        return v.strip()
+        return validate_full_name(v)
 
 
 class ChangeEmailRequest(BaseModel):
