@@ -201,12 +201,6 @@ class Settings(BaseSettings):
     # so verification/reset tokens never appear in server logs.
     email_log_enabled: bool = True
 
-    # Comma-separated emails allowed to log in without email_verified.
-    # Empty by default so production accounts must verify. Seed/demo accounts
-    # are created verified; set this only for local demo accounts that cannot
-    # receive email.
-    demo_bypass_emails: str = ""
-
     # Developer accounts allowed to see EVERY user's wallet and transaction
     # records. Comma-separated emails (case-insensitive). Regular users --
     # including LGU Administrators -- only ever see their own wallets.

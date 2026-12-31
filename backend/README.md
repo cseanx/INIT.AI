@@ -258,9 +258,7 @@ otherwise logs messages to stdout. Production deployments must configure SMTP
 receive verification links and cannot log in. Set `EMAIL_LOG_ENABLED=false`
 once SMTP is configured so one-time links stay out of server logs.
 
-`DEMO_BYPASS_EMAILS` is empty by default, so every account must verify its
-email before login. Seed/demo accounts are created verified; set the variable
-only for local accounts that cannot receive mail. If SMTP delivery fails, the
+Every account must verify its email before login. If SMTP delivery fails, the
 API logs the error (never the message body) and callers keep their generic,
 enumeration-safe response.
 
