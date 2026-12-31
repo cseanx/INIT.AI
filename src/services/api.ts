@@ -55,9 +55,10 @@ import { regionForCity } from '../contexts/CityContext';
    Base URL comes from VITE_API_URL (frontend .env). Authentication uses
    an HTTP-only session cookie — fetch calls must send credentials.
 
-   Data endpoints gracefully fall back to prototype mock data when the
-   backend is unreachable OR returns a shape the UI cannot render yet
-   (the backend is still growing its aggregate endpoints).
+   Hotspot reads fall back to the bundled real snapshot JSON for the selected
+   pilot LGU when the backend is unreachable or returns an unexpected shape;
+   reports and other user data surface explicit failure states instead of
+   inventing values.
 ========================== */
 
 const API_BASE: string = import.meta.env.VITE_API_URL ?? '';

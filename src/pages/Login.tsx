@@ -229,7 +229,7 @@ export default function Login() {
 
                     <footer className="mt-3 space-y-1.5 text-center text-[12px] text-[#999]">
                         <p>
-                            Prototype · Stellar {config.label} · mock environmental data
+                            Prototype · Stellar {config.label} · real satellite snapshots
                         </p>
                         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
                             <a
