@@ -35,6 +35,15 @@ export const REPORT_TYPES: { value: ReportType; label: string; icon: string }[] 
     { value: 'Custom', label: 'Custom', icon: 'fa-pen-ruler' },
 ];
 
+/** Evidence sections stay in every report so its claims remain verifiable. */
+export const REQUIRED_SECTIONS: ReportSectionKey[] = ['methodology', 'sources'];
+
+export function withRequiredSections(
+    sections: ReportSectionKey[],
+): ReportSectionKey[] {
+    return Array.from(new Set([...sections, ...REQUIRED_SECTIONS]));
+}
+
 export const COVERAGE_OPTIONS = ['Entire city', 'District', 'Barangay'] as const;
 
 export const DATASET_OPTIONS: { key: ReportDatasetKey; label: string; icon: string }[] = [

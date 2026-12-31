@@ -24,6 +24,7 @@ import {
     formatPhp,
     formatPopulation,
 } from '../utils/decisionData';
+import { prefersReducedMotion } from '../utils/motion';
 import type {
     MitigationRecommendation,
     Report,
@@ -222,7 +223,10 @@ export default function Mitigation() {
         setFormOpen(true);
         setFormKey((key) => key + 1);
         window.requestAnimationFrame(() => {
-            formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            formRef.current?.scrollIntoView({
+                block: 'nearest',
+                behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+            });
         });
     }
 

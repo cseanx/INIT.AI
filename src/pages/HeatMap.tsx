@@ -12,6 +12,7 @@ import AtlasInspector from '../components/heatmap/AtlasInspector';
 import { useAtlasShell } from '../components/layout/AtlasShellContext';
 import { useApiResource } from '../hooks/useApiResource';
 import { CITY_CONFIG, CITY_NAMES, useCity } from '../contexts/CityContext';
+import { usePreferences } from '../preferences/PreferencesContext';
 import {
     barangayBoundariesForCity,
     loadAllPilotBoundaries,
@@ -64,6 +65,15 @@ function buildAtlasQuery(
     return next;
 }
 
+function clampWeeklyDate(value: string): string {
+    const periodStart = weeklyStartFor(value);
+    return periodStart < LST_WEEKLY_MIN_DATE
+        ? LST_WEEKLY_MIN_DATE
+        : periodStart > LST_WEEKLY_MAX_DATE
+          ? LST_WEEKLY_MAX_DATE
+          : periodStart;
+}
+
 /**
  * Heat Map workspace — full-bleed pilot atlas. Starts at the overview,
  * drills into an LGU snapshot, and opens barangay dossiers without leaving the
@@ -74,8 +84,11 @@ export default function HeatMap() {
     const [searchParams, setSearchParams] = useSearchParams();
     const { pathname } = useLocation();
     const { selected: activeCity, setSelected } = useCity();
+    const { preferences, ready: preferencesReady } = usePreferences();
     const { railHidden, toggleRailHidden, openMobileNav } = useAtlasShell();
-    const layer = parseAtlasLayer(searchParams.get('layer'));
+    const layer = searchParams.get('layer')
+        ? parseAtlasLayer(searchParams.get('layer'))
+        : preferences.heatmap_layer;
     const citySlugParam = searchParams.get('city');
     const city = cityNameFromSlug(citySlugParam);
     const barangayParam = searchParams.get('barangay');
@@ -107,15 +120,44 @@ export default function HeatMap() {
     const [layersCollapsed, setLayersCollapsed] = useState(
         () => window.innerWidth < 900,
     );
-    const [bordersVisible, setBordersVisible] = useState(true);
+    const [bordersVisible, setBordersVisible] = useState(preferences.heatmap_borders);
     const [mapReady, setMapReady] = useState(false);
     const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
     const [lstSourceId, setLstSourceId] = useState<LstSourceId>('modis-aqua');
-    const [lstCadence, setLstCadence] = useState<LstCadence>('daily');
-    const [lstMode, setLstMode] = useState<LstMode>('day');
-    const [lstDate, setLstDate] = useState(LST_DAILY_MAX_DATE);
+    const [lstCadence, setLstCadence] = useState<LstCadence>(preferences.heatmap_cadence);
+    const [lstMode, setLstMode] = useState<LstMode>(preferences.heatmap_pass);
+    const [lstDate, setLstDate] = useState(() =>
+        preferences.heatmap_cadence === 'weekly'
+            ? clampWeeklyDate(LST_DAILY_MAX_DATE)
+            : LST_DAILY_MAX_DATE,
+    );
     const [lstResolving, setLstResolving] = useState(layer === 'lst-pass');
+    const cadenceTouchedRef = useRef(false);
+    const modeTouchedRef = useRef(false);
+    const bordersTouchedRef = useRef(false);
+
+    useEffect(() => {
+        if (!preferencesReady) return;
+        if (!cadenceTouchedRef.current) {
+            setLstCadence(preferences.heatmap_cadence);
+            if (!dateTouchedRef.current) {
+                setLstDate(
+                    preferences.heatmap_cadence === 'weekly'
+                        ? clampWeeklyDate(LST_DAILY_MAX_DATE)
+                        : LST_DAILY_MAX_DATE,
+                );
+            }
+            if (preferences.heatmap_cadence === 'weekly') setLstResolving(false);
+        }
+        if (!modeTouchedRef.current) setLstMode(preferences.heatmap_pass);
+        if (!bordersTouchedRef.current) setBordersVisible(preferences.heatmap_borders);
+    }, [
+        preferencesReady,
+        preferences.heatmap_cadence,
+        preferences.heatmap_pass,
+        preferences.heatmap_borders,
+    ]);
 
     const centers = useMemo(
         () => (allBoundaries ? buildBarangayCenters(allBoundaries) : null),
@@ -392,6 +434,7 @@ export default function HeatMap() {
     }
 
     function changeLstCadence(next: LstCadence) {
+        cadenceTouchedRef.current = true;
         setLstCadence(next);
         if (next === 'weekly') {
             setLstResolving(false);
@@ -419,6 +462,7 @@ export default function HeatMap() {
 
     function changeLstMode(next: LstMode) {
         if (next === lstMode) return;
+        modeTouchedRef.current = true;
         setLstMode(next);
         if (
             layer === 'lst-pass' &&
@@ -487,9 +531,10 @@ export default function HeatMap() {
                             setLayersCollapsed((collapsed) => !collapsed)
                         }
                         bordersVisible={bordersVisible}
-                        onToggleBorders={() =>
-                            setBordersVisible((visible) => !visible)
-                        }
+                        onToggleBorders={() => {
+                            bordersTouchedRef.current = true;
+                            setBordersVisible((visible) => !visible);
+                        }}
                         lstSourceId={lstSourceId}
                         lstDate={lstDate}
                         lstCadence={lstCadence}

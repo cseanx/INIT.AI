@@ -378,7 +378,9 @@ export default function ClimateIntelligence() {
 
     useEffect(() => {
         if (turns.length === 0) return;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduced =
+            document.documentElement.dataset.reduceMotion === 'true' ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         endRef.current?.scrollIntoView({
             behavior: reduced ? 'auto' : 'smooth',
             block: 'nearest',

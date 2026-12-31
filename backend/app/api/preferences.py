@@ -37,10 +37,9 @@ def update_preferences(
     user: User = Depends(get_current_user),
 ) -> UserPreference:
     pref = _get_or_create(db, user)
-    if body.theme is not None:
-        pref.theme = body.theme
-    if body.sidebar_collapsed is not None:
-        pref.sidebar_collapsed = body.sidebar_collapsed
+    updates = body.model_dump(exclude_unset=True, exclude_none=True)
+    for key, value in updates.items():
+        setattr(pref, key, value)
     db.commit()
     db.refresh(pref)
     return pref

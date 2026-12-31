@@ -45,6 +45,20 @@ _REPORT_ATTESTATION_ALTERS = [
     "ALTER TABLE report_attestations ADD COLUMN IF NOT EXISTS prev_hash VARCHAR(64)",
 ]
 
+_PREFERENCE_ALTERS = [
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS default_landing VARCHAR(30) NOT NULL DEFAULT 'dashboard'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS visual_effects VARCHAR(10) NOT NULL DEFAULT 'auto'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS reduce_motion BOOLEAN NOT NULL DEFAULT FALSE",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS heatmap_layer VARCHAR(20) NOT NULL DEFAULT 'surface'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS heatmap_pass VARCHAR(10) NOT NULL DEFAULT 'day'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS heatmap_cadence VARCHAR(10) NOT NULL DEFAULT 'daily'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS heatmap_borders BOOLEAN NOT NULL DEFAULT TRUE",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS report_type VARCHAR(40) NOT NULL DEFAULT 'Heat Assessment'",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS report_datasets JSONB NOT NULL DEFAULT '[\"lst\", \"hotspots\"]'::jsonb",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS report_sections JSONB NOT NULL DEFAULT '[\"summary\", \"heat\", \"hotspots\", \"canopy\", \"mitigation\", \"maps\", \"charts\", \"methodology\", \"sources\"]'::jsonb",
+    "ALTER TABLE user_preferences ADD COLUMN IF NOT EXISTS report_auto_priority_areas BOOLEAN NOT NULL DEFAULT FALSE",
+]
+
 _USER_ALTERS = [
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS organization VARCHAR(120)",
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE",
@@ -142,6 +156,15 @@ def ensure_user_columns(engine: Engine) -> None:
         return
     with engine.begin() as connection:
         for statement in _USER_ALTERS:
+            connection.execute(text(statement))
+
+
+def ensure_preference_columns(engine: Engine) -> None:
+    """Add workspace preference columns on existing Postgres databases."""
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as connection:
+        for statement in _PREFERENCE_ALTERS:
             connection.execute(text(statement))
 
 

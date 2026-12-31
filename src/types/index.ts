@@ -10,10 +10,32 @@ export type IconTone = 'red' | 'orange' | 'green' | 'blue';
 
 export type ThemePreference = 'system' | 'dark' | 'light';
 export type ResolvedTheme = 'dark' | 'light';
+export type DefaultLanding =
+    | 'dashboard'
+    | 'heatmap'
+    | 'hotspots'
+    | 'canopy'
+    | 'mitigation'
+    | 'reports';
+export type VisualEffectsPreference = 'auto' | 'full' | 'lite';
+export type HeatmapLayerPreference = 'surface' | 'lst-pass' | 'hotspots' | 'canopy';
+export type HeatmapPassPreference = 'day' | 'night';
+export type HeatmapCadencePreference = 'daily' | 'weekly';
 
 export interface UserPreferences {
     theme: ThemePreference;
     sidebar_collapsed: boolean;
+    default_landing: DefaultLanding;
+    visual_effects: VisualEffectsPreference;
+    reduce_motion: boolean;
+    heatmap_layer: HeatmapLayerPreference;
+    heatmap_pass: HeatmapPassPreference;
+    heatmap_cadence: HeatmapCadencePreference;
+    heatmap_borders: boolean;
+    report_type: ReportType;
+    report_datasets: ReportDatasetKey[];
+    report_sections: ReportSectionKey[];
+    report_auto_priority_areas: boolean;
 }
 
 export interface HealthResponse {

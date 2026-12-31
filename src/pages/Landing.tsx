@@ -288,10 +288,18 @@ export default function Landing() {
 
     useEffect(() => {
         const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const update = () => setReduceMotion(media.matches);
+        const update = () =>
+            setReduceMotion(
+                media.matches ||
+                    document.documentElement.dataset.reduceMotion === 'true',
+            );
         update();
         media.addEventListener('change', update);
-        return () => media.removeEventListener('change', update);
+        window.addEventListener('initai:reduce-motion-change', update);
+        return () => {
+            media.removeEventListener('change', update);
+            window.removeEventListener('initai:reduce-motion-change', update);
+        };
     }, []);
 
     useEffect(() => {

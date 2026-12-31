@@ -16,6 +16,7 @@ from app.db.ensure import (
     ensure_attestation_indexes,
     ensure_legacy_schema_removed,
     ensure_place_codes,
+    ensure_preference_columns,
     ensure_report_columns,
     ensure_user_columns,
 )
@@ -34,6 +35,7 @@ ensure_report_columns(engine)
 ensure_attestation_columns(engine)
 ensure_attestation_indexes(engine)
 ensure_user_columns(engine)
+ensure_preference_columns(engine)
 ensure_legacy_schema_removed(engine)
 ensure_place_codes(engine)
 

@@ -29,6 +29,48 @@ export function isLitePerf(): boolean {
     );
 }
 
+/**
+ * Apply the signed-in user's visual-effects preference.
+ * `auto` falls back to the same device hints + measured-jank signal used at boot.
+ */
+export function applyVisualEffectsPreference(pref: 'auto' | 'full' | 'lite'): void {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (pref === 'full' || pref === 'lite') {
+        try {
+            localStorage.setItem(FORCE_KEY, pref);
+        } catch {
+            /* storage unavailable: the choice still applies for this page */
+        }
+        if (pref === 'full') {
+            try {
+                sessionStorage.removeItem(AUTO_KEY);
+            } catch {
+                /* ignore */
+            }
+        }
+        root.dataset.perf = pref;
+        return;
+    }
+
+    try {
+        localStorage.removeItem(FORCE_KEY);
+    } catch {
+        /* ignore */
+    }
+    let measuredLite = false;
+    try {
+        measuredLite = sessionStorage.getItem(AUTO_KEY) === 'lite';
+    } catch {
+        /* ignore */
+    }
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const memory = nav.deviceMemory;
+    const weakDevice =
+        !!memory && (memory <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4);
+    root.dataset.perf = weakDevice || measuredLite ? 'lite' : 'full';
+}
+
 /** Median, not mean: one long task must not demote a healthy device. */
 export function isSustainedJank(frameTimes: number[]): boolean {
     if (frameTimes.length < SAMPLE_FRAMES) return false;

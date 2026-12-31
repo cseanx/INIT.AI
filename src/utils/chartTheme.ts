@@ -80,7 +80,8 @@ export function baseChartOptions(options: { stagger?: boolean } = {}) {
     // Respect the OS motion preference: render charts instantly, no stagger.
     const reducedMotion =
         typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        (document.documentElement.dataset.reduceMotion === 'true' ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (reducedMotion) {
         return {
             responsive: true,

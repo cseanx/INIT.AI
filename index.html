@@ -219,6 +219,11 @@
             root.style.setProperty('--accent-glow', palette[3]);
             root.dataset.accent = (prefs && prefs.accent) || 'sunset';
 
+            // Respect an account-level motion preference before first paint.
+            if (prefs && prefs.reduce_motion === true) {
+                root.dataset.reduceMotion = 'true';
+            }
+
             // Rendering tier, see src/utils/perfTier.ts. Core counts are only
             // trusted next to deviceMemory: Safari and Firefox cap or omit
             // them, and are measured at runtime instead.
@@ -227,10 +232,16 @@
                 forced = localStorage.getItem('initai_perf');
                 measured = sessionStorage.getItem('initai_perf_auto');
             } catch (e) { /* storage unavailable */ }
-            var memory = navigator.deviceMemory;
-            var weak = !!memory && (memory <= 4 || navigator.hardwareConcurrency <= 4);
-            root.dataset.perf = forced === 'lite' || forced === 'full' ? forced
-                : weak || measured === 'lite' ? 'lite' : 'full';
+            var accountPerf = prefs && (prefs.visual_effects === 'lite' || prefs.visual_effects === 'full' || prefs.visual_effects === 'auto')
+                ? prefs.visual_effects : null;
+            if (accountPerf === 'lite' || accountPerf === 'full') {
+                root.dataset.perf = accountPerf;
+            } else {
+                var memory = navigator.deviceMemory;
+                var weak = !!memory && (memory <= 4 || navigator.hardwareConcurrency <= 4);
+                root.dataset.perf = (accountPerf !== 'auto' && (forced === 'lite' || forced === 'full')) ? forced
+                    : weak || measured === 'lite' ? 'lite' : 'full';
+            }
         })();
     </script>
 </head>

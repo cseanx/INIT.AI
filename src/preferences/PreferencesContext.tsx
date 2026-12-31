@@ -11,25 +11,177 @@ import {
 import type { ResolvedTheme, ThemePreference, UserPreferences } from '../types';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../services/api';
+import { applyVisualEffectsPreference } from '../utils/perfTier';
+import { applyReduceMotionPreference } from '../utils/motion';
 
-const DEFAULT_PREFERENCES: UserPreferences = {
+export const DEFAULT_REPORT_DATASETS: UserPreferences['report_datasets'] = [
+    'lst',
+    'hotspots',
+];
+export const DEFAULT_REPORT_SECTIONS: UserPreferences['report_sections'] = [
+    'summary',
+    'heat',
+    'hotspots',
+    'canopy',
+    'mitigation',
+    'maps',
+    'charts',
+    'methodology',
+    'sources',
+];
+
+export const DEFAULT_PREFERENCES: UserPreferences = {
     theme: 'system',
     sidebar_collapsed: false,
+    default_landing: 'dashboard',
+    visual_effects: 'auto',
+    reduce_motion: false,
+    heatmap_layer: 'surface',
+    heatmap_pass: 'day',
+    heatmap_cadence: 'daily',
+    heatmap_borders: true,
+    report_type: 'Heat Assessment',
+    report_datasets: [...DEFAULT_REPORT_DATASETS],
+    report_sections: [...DEFAULT_REPORT_SECTIONS],
+    report_auto_priority_areas: false,
 };
 
 const STORAGE_KEY = 'initai_preferences';
 
-function loadStoredPreferences(): UserPreferences {
+const DEFAULT_LANDING_VALUES = new Set([
+    'dashboard',
+    'heatmap',
+    'hotspots',
+    'canopy',
+    'mitigation',
+    'reports',
+]);
+const THEMES = new Set(['system', 'dark', 'light']);
+const VISUAL_EFFECTS = new Set(['auto', 'full', 'lite']);
+const HEATMAP_LAYERS = new Set(['surface', 'lst-pass', 'hotspots', 'canopy']);
+const HEATMAP_PASSES = new Set(['day', 'night']);
+const HEATMAP_CADENCES = new Set(['daily', 'weekly']);
+const REPORT_TYPES = new Set([
+    'Heat Assessment',
+    'Hotspot Report',
+    'Canopy Assessment',
+    'Mitigation Report',
+    'Monthly Summary',
+    'Quarterly Summary',
+    'Custom',
+]);
+const REPORT_DATASETS = new Set([
+    'lst',
+    'hotspots',
+    'canopy',
+    'landcover',
+    'trends',
+    'mitigation',
+]);
+const REPORT_SECTIONS = new Set([
+    'summary',
+    'heat',
+    'hotspots',
+    'canopy',
+    'mitigation',
+    'maps',
+    'charts',
+    'methodology',
+    'sources',
+]);
+
+function pickValue<T extends string>(value: unknown, allowed: Set<string>, fallback: T): T {
+    return typeof value === 'string' && allowed.has(value) ? (value as T) : fallback;
+}
+
+function pickKeys<T extends string>(
+    value: unknown,
+    allowed: Set<string>,
+    fallback: T[],
+): T[] {
+    if (!Array.isArray(value)) return [...fallback];
+    const keys = value.filter(
+        (item, index): item is T =>
+            typeof item === 'string' &&
+            allowed.has(item) &&
+            value.indexOf(item) === index,
+    );
+    return keys.length > 0 ? keys : [...fallback];
+}
+
+/** Merge stored/API preferences with defaults so older payloads stay usable. */
+export function normalizePreferences(
+    raw: Partial<UserPreferences> | null | undefined,
+): UserPreferences {
+    const value = raw ?? {};
+    return {
+        theme: pickValue<ThemePreference>(value.theme, THEMES, DEFAULT_PREFERENCES.theme),
+        sidebar_collapsed:
+            typeof value.sidebar_collapsed === 'boolean'
+                ? value.sidebar_collapsed
+                : DEFAULT_PREFERENCES.sidebar_collapsed,
+        default_landing: pickValue(
+            value.default_landing,
+            DEFAULT_LANDING_VALUES,
+            DEFAULT_PREFERENCES.default_landing,
+        ),
+        visual_effects: pickValue(
+            value.visual_effects,
+            VISUAL_EFFECTS,
+            DEFAULT_PREFERENCES.visual_effects,
+        ),
+        reduce_motion:
+            typeof value.reduce_motion === 'boolean'
+                ? value.reduce_motion
+                : DEFAULT_PREFERENCES.reduce_motion,
+        heatmap_layer: pickValue(
+            value.heatmap_layer,
+            HEATMAP_LAYERS,
+            DEFAULT_PREFERENCES.heatmap_layer,
+        ),
+        heatmap_pass: pickValue(
+            value.heatmap_pass,
+            HEATMAP_PASSES,
+            DEFAULT_PREFERENCES.heatmap_pass,
+        ),
+        heatmap_cadence: pickValue(
+            value.heatmap_cadence,
+            HEATMAP_CADENCES,
+            DEFAULT_PREFERENCES.heatmap_cadence,
+        ),
+        heatmap_borders:
+            typeof value.heatmap_borders === 'boolean'
+                ? value.heatmap_borders
+                : DEFAULT_PREFERENCES.heatmap_borders,
+        report_type: pickValue(
+            value.report_type,
+            REPORT_TYPES,
+            DEFAULT_PREFERENCES.report_type,
+        ),
+        report_datasets: pickKeys(
+            value.report_datasets,
+            REPORT_DATASETS,
+            DEFAULT_PREFERENCES.report_datasets,
+        ),
+        report_sections: pickKeys(
+            value.report_sections,
+            REPORT_SECTIONS,
+            DEFAULT_PREFERENCES.report_sections,
+        ),
+        report_auto_priority_areas:
+            typeof value.report_auto_priority_areas === 'boolean'
+                ? value.report_auto_priority_areas
+                : DEFAULT_PREFERENCES.report_auto_priority_areas,
+    };
+}
+
+export function loadStoredPreferences(): UserPreferences {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return DEFAULT_PREFERENCES;
-        const stored = JSON.parse(raw) as Partial<UserPreferences>;
-        return {
-            theme: stored.theme ?? DEFAULT_PREFERENCES.theme,
-            sidebar_collapsed: stored.sidebar_collapsed ?? DEFAULT_PREFERENCES.sidebar_collapsed,
-        };
+        if (!raw) return normalizePreferences(null);
+        return normalizePreferences(JSON.parse(raw) as Partial<UserPreferences>);
     } catch {
-        return DEFAULT_PREFERENCES;
+        return normalizePreferences(null);
     }
 }
 
@@ -39,9 +191,12 @@ interface PreferencesContextValue {
     resolvedTheme: ResolvedTheme;
     setTheme: (theme: ThemePreference) => void;
     setSidebarCollapsed: (collapsed: boolean) => void;
+    updatePreferences: (patch: Partial<UserPreferences>) => void;
     saveError: string | null;
+    loadError: string | null;
     savingPreference: boolean;
     retryPreferenceSave: () => void;
+    retryPreferenceLoad: () => void;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -59,18 +214,19 @@ function applyTheme(theme: ResolvedTheme) {
 }
 
 /**
- * Per-user UI preferences (theme + sidebar collapse), persisted to the
- * backend PostgreSQL database so they survive across sessions. Loaded once
- * the user is authenticated; optimistic local updates are pushed to the API.
+ * Per-user workspace preferences persisted to the backend so they survive
+ * across sessions and devices. Optimistic local updates are pushed to the API.
  */
 export function PreferencesProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
+    const userId = user?.id;
     const [preferences, setPreferences] = useState<UserPreferences>(loadStoredPreferences);
     const [ready, setReady] = useState(false);
     const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
         resolveTheme(preferences.theme),
     );
     const [saveError, setSaveError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [savingPreference, setSavingPreference] = useState(false);
     const preferencesRef = useRef(preferences);
 
@@ -78,37 +234,59 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         preferencesRef.current = preferences;
     }, [preferences]);
 
-    // Cache locally so a refresh (login page included) applies the saved
-    // theme instantly instead of flashing the default.
-    useEffect(() => {
+    const fetchPreferences = useCallback(async () => {
+        setLoadError(null);
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+            const saved = await api.preferences.get();
+            setPreferences(normalizePreferences(saved));
+            setReady(true);
         } catch {
-            /* storage unavailable — settings still apply in-memory */
+            setLoadError(
+                "Your saved preferences could not be loaded. Showing this device's last settings.",
+            );
+            setReady(true);
         }
-    }, [preferences]);
+    }, []);
 
     useEffect(() => {
         let active = true;
-        if (!user) {
+        if (!userId) {
             setReady(false);
+            setLoadError(null);
             return;
         }
+        setReady(false);
+        setLoadError(null);
         api.preferences
             .get()
             .then((saved) => {
                 if (active) {
-                    setPreferences(saved);
+                    setPreferences(normalizePreferences(saved));
                     setReady(true);
                 }
             })
             .catch(() => {
-                if (active) setReady(true);
+                if (active) {
+                    setLoadError(
+                        "Your saved preferences could not be loaded. Showing this device's last settings.",
+                    );
+                    setReady(true);
+                }
             });
         return () => {
             active = false;
         };
-    }, [user]);
+    }, [userId]);
+
+    // Cache locally so a refresh (login page included) applies saved settings
+    // instantly instead of flashing defaults.
+    useEffect(() => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+        } catch {
+            /* storage unavailable - settings still apply in-memory */
+        }
+    }, [preferences]);
 
     // Follow the OS theme when the preference is "system".
     useEffect(() => {
@@ -123,6 +301,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         applyTheme(resolvedTheme);
     }, [resolvedTheme]);
+
+    useEffect(() => {
+        applyVisualEffectsPreference(preferences.visual_effects);
+    }, [preferences.visual_effects]);
+
+    useEffect(() => {
+        applyReduceMotionPreference(preferences.reduce_motion);
+    }, [preferences.reduce_motion]);
 
     const persistPreferences = useCallback(
         async (patch: Partial<UserPreferences>) => {
@@ -141,28 +327,35 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         [],
     );
 
-    const setTheme = useCallback(
-        (theme: ThemePreference) => {
-            setPreferences((prev) => ({ ...prev, theme }));
-            void persistPreferences({ theme });
+    const updatePreferences = useCallback(
+        (patch: Partial<UserPreferences>) => {
+            setPreferences((prev) => {
+                const next = { ...prev, ...patch };
+                preferencesRef.current = next;
+                return next;
+            });
+            void persistPreferences(patch);
         },
         [persistPreferences],
+    );
+
+    const setTheme = useCallback(
+        (theme: ThemePreference) => updatePreferences({ theme }),
+        [updatePreferences],
     );
 
     const setSidebarCollapsed = useCallback(
-        (sidebar_collapsed: boolean) => {
-            setPreferences((prev) => ({ ...prev, sidebar_collapsed }));
-            void persistPreferences({ sidebar_collapsed });
-        },
-        [persistPreferences],
+        (sidebar_collapsed: boolean) => updatePreferences({ sidebar_collapsed }),
+        [updatePreferences],
     );
 
     const retryPreferenceSave = useCallback(() => {
-        void persistPreferences({
-            theme: preferencesRef.current.theme,
-            sidebar_collapsed: preferencesRef.current.sidebar_collapsed,
-        });
+        void persistPreferences({ ...preferencesRef.current });
     }, [persistPreferences]);
+
+    const retryPreferenceLoad = useCallback(() => {
+        void fetchPreferences();
+    }, [fetchPreferences]);
 
     const value = useMemo(
         () => ({
@@ -171,9 +364,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             resolvedTheme,
             setTheme,
             setSidebarCollapsed,
+            updatePreferences,
             saveError,
+            loadError,
             savingPreference,
             retryPreferenceSave,
+            retryPreferenceLoad,
         }),
         [
             preferences,
@@ -181,9 +377,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             resolvedTheme,
             setTheme,
             setSidebarCollapsed,
+            updatePreferences,
             saveError,
+            loadError,
             savingPreference,
             retryPreferenceSave,
+            retryPreferenceLoad,
         ],
     );
 

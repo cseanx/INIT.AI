@@ -10,11 +10,14 @@ import { useApiResource } from '../hooks/useApiResource';
 import { api } from '../services/api';
 import { useAuth } from '../auth/AuthContext';
 import { useCity } from '../contexts/CityContext';
+import { usePreferences } from '../preferences/PreferencesContext';
+import { prefersReducedMotion } from '../utils/motion';
 import { PlacePicker } from '../components/common/CitySelector';
 import type { ReportCoverage, ReportDatasetKey, ReportDraft, ReportSectionKey, ReportType } from '../types';
 import {
     COVERAGE_OPTIONS,
     DATASET_OPTIONS,
+    REQUIRED_SECTIONS,
     REPORT_TYPES,
     SECTION_OPTIONS,
     buildLocalReport,
@@ -25,6 +28,7 @@ import {
     newDraft,
     saveDraft,
     storeLocalReport,
+    withRequiredSections,
 } from '../reports/reportService';
 
 const FIELD_CLASSES =
@@ -74,21 +78,28 @@ function Chip({
     onClick,
     icon,
     children,
+    title,
+    ariaDisabled,
 }: {
     active: boolean;
     onClick: () => void;
     icon?: string;
     children: ReactNode;
+    title?: string;
+    ariaDisabled?: boolean;
 }) {
     return (
         <button
             type="button"
             onClick={onClick}
+            title={title}
+            aria-disabled={ariaDisabled || undefined}
+            aria-pressed={active}
             className={`${CHIP_CLASSES} ${active ? 'chip-btn active' : ''}`}
         >
-            {icon ? <i className={`fa-solid ${icon} mr-[7px] text-[12px]`}></i> : null}
+            {icon ? <i className={`fa-solid ${icon} mr-[7px] text-[12px]`} aria-hidden="true"></i> : null}
             {children}
-            {active ? <i className="fa-solid fa-check ml-[7px] text-[11.5px]"></i> : null}
+            {active ? <i className="fa-solid fa-check ml-[7px] text-[12px]" aria-hidden="true"></i> : null}
         </button>
     );
 }
@@ -132,14 +143,38 @@ export default function CreateReport() {
     const navigate = useNavigate();
     const { user } = useAuth();
     const { selected: activeCity } = useCity();
+    const { preferences, ready: preferencesReady } = usePreferences();
     const initialDraft = useRef<ReportDraft | null>(null);
     if (!initialDraft.current) {
         initialDraft.current = newDraft({
             city: activeCity,
             preparedBy: user?.name ?? '',
+            type: preferences.report_type,
+            datasets: preferences.report_datasets,
+            sections: withRequiredSections(preferences.report_sections),
+            autoPriorityAreas: preferences.report_auto_priority_areas,
         });
     }
     const [draft, setDraft] = useState<ReportDraft>(() => initialDraft.current as ReportDraft);
+    const prefsSyncedRef = useRef(false);
+    useEffect(() => {
+        if (!preferencesReady || prefsSyncedRef.current) return;
+        prefsSyncedRef.current = true;
+        const current = initialDraft.current;
+        if (!current || JSON.stringify(draft) !== JSON.stringify(current)) return;
+        const next = newDraft({
+            city: activeCity,
+            preparedBy: user?.name ?? '',
+            type: preferences.report_type,
+            datasets: preferences.report_datasets,
+            sections: withRequiredSections(preferences.report_sections),
+            autoPriorityAreas: preferences.report_auto_priority_areas,
+        });
+        initialDraft.current = next;
+        setDraft(next);
+        // Only re-seed while the form is untouched; later preference changes never overwrite edits.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [preferencesReady]);
     const snapshotFetcher = useCallback(
         () => api.getHotspotSnapshot(draft.city),
         [draft.city],
@@ -398,7 +433,10 @@ export default function CreateReport() {
                                 event.preventDefault();
                                 document
                                     .getElementById(step.id)
-                                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    ?.scrollIntoView({
+                                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                                        block: 'start',
+                                    });
                             }}
                             aria-label={`Step ${index + 1}: ${step.label}${
                                 stepDone[index] ? ' (complete)' : ''
@@ -690,20 +728,36 @@ export default function CreateReport() {
                         }
                     >
                         <div className="flex flex-wrap gap-[8px]">
-                            {SECTION_OPTIONS.map((option) => (
-                                <Chip
-                                    key={option.key}
-                                    icon={option.icon}
-                                    active={draft.sections.includes(option.key)}
-                                    onClick={() =>
-                                        toggleIn(draft.sections, option.key, (next) =>
-                                            setDraft({ ...draft, sections: next as ReportSectionKey[] }),
-                                        )
-                                    }
-                                >
-                                    {option.label}
-                                </Chip>
-                            ))}
+                            {SECTION_OPTIONS.map((option) => {
+                                const required = REQUIRED_SECTIONS.includes(option.key);
+                                return (
+                                    <Chip
+                                        key={option.key}
+                                        icon={required ? 'fa-lock' : option.icon}
+                                        active={
+                                            required ||
+                                            draft.sections.includes(option.key)
+                                        }
+                                        title={
+                                            required
+                                                ? 'Always included for verifiable reports'
+                                                : undefined
+                                        }
+                                        ariaDisabled={required}
+                                        onClick={() => {
+                                            if (required) return;
+                                            toggleIn(draft.sections, option.key, (next) =>
+                                                setDraft({
+                                                    ...draft,
+                                                    sections: next as ReportSectionKey[],
+                                                }),
+                                            );
+                                        }}
+                                    >
+                                        {option.label}
+                                    </Chip>
+                                );
+                            })}
                         </div>
                     </SectionCard>
 

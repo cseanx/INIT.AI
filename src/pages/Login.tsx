@@ -5,6 +5,8 @@ import { AuthCardSkeleton } from '../components/common/Skeleton';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
+import { usePreferences } from '../preferences/PreferencesContext';
+import { landingPath } from '../utils/landing';
 import { USER_GUIDE_URL } from '../links';
 import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 
@@ -15,6 +17,7 @@ export default function Login() {
     const navigate = useNavigate();
     const { config } = useStellarNetwork();
     const { user, loading, login } = useAuth();
+    const { preferences, ready: preferencesReady } = usePreferences();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loggingIn, setLoggingIn] = useState(false);
@@ -37,11 +40,11 @@ export default function Login() {
         return () => clearInterval(timer);
     }, [cooldown > 0]);
 
-    if (loading) {
+    if (loading || (user && !preferencesReady)) {
         return <AuthCardSkeleton />;
     }
     if (user) {
-        return <Navigate to="/dashboard" replace />;
+        return <Navigate to={landingPath(preferences.default_landing)} replace />;
     }
 
     function describeError(err: unknown): string {
@@ -70,7 +73,10 @@ export default function Login() {
         setShowResend(false);
         try {
             await login(email, password);
-            navigate('/dashboard', { replace: true });
+            const saved = await api.preferences.get().catch(() => null);
+            navigate(landingPath(saved?.default_landing ?? preferences.default_landing), {
+                replace: true,
+            });
         } catch (err) {
             setError(describeError(err));
             setLoggingIn(false);
