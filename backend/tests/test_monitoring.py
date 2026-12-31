@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -39,7 +40,7 @@ def test_error_reports_drop_tokens_cookies_and_bodies():
 
 def test_sentry_starts_when_a_dsn_is_set(monkeypatch):
     """An option the installed SDK rejects would leave reporting silently off."""
-    import sentry_sdk
+    sentry_sdk = pytest.importorskip("sentry_sdk")
 
     monkeypatch.setattr(settings, "sentry_dsn", "https://key@o0.ingest.sentry.io/1")
     try:

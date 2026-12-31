@@ -35,6 +35,22 @@ export default defineConfig({
     plugins: [
         react(),
         tailwindcss(),
+        {
+            // CLI scripts start with a Node shebang. Node strips it before
+            // parsing; Vitest's module runner needs the same treatment.
+            name: 'strip-script-shebang',
+            enforce: 'pre',
+            transform(code, id) {
+                const path = id.replace(/\\/g, '/');
+                if (path.endsWith('/scripts/verify-proof.mjs') && code.startsWith('#!')) {
+                    return {
+                        code: code.replace(/^#![^\r\n]*\r?\n/, ''),
+                        map: null,
+                    };
+                }
+                return null;
+            },
+        },
         // MapLibre resolves its worker at runtime via
         // new URL(`./maplibre-gl-worker${dev}.mjs`, import.meta.url) with a
         // computed name, so Vite's static asset analysis can't emit it.
