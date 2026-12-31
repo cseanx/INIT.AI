@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { USER_GUIDE_URL } from '../../links';
 
 interface AccountMenuProps {
     collapsed: boolean;
@@ -231,25 +230,18 @@ export default function AccountMenu({
                         }
                     }}
                 >
-                    <a
-                        href={USER_GUIDE_URL}
-                        target="_blank"
-                        rel="noreferrer"
+                    <Link
+                        to="/settings"
                         role="menuitem"
-                        aria-label="User Guide (opens in a new tab)"
-                        title="User Guide (opens in a new tab)"
+                        onClick={() => setOpen(false)}
                         className={`${MENU_ITEM_CLASSES} w-full no-underline`}
                     >
                         <i
-                            className="fa-solid fa-book-open w-4 text-center text-[13px]"
+                            className="fa-solid fa-gear w-4 text-center text-[13px]"
                             aria-hidden="true"
                         ></i>
-                        <span className="flex-1">User Guide</span>
-                        <i
-                            className="fa-solid fa-arrow-up-right-from-square text-[11px] opacity-70"
-                            aria-hidden="true"
-                        ></i>
-                    </a>
+                        <span className="flex-1">Settings</span>
+                    </Link>
                     <div
                         role="separator"
                         className="my-0.5 border-t border-white/8"

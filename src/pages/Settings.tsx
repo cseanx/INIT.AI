@@ -47,13 +47,24 @@ const CHIP_INACTIVE_CLASSES =
     'border-white/10 bg-white/[.03] text-[#ccc] hover:bg-white/8 hover:text-white';
 
 const TABS = [
-    { id: 'account', label: 'Account', icon: 'fa-user' },
-    { id: 'security', label: 'Sign-in & security', icon: 'fa-shield-halved' },
-    { id: 'wallet', label: 'Stellar Wallet', icon: 'fa-wallet' },
-    { id: 'workspace', label: 'Workspace', icon: 'fa-sliders' },
-    { id: 'appearance', label: 'Appearance & help', icon: 'fa-circle-half-stroke' },
+    { id: 'account', label: 'Account', icon: 'fa-user', group: 'Account' },
+    {
+        id: 'security',
+        label: 'Sign-in & security',
+        icon: 'fa-shield-halved',
+        group: 'Account',
+    },
+    { id: 'wallet', label: 'Stellar Wallet', icon: 'fa-wallet', group: 'Account' },
+    { id: 'workspace', label: 'Workspace', icon: 'fa-sliders', group: 'Workspace' },
+    {
+        id: 'appearance',
+        label: 'Appearance & help',
+        icon: 'fa-circle-half-stroke',
+        group: 'Workspace',
+    },
 ] as const;
 
+const TAB_GROUPS = ['Account', 'Workspace'] as const;
 type SettingsTab = (typeof TABS)[number]['id'];
 const TAB_IDS = new Set<string>(TABS.map((tab) => tab.id));
 
@@ -357,12 +368,16 @@ export default function Settings() {
     }
 
     function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-        const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+        const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
         if (!keys.includes(event.key)) return;
         event.preventDefault();
         let nextIndex = index;
-        if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length;
-        if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            nextIndex = (index + 1) % TABS.length;
+        }
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            nextIndex = (index - 1 + TABS.length) % TABS.length;
+        }
         if (event.key === 'Home') nextIndex = 0;
         if (event.key === 'End') nextIndex = TABS.length - 1;
         selectTab(TABS[nextIndex].id);
@@ -587,50 +602,66 @@ export default function Settings() {
 
     return (
         <Page>
-            <div className="mb-4 sm:mb-5">
-                <div
-                    id="settings-tablist"
-                    role="tablist"
-                    aria-label="Settings sections"
-                    className="no-scrollbar flex gap-1 overflow-x-auto rounded-[18px] border border-white/8 bg-white/[.035] p-1.5 backdrop-blur-2xl"
-                >
-                    {TABS.map((tab, index) => {
-                        const selected = activeTab === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                id={`settings-tab-${tab.id}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={selected}
-                                aria-controls={`settings-panel-${tab.id}`}
-                                tabIndex={selected ? 0 : -1}
-                                onClick={() => selectTab(tab.id, false)}
-                                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                                className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[13px] border px-4 py-2.5 text-[13px] font-semibold transition ${
-                                    selected
-                                        ? 'is-chosen border-primary/40 text-white'
-                                        : 'border-transparent text-[#999] hover:bg-white/5 hover:text-white'
-                                }`}
+            <div className="flex flex-col gap-4 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_220px] min-[1100px]:items-start min-[1100px]:gap-5">
+                <div className="order-1 min-w-0 min-[1100px]:sticky min-[1100px]:top-0 min-[1100px]:order-2">
+                    <div
+                        id="settings-tablist"
+                        role="tablist"
+                        aria-label="Settings sections"
+                        className="no-scrollbar flex gap-1 overflow-x-auto rounded-[18px] border border-white/8 bg-white/[.035] p-1.5 backdrop-blur-2xl min-[1100px]:flex-col min-[1100px]:gap-4 min-[1100px]:overflow-visible min-[1100px]:rounded-none min-[1100px]:border-0 min-[1100px]:bg-transparent min-[1100px]:p-0 min-[1100px]:backdrop-blur-none"
+                    >
+                        {TAB_GROUPS.map((group) => (
+                            <div
+                                key={group}
+                                role="presentation"
+                                className="contents min-[1100px]:flex min-[1100px]:flex-col min-[1100px]:gap-1"
                             >
-                                <i
-                                    className={`fa-solid ${tab.icon} text-[13px]`}
+                                <p
                                     aria-hidden="true"
-                                ></i>
-                                {tab.label}
-                            </button>
-                        );
-                    })}
+                                    className="hidden px-3 pb-1 text-[12px] font-semibold uppercase tracking-[.05em] text-[#888] min-[1100px]:block"
+                                >
+                                    {group}
+                                </p>
+                                {TABS.map((tab, index) => {
+                                    if (tab.group !== group) return null;
+                                    const selected = activeTab === tab.id;
+                                    return (
+                                        <button
+                                            key={tab.id}
+                                            id={`settings-tab-${tab.id}`}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={selected}
+                                            aria-controls={`settings-panel-${tab.id}`}
+                                            tabIndex={selected ? 0 : -1}
+                                            onClick={() => selectTab(tab.id, false)}
+                                            onKeyDown={(event) => handleTabKeyDown(event, index)}
+                                            className={`settings-tab inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[13px] border px-4 py-2.5 text-[13px] font-semibold transition ${
+                                                selected
+                                                    ? 'is-chosen border-primary/40 text-white'
+                                                    : 'border-transparent text-[#999] hover:bg-white/5 hover:text-white'
+                                            }`}
+                                        >
+                                            <i
+                                                className={`fa-solid ${tab.icon} text-[13px]`}
+                                                aria-hidden="true"
+                                            ></i>
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ))}
+                    </div>
                 </div>
-            </div>
 
-            <div
-                role="tabpanel"
-                id={`settings-panel-${activeTab}`}
-                aria-labelledby={`settings-tab-${activeTab}`}
-                tabIndex={0}
-                className="min-w-0"
-            >
+                <div
+                    role="tabpanel"
+                    id={`settings-panel-${activeTab}`}
+                    aria-labelledby={`settings-tab-${activeTab}`}
+                    tabIndex={0}
+                    className="order-2 min-w-0 min-[1100px]:order-1"
+                >
                 {activeTab === 'account' ? (
                     <>
                         <SettingsSection
@@ -1507,6 +1538,7 @@ export default function Settings() {
                         </section>
                     </>
                 ) : null}
+                </div>
             </div>
         </Page>
     );

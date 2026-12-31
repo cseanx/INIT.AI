@@ -1906,6 +1906,52 @@ html[data-reduce-motion='true'] .particle {
     display: none;
 }
 
+/* Settings section rail on desktop. The chosen tab keeps the shared red
+   selected treatment and adds the slim leading accent from the tab rail. */
+@media (min-width: 1100px) {
+    .settings-tab {
+        width: 100%;
+        justify-content: flex-start;
+        border-width: 0 0 0 2px;
+        border-color: transparent;
+        border-radius: 10px;
+        padding: 8px 12px;
+    }
+
+    .settings-tab:hover {
+        background: rgba(255, 255, 255, .04);
+        color: #fff;
+    }
+
+    .settings-tab.is-chosen,
+    .settings-tab.is-chosen:hover {
+        border-left-color: var(--color-primary);
+        border-radius: 10px;
+        background: linear-gradient(
+            135deg,
+            rgba(var(--accent-glow), .22),
+            rgba(var(--accent-glow), .15)
+        );
+        color: #fff;
+    }
+
+    [data-theme='light'] .settings-tab:hover {
+        background: rgba(20, 25, 35, .04);
+        color: #181a20;
+    }
+
+    [data-theme='light'] .settings-tab.is-chosen,
+    [data-theme='light'] .settings-tab.is-chosen:hover {
+        border-left-color: #b01239;
+        background: linear-gradient(
+            135deg,
+            rgba(var(--accent-glow), .13),
+            rgba(var(--accent-glow), .09)
+        );
+        color: #181a20;
+    }
+}
+
 .logo-circle.about-logo {
     @apply h-[52px] w-[52px];
 }

@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import {
-    NAV_GROUPS,
-    SETTINGS_ROUTE,
-    SidebarNavLink,
-} from '../../routes';
+import { NAV_GROUPS, SidebarNavLink } from '../../routes';
 import AccountMenu from './AccountMenu';
 
 interface SidebarProps {
@@ -153,16 +149,6 @@ export default function Sidebar({
             </nav>
 
             <div className="sidebar-bottom mt-auto flex shrink-0 flex-col gap-[10px] pt-5">
-                <nav aria-label="Utilities" className="flex flex-col gap-[10px]">
-                    <SidebarNavLink
-                        to={SETTINGS_ROUTE.path}
-                        icon={SETTINGS_ROUTE.icon}
-                        onClick={onNavigate}
-                    >
-                        {SETTINGS_ROUTE.label}
-                    </SidebarNavLink>
-                </nav>
-
                 <AccountMenu collapsed={collapsed} drawerOpen={mobileOpen} />
             </div>
         </aside>
