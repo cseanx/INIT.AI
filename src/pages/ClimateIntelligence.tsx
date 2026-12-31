@@ -14,6 +14,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCity } from '../contexts/CityContext';
 import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
+import { ConversationSkeleton } from '../components/common/Skeleton';
 import InfoPopover from '../components/common/InfoPopover';
 import FormattedAnswer from '../components/climate/FormattedAnswer';
 import ClimateHistoryMenu from '../components/climate/ClimateHistoryMenu';
@@ -1007,7 +1008,7 @@ export default function ClimateIntelligence() {
 
     return (
         <Page>
-            <Card particleCount={0} className="climate-page-card">
+            <Card className="climate-page-card">
                 <div className="climate-shell mx-auto flex w-full max-w-[1000px] flex-col px-1 py-3 sm:px-2 sm:py-5">
                     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                         <h1 className="min-w-0 w-full text-[26px] font-bold leading-[1.15] tracking-[-.015em] sm:w-auto sm:text-[32px]">
@@ -1091,16 +1092,7 @@ export default function ClimateIntelligence() {
                     ) : null}
 
                     {threadBusy ? (
-                        <div
-                            role="status"
-                            className="mt-4 flex items-center gap-2 rounded-[12px] border border-white/8 bg-white/[.03] px-3 py-2 text-[12.5px] text-[#aaa]"
-                        >
-                            <i
-                                className="fa-solid fa-spinner fa-spin text-accent"
-                                aria-hidden="true"
-                            ></i>
-                            Loading saved conversation…
-                        </div>
+                        <ConversationSkeleton label="Loading saved conversation" />
                     ) : null}
 
                     {turns.length === 0 ? (

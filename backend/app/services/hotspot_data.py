@@ -12,17 +12,33 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import HotspotSnapshot
 from app.services.pilot_areas import (
+    PILOT_CITIES,
     bundled_snapshot_path,
     is_pilot_city,
 )
 
 PILOT_CITY = "Quezon City"
 STALE_AFTER_DAYS = 21
+OVERVIEW_FORMAT = "atlas-overview-v1"
+# Column order of the compact overview rows. The frontend checks this list
+# before decoding, so append here and in src/services/api.ts together.
+OVERVIEW_ROW_FIELDS: tuple[str, ...] = (
+    "psgc",
+    "name",
+    "p90_lst",
+    "severity",
+    "tree_cover_pct",
+    "built_pct",
+    "sample_confidence",
+    "priority",
+    "driver",
+    "area",
+)
 BUNDLED_SNAPSHOT = (
     Path(__file__).resolve().parents[1] / "data" / "hotspots_qc_latest.json"
 )
@@ -134,24 +150,79 @@ def load_latest_snapshot(
             return bundled
         return None
 
-    candidate: dict[str, Any] | None = None
-
     snapshot = db.scalars(
         select(HotspotSnapshot)
         .where(HotspotSnapshot.city == city)
         .order_by(HotspotSnapshot.generated_at.desc())
         .limit(1)
     ).first()
-    if snapshot is not None:
-        candidate = _database_payload(snapshot)
+    return _newest_payload(city, snapshot)
 
+
+def _newest_payload(
+    city: str, snapshot: HotspotSnapshot | None
+) -> dict[str, Any] | None:
+    """Pick the newer of the latest stored snapshot and the bundled file."""
+    candidate = _database_payload(snapshot) if snapshot is not None else None
     bundled = _bundled_payload(city)
     if bundled is not None and (
         candidate is None or _generated_at(bundled) > _generated_at(candidate)
     ):
         candidate = bundled
-
     return candidate
+
+
+def load_overview(db: Session) -> dict[str, Any]:
+    """Every pilot LGU's latest snapshot, reduced to what the Heat Map overview
+    draws. Selection matches ``load_latest_snapshot``; severity stays relative
+    to each LGU because rows are copied, never re-ranked.
+    """
+    newest = (
+        select(
+            HotspotSnapshot.city.label("city"),
+            func.max(HotspotSnapshot.generated_at).label("generated_at"),
+        )
+        .where(HotspotSnapshot.city.in_(PILOT_CITIES))
+        .group_by(HotspotSnapshot.city)
+        .subquery()
+    )
+    stored = {
+        snapshot.city: snapshot
+        for snapshot in db.scalars(
+            select(HotspotSnapshot).join(
+                newest,
+                (HotspotSnapshot.city == newest.c.city)
+                & (HotspotSnapshot.generated_at == newest.c.generated_at),
+            )
+        )
+    }
+
+    cities: list[dict[str, Any]] = []
+    for city in PILOT_CITIES:
+        payload = _newest_payload(city, stored.get(city))
+        if payload is None:
+            continue
+        meta = payload["meta"]
+        cities.append(
+            {
+                "city": city,
+                "meta": {
+                    "period_start": meta.get("period_start"),
+                    "period_end": meta.get("period_end"),
+                    "snapshot_hash": meta.get("snapshot_hash"),
+                },
+                "summary": payload["summary"],
+                "rows": [
+                    [row.get(field) for field in OVERVIEW_ROW_FIELDS]
+                    for row in payload.get("barangays") or []
+                ],
+            }
+        )
+    return {
+        "format": OVERVIEW_FORMAT,
+        "row_fields": list(OVERVIEW_ROW_FIELDS),
+        "cities": cities,
+    }
 
 
 def report_metrics(payload: dict[str, Any]) -> dict[str, Any]:

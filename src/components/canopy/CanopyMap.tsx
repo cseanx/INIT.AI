@@ -9,6 +9,7 @@ import {
     type PointerEvent,
 } from 'react';
 import type { BarangayBoundaries } from '../map/barangayBorders';
+import { MapSkeleton } from '../common/Skeleton';
 import type {
     HotspotSnapshot,
     ResolvedTheme,
@@ -217,13 +218,9 @@ function CanopyMap({
 
     if (boundariesLoading) {
         return (
-            <div
-                className="flex aspect-[16/10] w-full animate-pulse items-center justify-center border-y border-white/6 text-[12.5px] text-[#888]"
-                aria-busy="true"
-                aria-label="Loading barangay boundaries"
-            >
-                Loading {snapshot.meta.city} barangay boundaries…
-            </div>
+            <MapSkeleton
+                label={`Loading ${snapshot.meta.city} barangay boundaries`}
+            />
         );
     }
     if (boundariesError) {

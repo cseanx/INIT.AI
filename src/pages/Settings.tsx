@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
+import { FormSkeleton } from '../components/common/Skeleton';
 import Switch from '../components/settings/Switch';
 import ThemePicker from '../components/settings/ThemePicker';
 import { usePreferences } from '../preferences/PreferencesContext';
@@ -132,7 +133,7 @@ export default function Settings() {
         return (
             <Page>
                 <Card>
-                    <p className="text-sm text-[#888]">Loading account...</p>
+                    <FormSkeleton label="Loading account" />
                 </Card>
             </Page>
         );

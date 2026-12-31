@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Particles from '../components/common/Particles';
+import { ProofSkeleton } from '../components/common/Skeleton';
 import CopyButton from '../components/common/CopyButton';
 import PublicProofDirectory from '../components/stellar/PublicProofDirectory';
 import PrintableProofCertificate from '../components/stellar/PrintableProofCertificate';
@@ -960,10 +961,7 @@ export default function PublicVerify() {
                         ) : null}
 
                         {status === 'loading' ? (
-                            <div className="flex items-center gap-[10px] rounded-[14px] border border-white/8 bg-white/[.02] p-[16px] text-[13px] text-[#bbb]">
-                                <i className="fa-solid fa-spinner fa-spin text-accent" aria-hidden="true"></i>
-                                Reading the proof from INIT.AI and the Soroban contract…
-                            </div>
+                            <ProofSkeleton label="Reading the proof from INIT.AI and the Soroban contract" />
                         ) : null}
 
                         {status === 'error' ? (

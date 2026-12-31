@@ -365,7 +365,7 @@ export default function AtlasLayersPanel({
     return (
         <aside
             id="atlas-layers-panel"
-            className={`atlas-layers-panel atlas-glass bento-card bento-card--border-glow${collapsed ? ' is-collapsed' : ''}`}
+            className={`atlas-layers-panel atlas-glass bento-card${collapsed ? ' is-collapsed' : ''}`}
             aria-label="Map layers"
         >
             <div className="atlas-layers-scroll">

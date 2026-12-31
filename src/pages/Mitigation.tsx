@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
+import { SummaryListSkeleton } from '../components/common/Skeleton';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import { LedgerList, LedgerRow } from '../components/common/LayoutPrimitives';
 import MitigationProjectForm, {
@@ -63,39 +64,6 @@ function valuesFromProject(
         reportId: project.reportId != null ? String(project.reportId) : '',
         notes: project.notes ?? '',
     };
-}
-
-function ProjectsSkeleton() {
-    return (
-        <div
-            className="flex flex-col"
-            role="status"
-            aria-busy="true"
-            aria-label="Loading tracked interventions"
-        >
-            <div className="mb-4 grid grid-cols-2 gap-4 border-b border-white/6 pb-4 sm:grid-cols-4">
-                {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="flex flex-col gap-2">
-                        <div className="h-[10px] w-[60%] animate-pulse rounded-full bg-white/[.05]" />
-                        <div className="h-[22px] w-[45%] animate-pulse rounded-full bg-white/[.07]" />
-                    </div>
-                ))}
-            </div>
-            {[0, 1, 2].map((i) => (
-                <div
-                    key={i}
-                    className="flex animate-pulse items-center gap-3 border-b border-white/5 py-4 last:border-b-0"
-                >
-                    <div className="h-9 w-9 shrink-0 rounded-[11px] bg-white/[.06]" />
-                    <div className="min-w-0 flex-1">
-                        <div className="h-[13px] w-[46%] rounded-full bg-white/[.07]" />
-                        <div className="mt-2 h-[10px] w-[68%] rounded-full bg-white/[.04]" />
-                    </div>
-                    <div className="h-[16px] w-[84px] rounded-full bg-white/[.06]" />
-                </div>
-            ))}
-        </div>
-    );
 }
 
 export default function Mitigation() {
@@ -442,7 +410,7 @@ export default function Mitigation() {
                         </button>
                     </div>
                 ) : projects === null ? (
-                    <ProjectsSkeleton />
+                    <SummaryListSkeleton label="Loading tracked interventions" rows={3} />
                 ) : projectsList.length === 0 ? (
                     <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-10 text-center">
                         <i
@@ -668,9 +636,9 @@ export default function Mitigation() {
                         not estimated.
                     </div>
                 ) : resource.loading ? (
-                    <div className="py-10 text-center text-[13px] text-[#888]">
-                        Loading real {activeCity} recommendations…
-                    </div>
+                    <SummaryListSkeleton
+                        label={`Loading real ${activeCity} recommendations`}
+                    />
                 ) : !snapshot ? (
                     <div className="flex flex-col items-center gap-2 rounded-[16px] border border-dashed border-white/10 bg-white/[.02] px-6 py-12 text-center">
                         <i className="fa-solid fa-satellite-dish text-[20px] text-[#777]"></i>

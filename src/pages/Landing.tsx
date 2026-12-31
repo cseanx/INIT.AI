@@ -231,6 +231,42 @@ function compactNumber(value: number | null): string {
     return value.toLocaleString('en-US');
 }
 
+function FacetedCube({ className }: { className: string }) {
+    return (
+        <svg
+            viewBox="0 0 120 120"
+            className={className}
+            aria-hidden="true"
+            focusable="false"
+        >
+            <polygon
+                points="60,6 108,33 60,60 12,33"
+                className="instawards-cube-top"
+            />
+            <polygon
+                points="108,33 108,87 60,114 60,60"
+                className="instawards-cube-right"
+            />
+            <polygon
+                points="12,33 60,60 60,114 12,87"
+                className="instawards-cube-left"
+            />
+            <polyline
+                points="60,6 60,60 108,33"
+                className="instawards-cube-edge"
+            />
+            <polyline
+                points="60,60 12,33"
+                className="instawards-cube-edge"
+            />
+            <polyline
+                points="60,60 60,114"
+                className="instawards-cube-edge"
+            />
+        </svg>
+    );
+}
+
 export default function Landing() {
     const { user, loading } = useAuth();
     const [layer, setLayer] = useState<LayerKey>('heat');
@@ -460,7 +496,7 @@ export default function Landing() {
                             </p>
                         </div>
 
-                        <Card className="landing-field" particleCount={0}>
+                        <Card className="landing-field">
                             <div className="landing-field-head">
                                 <div className="landing-field-meta">
                                     <span className="landing-snapshot-status">
@@ -744,7 +780,7 @@ export default function Landing() {
                         </div>
 
                         <div className="landing-reveal landing-reveal-delay-1">
-                            <Card className="landing-proof-card" particleCount={0}>
+                            <Card className="landing-proof-card">
                                 <div className="landing-proof-head">
                                     <span className="landing-proof-title">
                                         Report attestation
@@ -824,7 +860,47 @@ export default function Landing() {
                         </div>
                         </div>
                     </section>
+                </div>
 
+                <div className="landing-instawards-band">
+                    <section
+                        className="landing-instawards"
+                        aria-labelledby="instawards-title"
+                    >
+                        <div className="landing-instawards-inner landing-reveal">
+                            <h2
+                                id="instawards-title"
+                                className="landing-instawards-title"
+                            >
+                                <span>INIT.AI is part of the</span>
+                                <em>Stellar Instawards.</em>
+                            </h2>
+                            <div className="landing-instawards-copy">
+                                <p>
+                                    Instawards are small grants from the Stellar
+                                    Community Fund for early builders, offered
+                                    through local Stellar Ambassador Chapters.
+                                </p>
+                                <a
+                                    href="https://stellar.gitbook.io/scf-handbook/scf-awards/instawards"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="landing-instawards-link"
+                                >
+                                    About Instawards
+                                    <i
+                                        className="fa-solid fa-arrow-up-right-from-square"
+                                        aria-hidden="true"
+                                    ></i>
+                                </a>
+                            </div>
+                        </div>
+                        <FacetedCube className="landing-instawards-cube landing-instawards-cube--top" />
+                        <FacetedCube className="landing-instawards-cube landing-instawards-cube--bottom" />
+                    </section>
+                </div>
+
+                <div className="landing-wrap">
                     <section
                         id="evidence"
                         className="landing-section landing-evidence"

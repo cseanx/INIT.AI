@@ -1,12 +1,18 @@
 import { CITY_NAMES, type CityName } from '../contexts/CityContext';
-import type { HotspotSnapshot, HotspotSummary, Severity } from '../types';
+import type {
+    HotspotSnapshot,
+    HotspotSummary,
+    Severity,
+    SnapshotBarangay,
+} from '../types';
 import { api, hotspotSlug } from './api';
 
 /* ==========================
    PILOT ATLAS DATA
    The Heat Map workspace needs one overview across all supported LGUs.
-   Snapshots stay per-LGU on the API, so the client composes them once,
-   preserves each LGU's own severity thresholds, and caches the result.
+   The API returns all LGUs in one compact payload; older deployments only
+   serve per-LGU snapshots, so the client can still compose those. Either way
+   each LGU keeps its own severity thresholds and the result is cached.
 ========================== */
 
 export type AtlasLayer = 'surface' | 'lst-pass' | 'hotspots' | 'canopy';
@@ -87,6 +93,105 @@ export interface NcrOverview {
     periodsUniform: boolean;
 }
 
+/** The part of a snapshot the overview reads (full snapshots also fit). */
+export interface AtlasSnapshotSource {
+    meta: Pick<HotspotSnapshot['meta'], 'period_start' | 'period_end' | 'snapshot_hash'>;
+    summary: HotspotSummary;
+    barangays: Array<
+        Pick<
+            SnapshotBarangay,
+            | 'psgc'
+            | 'name'
+            | 'p90_lst'
+            | 'severity'
+            | 'tree_cover_pct'
+            | 'built_pct'
+            | 'sample_confidence'
+            | 'priority'
+            | 'driver'
+            | 'area'
+        >
+    >;
+}
+
+export interface AtlasOverviewEntry {
+    city: CityName;
+    snapshot: AtlasSnapshotSource;
+}
+
+const OVERVIEW_ROW_FIELDS = [
+    'psgc',
+    'name',
+    'p90_lst',
+    'severity',
+    'tree_cover_pct',
+    'built_pct',
+    'sample_confidence',
+    'priority',
+    'driver',
+    'area',
+] as const;
+
+/**
+ * Decode the compact overview payload. Returns null for anything unexpected,
+ * including a missing LGU, so the caller falls back to full snapshots instead
+ * of drawing an incomplete map.
+ */
+export function decodeAtlasOverview(data: unknown): AtlasOverviewEntry[] | null {
+    const payload = data as {
+        format?: unknown;
+        row_fields?: unknown;
+        cities?: unknown;
+    } | null;
+    if (
+        payload?.format !== 'atlas-overview-v1' ||
+        !Array.isArray(payload.row_fields) ||
+        !Array.isArray(payload.cities) ||
+        OVERVIEW_ROW_FIELDS.some(
+            (field, index) => (payload.row_fields as unknown[])[index] !== field,
+        )
+    ) {
+        return null;
+    }
+    const byCity = new Map(
+        (
+            payload.cities as Array<
+                Omit<AtlasSnapshotSource, 'barangays'> & {
+                    city: string;
+                    rows: unknown[][];
+                }
+            >
+        ).map((entry) => [entry.city, entry]),
+    );
+    const entries: AtlasOverviewEntry[] = [];
+    for (const city of CITY_NAMES) {
+        const entry = byCity.get(city);
+        if (
+            !entry ||
+            !Array.isArray(entry.rows) ||
+            typeof entry.meta?.period_start !== 'string' ||
+            typeof entry.meta?.period_end !== 'string' ||
+            typeof entry.summary?.mean_p90_c !== 'number'
+        ) {
+            return null;
+        }
+        entries.push({
+            city,
+            snapshot: {
+                meta: entry.meta,
+                summary: entry.summary,
+                barangays: entry.rows.map(
+                    (row) =>
+                        Object.fromEntries(
+                            OVERVIEW_ROW_FIELDS.map((field, index) => [field, row[index]]),
+                        ) as AtlasSnapshotSource['barangays'][number],
+                ),
+            },
+        });
+    }
+    return entries;
+}
+
 function minMax(values: number[], fallback: [number, number]): [number, number] {
     const finite = values.filter((value) => Number.isFinite(value));
     if (!finite.length) return fallback;
@@ -98,7 +203,7 @@ function minMax(values: number[], fallback: [number, number]): [number, number] 
  * severity counts stay the sum of each city's own quantile classes.
  */
 export function buildNcrOverview(
-    entries: Array<{ city: CityName; snapshot: HotspotSnapshot }>,
+    entries: AtlasOverviewEntry[],
 ): NcrOverview {
     const cities: AtlasCitySummary[] = [];
     const barangays: AtlasBarangayIndex[] = [];
@@ -239,15 +344,21 @@ export function loadAtlasSnapshot(city: CityName): Promise<HotspotSnapshot> {
     return promise;
 }
 
-/** Load all supported LGU snapshots once and compose the pilot overview. */
-export function loadNcrOverview(): Promise<NcrOverview> {
-    if (overviewPromise) return overviewPromise;
-    const promise = Promise.all(
+async function loadOverviewEntries(): Promise<AtlasOverviewEntry[]> {
+    const compact = decodeAtlasOverview(await api.getHotspotOverview());
+    if (compact) return compact;
+    return Promise.all(
         CITY_NAMES.map(async (city) => ({
             city,
             snapshot: await loadAtlasSnapshot(city),
         })),
-    ).then(buildNcrOverview);
+    );
+}
+
+/** Load the pilot overview once: one compact request, or every snapshot. */
+export function loadNcrOverview(): Promise<NcrOverview> {
+    if (overviewPromise) return overviewPromise;
+    const promise = loadOverviewEntries().then(buildNcrOverview);
     overviewPromise = promise;
     promise.catch(() => {
         if (overviewPromise === promise) overviewPromise = null;

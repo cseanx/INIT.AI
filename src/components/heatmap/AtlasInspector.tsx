@@ -7,6 +7,7 @@ import {
     type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
+import { InspectorSkeleton } from '../common/Skeleton';
 import type { CityName } from '../../contexts/CityContext';
 import type { Barangay, HotspotSnapshot, SnapshotBarangay } from '../../types';
 import type { NcrOverview } from '../../services/ncrAtlas';
@@ -1030,9 +1031,8 @@ export default function AtlasInspector({
                 <div className="atlas-insp-top">
                     <h2>{city}</h2>
                 </div>
-                <div className="atlas-insp-loading" role="status">
-                    <span className="atlas-spinner is-small" aria-hidden="true"></span>
-                    Loading {city} snapshot…
+                <div className="pt-4">
+                    <InspectorSkeleton label={`Loading ${city} snapshot`} />
                 </div>
             </>
         );
@@ -1077,9 +1077,8 @@ export default function AtlasInspector({
                     <i aria-hidden="true"></i>
                     City snapshot
                 </div>
-                <div className="atlas-insp-loading">
-                    <span className="atlas-spinner is-small" aria-hidden="true"></span>
-                    Loading {city} snapshot…
+                <div className="pt-4">
+                    <InspectorSkeleton label={`Loading ${city} snapshot`} />
                 </div>
             </>
         );
@@ -1111,7 +1110,7 @@ export default function AtlasInspector({
     return (
         <aside
             id="atlas-inspector"
-            className="atlas-inspector atlas-glass bento-card bento-card--border-glow"
+            className="atlas-inspector atlas-glass bento-card"
             aria-label="Snapshot inspector"
             aria-live="polite"
         >

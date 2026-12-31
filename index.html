@@ -15,14 +15,24 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
-    <link rel="preconnect" href="https://gibs.earthdata.nasa.gov" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <!-- Map hosts are only used on /heatmap: resolve DNS, open no connection. -->
+    <link rel="dns-prefetch" href="https://server.arcgisonline.com">
+    <link rel="dns-prefetch" href="https://gibs.earthdata.nasa.gov">
+
+    <!-- Fonts and icons load without blocking first paint. -->
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap">
 
     <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">
 
-    <link rel="stylesheet"
+    <link rel="stylesheet" media="print"
+        onload="this.media='all';document.documentElement.classList.add('icons-ready')"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <noscript>
+        <link rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap">
+    </noscript>
 
     <!-- Open Graph / Facebook / Messenger -->
     <meta property="og:type" content="website" />
@@ -152,6 +162,11 @@
     </script>
 
     <style>
+        /* Reserve icon width until Font Awesome arrives, so nothing shifts.
+           First layer on the page: any width utility still wins. */
+        @layer icon-placeholder {
+            html:not(.icons-ready) :is(.fa-solid, .fa-regular, .fa-light) { display: inline-block; width: 1em; height: 1em; }
+        }
         .seo-fallback {
             box-sizing: border-box;
             max-width: 1040px;
@@ -203,6 +218,19 @@
             root.style.setProperty('--color-orange', palette[2]);
             root.style.setProperty('--accent-glow', palette[3]);
             root.dataset.accent = (prefs && prefs.accent) || 'sunset';
+
+            // Rendering tier, see src/utils/perfTier.ts. Core counts are only
+            // trusted next to deviceMemory: Safari and Firefox cap or omit
+            // them, and are measured at runtime instead.
+            var forced = null, measured = null;
+            try {
+                forced = localStorage.getItem('initai_perf');
+                measured = sessionStorage.getItem('initai_perf_auto');
+            } catch (e) { /* storage unavailable */ }
+            var memory = navigator.deviceMemory;
+            var weak = !!memory && (memory <= 4 || navigator.hardwareConcurrency <= 4);
+            root.dataset.perf = forced === 'lite' || forced === 'full' ? forced
+                : weak || measured === 'lite' ? 'lite' : 'full';
         })();
     </script>
 </head>

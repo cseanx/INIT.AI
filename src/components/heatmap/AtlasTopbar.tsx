@@ -44,7 +44,7 @@ export default function AtlasTopbar({
         <header className="atlas-topbar" id="atlas-topbar">
             <button
                 type="button"
-                className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow atlas-mobile-nav"
+                className="atlas-icon-btn atlas-glass bento-card atlas-mobile-nav"
                 title="Open navigation"
                 aria-label="Open navigation"
                 onClick={onOpenNav}
@@ -53,7 +53,7 @@ export default function AtlasTopbar({
             </button>
 
             <nav
-                className="atlas-breadcrumb atlas-glass bento-card bento-card--border-glow"
+                className="atlas-breadcrumb atlas-glass bento-card"
                 aria-label="Map location"
             >
                 {city ? (
@@ -139,7 +139,7 @@ export default function AtlasTopbar({
                 </span>
                 <button
                     type="button"
-                    className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow atlas-fullscreen-btn"
+                    className="atlas-icon-btn atlas-glass bento-card atlas-fullscreen-btn"
                     title={
                         railHidden
                             ? 'Show sidebar'
@@ -162,7 +162,7 @@ export default function AtlasTopbar({
                 </button>
                 <button
                     type="button"
-                    className="atlas-icon-btn atlas-glass bento-card bento-card--border-glow"
+                    className="atlas-icon-btn atlas-glass bento-card"
                     title="Copy view link"
                     aria-label="Copy view link"
                     onClick={onCopyLink}

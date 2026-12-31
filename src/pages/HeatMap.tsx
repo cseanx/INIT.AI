@@ -5,6 +5,7 @@ import MapView, {
     type AtlasMapHandle,
     type AtlasMapSelection,
 } from '../components/map/MapView';
+import { AtlasSkeleton } from '../components/common/Skeleton';
 import AtlasTopbar from '../components/heatmap/AtlasTopbar';
 import AtlasLayersPanel from '../components/heatmap/AtlasLayersPanel';
 import AtlasInspector from '../components/heatmap/AtlasInspector';
@@ -173,9 +174,11 @@ export default function HeatMap() {
         overviewResource.error ??
         boundariesResource.error ??
         cityBoundariesResource.error;
-    const loading =
-        !fatalError &&
-        (!overview || overviewResource.loading || boundariesResource.loading || cityBoundariesResource.loading || !mapReady);
+    // Panels only need the overview, so they appear first; the map and its
+    // barangay shapes finish behind them.
+    const loading = !fatalError && !overview;
+    const mapPending =
+        !mapReady || boundariesResource.loading || cityBoundariesResource.loading;
 
     const handleMapReady = useCallback(() => setMapReady(true), []);
 
@@ -514,7 +517,7 @@ export default function HeatMap() {
                     />
 
                     <div
-                        className="atlas-timeline atlas-glass bento-card bento-card--border-glow"
+                        className="atlas-timeline atlas-glass bento-card"
                         id="atlas-timeline"
                         role="note"
                         aria-label="Snapshot period"
@@ -540,7 +543,7 @@ export default function HeatMap() {
                     </div>
 
                     <div
-                        className="atlas-map-tools atlas-glass bento-card bento-card--border-glow"
+                        className="atlas-map-tools atlas-glass bento-card"
                         id="atlas-map-tools"
                         role="group"
                         aria-label="Map controls"
@@ -574,9 +577,17 @@ export default function HeatMap() {
                 </>
             ) : null}
 
-            {overview && layer === 'lst-pass' && lstResolving ? (
+            {overview && !fatalError && mapPending ? (
                 <div
-                    className="atlas-pass-loading atlas-glass bento-card bento-card--border-glow"
+                    className="atlas-pass-loading atlas-map-pending atlas-glass bento-card"
+                    role="status"
+                >
+                    <span className="atlas-spinner is-small" aria-hidden="true"></span>
+                    Drawing the map…
+                </div>
+            ) : overview && layer === 'lst-pass' && lstResolving ? (
+                <div
+                    className="atlas-pass-loading atlas-glass bento-card"
                     role="status"
                 >
                     <span className="atlas-spinner is-small" aria-hidden="true"></span>
@@ -594,7 +605,7 @@ export default function HeatMap() {
 
             {fatalError ? (
                 <div className="atlas-loading" role="alert">
-                    <div className="atlas-load-error atlas-glass bento-card bento-card--border-glow">
+                    <div className="atlas-load-error atlas-glass bento-card">
                         <i
                             className="fa-solid fa-triangle-exclamation"
                             aria-hidden="true"
@@ -628,10 +639,7 @@ export default function HeatMap() {
                     </div>
                 </div>
             ) : loading ? (
-                <div className="atlas-loading" role="status" aria-live="polite">
-                    <span className="atlas-spinner" aria-hidden="true"></span>
-                    <span>Loading {CITY_NAMES.length} pilot snapshots…</span>
-                </div>
+                <AtlasSkeleton label={`Loading ${CITY_NAMES.length} pilot snapshots`} />
             ) : null}
         </Page>
     );

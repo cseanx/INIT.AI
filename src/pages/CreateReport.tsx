@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate } from 'react-router-dom';
 import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
+import { ChipsSkeleton, SkeletonText } from '../components/common/Skeleton';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import MenuSelect from '../components/settings/MenuSelect';
@@ -376,7 +377,10 @@ export default function CreateReport() {
                             ) : null}
                         </>
                     ) : snapshotResource.loading ? (
-                        <>Loading the real {draft.city} snapshot…</>
+                        <SkeletonText
+                            label={`Loading the real ${draft.city} snapshot`}
+                            className="h-[11px] w-[300px]"
+                        />
                     ) : (
                         <>No real snapshot is available; report generation is unavailable.</>
                     )}
@@ -623,12 +627,12 @@ export default function CreateReport() {
                             </div>
                         }
                     >
-                        {!snapshot ? (
+                        {!snapshot && snapshotResource.loading ? (
+                            <ChipsSkeleton label={`Loading ${draft.city} barangays`} />
+                        ) : !snapshot ? (
                             <div className="flex items-center gap-[10px] rounded-[12px] border border-dashed border-white/10 p-[12px] text-[12px] leading-relaxed text-[#999]">
                                 <i className="fa-solid fa-satellite-dish text-[#999]"></i>
-                                {snapshotResource.loading
-                                    ? `Loading ${draft.city} barangays…`
-                                    : `Barangay-level areas are unavailable for ${draft.city}.`}
+                                Barangay-level areas are unavailable for {draft.city}.
                             </div>
                         ) : (
                             <>

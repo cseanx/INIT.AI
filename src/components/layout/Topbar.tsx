@@ -5,7 +5,7 @@ import { useClock } from '../../hooks/useClock';
 import { useAuth } from '../../auth/AuthContext';
 import CitySelector from '../common/CitySelector';
 import StellarIndicator from './StellarIndicator';
-import { useBentoFx } from '../common/BentoCard';
+import { BENTO_STYLE } from '../common/BentoCard';
 
 /**
  * Topbar: page identity on the left, city + clock + network/wallet state on
@@ -17,7 +17,6 @@ export default function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
     const meta = metaFor(pathname);
     const { user } = useAuth();
     const { time, date } = useClock();
-    const { ref, className: bentoClassName, style } = useBentoFx({ particleCount: 0 });
     const isDashboard = pathname === '/dashboard';
     const ownsPageHeading =
         isDashboard || pathname === '/climate-intelligence';
@@ -35,9 +34,8 @@ export default function Topbar({ onOpenNav }: { onOpenNav: () => void }) {
 
     return (
         <header
-            ref={ref}
-            className={`${bentoClassName} topbar relative z-20 mb-4 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-[20px] border border-white/8 bg-white/5 p-[10px_12px] shadow-[0_20px_50px_rgba(0,0,0,.35)] backdrop-blur-2xl sm:mb-5 sm:gap-y-3 sm:rounded-[24px] sm:p-[18px_22px] lg:p-[22px_28px]`}
-            style={{ ...style, overflow: 'visible' }}
+            className={`bento-card topbar relative z-20 mb-4 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-[20px] border border-white/8 bg-white/5 p-[10px_12px] shadow-[0_20px_50px_rgba(0,0,0,.35)] backdrop-blur-2xl sm:mb-5 sm:gap-y-3 sm:rounded-[24px] sm:p-[18px_22px] lg:p-[22px_28px]`}
+            style={{ ...BENTO_STYLE, overflow: 'visible' }}
         >
             <div className="flex min-w-0 items-center gap-3">
                 <button

@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { SkeletonText } from '../common/Skeleton';
 import { useAttestationPreparation } from '../../hooks/useAttestationPreparation';
 import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { explorerTxUrl } from '../../services/stellar/client';
@@ -610,10 +611,7 @@ export default function VerifyReportModal({
                     </InfoRow>
                     <InfoRow label="Report hash">
                         {prepLoading ? (
-                            <span className="text-[#888]">
-                                <i className="fa-solid fa-spinner fa-spin mr-[6px] text-[12px] text-accent"></i>
-                                Loading…
-                            </span>
+                            <SkeletonText label="Loading report hash" />
                         ) : prep?.hash && !prepError ? (
                             <span className="font-mono" title={prep.hash}>
                                 {shorten(prep.hash)}
@@ -624,7 +622,7 @@ export default function VerifyReportModal({
                     </InfoRow>
                     <InfoRow label="On-chain revision">
                         {prepLoading ? (
-                            <span className="text-[#888]">Loading…</span>
+                            <SkeletonText label="Loading on-chain revision" />
                         ) : prep && !prepError ? (
                             prep.prevHash ? (
                                 <span className="font-mono" title={prep.prevHash}>

@@ -33,10 +33,9 @@
     color-scheme: dark;
 }
 
-/* Reuse the main UI's BentoCard material and BentoSection pointer glow.
-   `.atlas-glass` only supplies a positioning context for the shared
-   `::after` inner border glow; all material styling comes from the same
-   `bento-card` classes used on Dashboard, Hotspots, Canopy, and Reports. */
+/* Reuse the main UI's BentoCard material. `.atlas-glass` only supplies a
+   positioning context; all material styling comes from the same
+   `bento-card` class used on Dashboard, Hotspots, Canopy, and Reports. */
 .atlas-glass {
     position: relative;
 }

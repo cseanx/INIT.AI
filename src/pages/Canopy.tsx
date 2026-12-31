@@ -14,6 +14,7 @@ import { usePreferences } from '../preferences/PreferencesContext';
 import Page from '../components/layout/Page';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
+import { CanopySkeleton } from '../components/common/Skeleton';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import InfoPopover from '../components/common/InfoPopover';
 import CanopyMap from '../components/canopy/CanopyMap';
@@ -515,9 +516,9 @@ export default function Canopy() {
             {!snapshot ? (
                 resource.loading ? (
                     <Card>
-                        <div className="py-12 text-center text-[13px] text-[#999]">
-                            Loading the real {activeCity} canopy snapshot…
-                        </div>
+                        <CanopySkeleton
+                            label={`Loading the real ${activeCity} canopy snapshot`}
+                        />
                     </Card>
                 ) : (
                     <Card>

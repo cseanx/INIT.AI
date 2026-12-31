@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { InspectorSkeleton } from '../common/Skeleton';
 import { api } from '../../services/api';
 import { useApiResource } from '../../hooks/useApiResource';
 import { useCity } from '../../contexts/CityContext';
@@ -184,9 +185,7 @@ export default function InspectorPanel({
                         </p>
                     </div>
                 ) : resource.loading || !snapshot || !selectedBarangay ? (
-                    <div className="py-10 text-center text-[13px] text-[#888]">
-                        Loading the real hotspot snapshot…
-                    </div>
+                    <InspectorSkeleton label="Loading the real hotspot snapshot" />
                 ) : (
                     <>
                         <section

@@ -50,6 +50,7 @@ import { regionForCity } from '../contexts/CityContext';
      GET  /api/preferences
      PUT  /api/preferences
      GET  /api/hotspots/latest
+     GET  /api/hotspots/overview
      GET  /api/reports
    Base URL comes from VITE_API_URL (frontend .env). Authentication uses
    an HTTP-only session cookie — fetch calls must send credentials.
@@ -341,6 +342,18 @@ function fetchHotspotSnapshot(
     return request;
 }
 
+/** Compact all-LGU payload, or null when this deployment cannot serve it. */
+async function fetchHotspotOverview(): Promise<unknown> {
+    try {
+        const response = await fetch(`${API_BASE}/api/hotspots/overview`, {
+            credentials: 'include',
+        });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
 /* ---------- api surface ---------- */
 
 export interface ReportListResult {
@@ -409,6 +422,7 @@ export const api = {
     getHotspots: async (city: string = HOTSPOT_CITY): Promise<Barangay[]> =>
         (await fetchHotspotSnapshot(city)).items,
     getHotspotSnapshot: fetchHotspotSnapshot,
+    getHotspotOverview: fetchHotspotOverview,
     getReportsWithStatus: fetchReportsWithStatus,
     getReports: async (network?: string): Promise<Report[]> =>
         (await fetchReportsWithStatus(network)).reports,

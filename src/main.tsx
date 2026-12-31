@@ -8,6 +8,7 @@ import { StellarWalletProvider } from './services/stellar/WalletContext';
 import { CityProvider } from './contexts/CityContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import App from './App';
+import { watchFrameRate } from './utils/perfTier';
 import './input.css';
 
 // If a deploy rotates hashed chunks while a tab is open, Vite emits
@@ -34,6 +35,8 @@ window.addEventListener('load', () => {
         }
     }, 5000);
 });
+
+watchFrameRate();
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -14,7 +14,8 @@ import { useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import { AtlasShellContext } from './AtlasShellContext';
-import { BentoSection } from '../common/BentoCard';
+import { PageSkeleton } from '../common/Skeleton';
+import { pageKey } from '../../routes';
 import { usePreferences } from '../../preferences/PreferencesContext';
 import { PRIVATE_ROBOTS, setPageRobots } from '../../hooks/usePageSeo';
 
@@ -90,11 +91,6 @@ const PAGES: Record<string, LazyExoticComponent<ComponentType>> = {
     'report-edit': lazy(() => import('../../pages/ReportEditor')),
     settings: lazy(() => import('../../pages/Settings')),
 };
-
-function pageKey(pathname: string): string {
-    const parts = pathname.split('/').filter(Boolean);
-    return parts.length >= 2 ? `${parts[0]}-${parts[1]}` : (parts[0] ?? 'dashboard');
-}
 
 /**
  * Keeps a visited page mounted while hiding it. When the page becomes
@@ -391,10 +387,7 @@ export default function DashboardLayout() {
                         isAtlasRoute ? 'overflow-hidden' : 'overflow-y-auto'
                     }`}
                 >
-                    <BentoSection
-                        className="flex min-h-0 flex-1 flex-col"
-                        enableSpotlight={false}
-                    >
+                    <div className="bento-section flex min-h-0 flex-1 flex-col">
                         {!isAtlasRoute ? (
                             <Topbar onOpenNav={openMobileNav} />
                         ) : null}
@@ -402,13 +395,13 @@ export default function DashboardLayout() {
                             if (!visited.has(key)) return null;
                             return (
                                 <PageSlot key={key} active={key === current}>
-                                    <Suspense fallback={null}>
+                                    <Suspense fallback={<PageSkeleton page={key} />}>
                                         <Page />
                                     </Suspense>
                                 </PageSlot>
                             );
                         })}
-                    </BentoSection>
+                    </div>
                 </main>
                 {saveError ? (
                     <div

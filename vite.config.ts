@@ -1,8 +1,27 @@
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+
+/** Boundary properties the app reads; the rest is survey metadata. */
+const GEO_PROPERTIES = new Set([
+    'adm3_psgc',
+    'adm3_en',
+    'adm4_psgc',
+    'adm4_en',
+    'city',
+    'city_psgc',
+    'name',
+    'slug',
+]);
+
+/** Six decimals is about 10 cm; the sources carry fourteen. Shared borders
+ *  hold identical source points, so both sides round to the same place. */
+function roundCoordinates(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(roundCoordinates);
+    return typeof value === 'number' ? Math.round(value * 1e6) / 1e6 : value;
+}
 
 export default defineConfig({
     optimizeDeps: {
@@ -22,6 +41,29 @@ export default defineConfig({
         // The worker also imports its sibling maplibre-gl-shared.mjs —
         // both must sit next to the bundle chunk or the worker fails to
         // boot (style processing stalls silently, no layers ever load).
+        // Ship lighter copies of public/geo. The source files stay untouched.
+        {
+            name: 'compact-geojson',
+            writeBundle() {
+                const dir = resolve('dist/geo');
+                for (const file of readdirSync(dir)) {
+                    if (!file.endsWith('.geojson')) continue;
+                    const path = resolve(dir, file);
+                    const data = JSON.parse(readFileSync(path, 'utf8'));
+                    for (const feature of data.features) {
+                        feature.geometry.coordinates = roundCoordinates(
+                            feature.geometry.coordinates,
+                        );
+                        feature.properties = Object.fromEntries(
+                            Object.entries(feature.properties).filter(([key]) =>
+                                GEO_PROPERTIES.has(key),
+                            ),
+                        );
+                    }
+                    writeFileSync(path, JSON.stringify(data));
+                }
+            },
+        },
         {
             name: 'maplibre-worker',
             writeBundle() {

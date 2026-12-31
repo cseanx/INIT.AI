@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { RowsSkeleton } from '../common/Skeleton';
 import { api } from '../../services/api';
 import type { StellarNetwork } from '../../services/stellar/client';
 import type { PublicAttestationDirectory } from '../../types/stellar';
@@ -208,10 +209,11 @@ export default function PublicProofDirectory({
             </form>
 
             {loading ? (
-                <p className="mt-4 flex items-center gap-2 text-[12px] text-[#aaa]">
-                    <i className="fa-solid fa-spinner fa-spin text-accent" aria-hidden="true"></i>
-                    Loading confirmed proofs…
-                </p>
+                <RowsSkeleton
+                    label="Loading confirmed proofs"
+                    rows={4}
+                    className="mt-3"
+                />
             ) : null}
 
             {!loading && error ? (

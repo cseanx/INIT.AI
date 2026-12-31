@@ -130,6 +130,12 @@ export function metaFor(pathname: string): RouteMeta {
 }
 
 /* Shared link styling for the sidebar nav anchors. */
+/** Stable key for a workspace path: "/reports/new" becomes "reports-new". */
+export function pageKey(pathname: string): string {
+    const parts = pathname.split('/').filter(Boolean);
+    return parts.length >= 2 ? `${parts[0]}-${parts[1]}` : (parts[0] ?? 'dashboard');
+}
+
 export const NAV_LINK_CLASSES =
     'relative flex items-center gap-3 rounded-[18px] p-3 text-[15px] font-medium leading-snug text-[#b4b4b4] no-underline transition-all duration-[.35s] hover:bg-white/5 hover:text-white';
 

@@ -4,6 +4,7 @@ import Page from '../components/layout/Page';
 import StatGrid from '../components/layout/StatGrid';
 import PanelHead from '../components/common/PanelHead';
 import Card from '../components/common/Card';
+import { DashboardSkeleton } from '../components/common/Skeleton';
 import InfoPopover from '../components/common/InfoPopover';
 import { SplitPanel } from '../components/common/LayoutPrimitives';
 import { BentoCard } from '../components/common/BentoCard';
@@ -43,74 +44,6 @@ function RetryButton({
             <i className="fa-solid fa-rotate-right text-[11px]" aria-hidden="true"></i>
             {label}
         </button>
-    );
-}
-
-function DashboardSkeleton({ city }: { city: string }) {
-    return (
-        <Page>
-            <h1 className="sr-only">{city} heat briefing</h1>
-            <div
-                role="status"
-                aria-live="polite"
-                aria-busy="true"
-                className="motion-safe:animate-pulse motion-reduce:animate-none"
-            >
-                <span className="sr-only">Loading the real {city} heat snapshot…</span>
-                <div className="dashboard-hero mb-4 flex w-full flex-col gap-6 rounded-[24px] border border-white/8 bg-white/5 p-[22px] sm:mb-5 sm:rounded-[28px] sm:p-[26px] lg:flex-row lg:items-center lg:gap-8 lg:p-[28px_34px]">
-                    <div className="min-w-0 flex-1">
-                        <div className="h-[30px] w-[280px] max-w-full rounded-full bg-white/[.07]" />
-                        <div className="mt-3 h-[12px] w-[420px] max-w-full rounded-full bg-white/[.05]" />
-                        <div className="mt-5 h-[30px] w-[380px] max-w-full rounded-full bg-white/[.05]" />
-                        <div className="mt-5 flex flex-wrap gap-2.5">
-                            <div className="h-11 w-[142px] rounded-[14px] bg-white/[.06]" />
-                            <div className="h-11 w-[136px] rounded-[14px] bg-white/[.04]" />
-                        </div>
-                    </div>
-                    <div className="w-full max-w-[420px] lg:w-[44%]">
-                        <div className="h-[12px] w-[190px] rounded-full bg-white/[.05]" />
-                        <div className="mt-4 h-[48px] w-[116px] rounded-full bg-white/[.07]" />
-                        <div className="mt-4 h-[10px] w-full rounded-full bg-white/[.04]" />
-                        <div className="mt-4 h-[12px] w-[250px] max-w-full rounded-full bg-white/[.04]" />
-                    </div>
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
-                    {[0, 1, 2, 3].map((index) => (
-                        <div
-                            key={index}
-                            className="flex min-h-[148px] flex-col rounded-[20px] border border-white/8 bg-white/5 p-[18px] sm:rounded-[22px] sm:p-[22px]"
-                        >
-                            <div className="flex items-center gap-3">
-                                <div className="h-11 w-11 rounded-[14px] bg-white/[.06]" />
-                                <div className="h-[12px] w-[132px] rounded-full bg-white/[.05]" />
-                            </div>
-                            <div className="mt-4 h-[30px] w-[108px] rounded-full bg-white/[.07]" />
-                            <div className="mt-auto h-[12px] w-[178px] max-w-full rounded-full bg-white/[.04]" />
-                        </div>
-                    ))}
-                </div>
-                <div
-                    className="mt-4 grid gap-5 rounded-[20px] border border-white/8 bg-white/5 p-[18px] sm:rounded-[24px] sm:p-[22px] lg:grid-cols-2 lg:p-[26px]"
-                    aria-hidden="true"
-                >
-                    <div>
-                        <div className="h-[18px] w-[170px] rounded-full bg-white/[.06]" />
-                        <div className="mt-5 flex flex-col gap-3">
-                            {[0, 1, 2, 3].map((row) => (
-                                <div
-                                    key={row}
-                                    className="h-[52px] w-full rounded-[12px] bg-white/[.04]"
-                                />
-                            ))}
-                        </div>
-                    </div>
-                    <div>
-                        <div className="h-[18px] w-[140px] rounded-full bg-white/[.06]" />
-                        <div className="mt-5 h-[240px] w-full rounded-[12px] bg-white/[.04]" />
-                    </div>
-                </div>
-            </div>
-        </Page>
     );
 }
 
@@ -154,7 +87,7 @@ export default function Dashboard() {
                             label="Retry snapshot"
                         />
                     </div>
-                    <Card particleCount={0}>
+                    <Card>
                         <PanelHead title="Dashboard unavailable" level={2} />
                         <div className="flex flex-col items-start gap-3 rounded-[14px] border border-dashed border-white/10 bg-white/[.02] px-5 py-8">
                             <p className="text-[13px] font-semibold text-[#ddd]">
@@ -174,7 +107,12 @@ export default function Dashboard() {
                 </Page>
             );
         }
-        return <DashboardSkeleton city={activeCity} />;
+        return (
+            <Page>
+                <h1 className="sr-only">{activeCity} heat briefing</h1>
+                <DashboardSkeleton label={`Loading the real ${activeCity} heat snapshot`} />
+            </Page>
+        );
     }
 
     const summary = snapshot.summary;
@@ -349,7 +287,6 @@ export default function Dashboard() {
                 </div>
             ) : null}
             <BentoCard
-                particleCount={0}
                 className="dashboard-hero hero-panel relative mb-4 flex w-full flex-col items-start justify-between gap-6 overflow-hidden rounded-[24px] border border-white/8 bg-white/5 p-[22px] backdrop-blur-[25px] shadow-[0_20px_60px_rgba(0,0,0,.35)] sm:mb-5 sm:rounded-[28px] sm:p-[26px] lg:flex-row lg:items-center lg:gap-8 lg:p-[28px_34px]"
             >
                 <div className="relative z-10 w-full min-w-0 lg:w-[56%]">
@@ -605,7 +542,7 @@ export default function Dashboard() {
                 </details>
             </div>
 
-            <Card particleCount={0} className="dashboard-lower-card">
+            <Card className="dashboard-lower-card">
                 <p className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-white/6 pb-1 text-[12px] leading-snug text-[#999]">
                     <i
                         className="fa-solid fa-satellite text-[11px] text-accent"

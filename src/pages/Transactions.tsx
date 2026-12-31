@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import Card from '../components/common/Card';
+import { StatBoxesSkeleton } from '../components/common/Skeleton';
 import CopyButton from '../components/common/CopyButton';
 import PanelHead from '../components/common/PanelHead';
 import Page from '../components/layout/Page';
@@ -470,7 +471,7 @@ export default function Transactions() {
                 ) : null}
 
                 {loading || !overview || !summary ? (
-                    <p className="text-[13px] text-[#888]">Loading wallet activity…</p>
+                    <StatBoxesSkeleton label="Loading wallet activity" />
                 ) : (
                     <>
                         <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">

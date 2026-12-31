@@ -23,6 +23,7 @@ import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
 import { useStellarVerification } from '../../hooks/useStellarVerification';
 import CopyButton from '../common/CopyButton';
+import { SkeletonText } from '../common/Skeleton';
 import PendingAttestationNotice from './PendingAttestationNotice';
 import RevisionTimeline from './RevisionTimeline';
 import type { Report } from '../../types';
@@ -597,13 +598,16 @@ export default function StellarVerifyPanel({
                                 value={messageHash ?? undefined}
                                 copyLabel="Copy digest to attest"
                             >
-                                {messageHash ? undefined : (
+                                {messageHash ? undefined : loading ? (
+                                    <SkeletonText
+                                        label="Loading digest"
+                                        className="h-[13px] w-[320px]"
+                                    />
+                                ) : (
                                     <span className="mt-1 block text-[12.5px] text-[#999]">
-                                        {loading
-                                            ? 'Loading digest…'
-                                            : prepError
-                                              ? `Could not prepare this report: ${prepError}`
-                                              : 'Digest unavailable — reload the report.'}
+                                        {prepError
+                                            ? `Could not prepare this report: ${prepError}`
+                                            : 'Digest unavailable — reload the report.'}
                                     </span>
                                 )}
                             </ProofField>
@@ -624,9 +628,11 @@ export default function StellarVerifyPanel({
                             value={prep?.prevHash ?? undefined}
                             copyLabel={prep?.prevHash ? 'Copy previous digest' : undefined}
                         >
-                            {prep?.prevHash ? undefined : (
+                            {prep?.prevHash ? undefined : loading ? (
+                                <SkeletonText label="Resolving revision link" />
+                            ) : (
                                 <span className="mt-1 block text-[13px] text-[#bbb]">
-                                    {loading ? 'Resolving…' : 'First version — no previous hash.'}
+                                    First version — no previous hash.
                                 </span>
                             )}
                         </ProofField>

@@ -1,4 +1,9 @@
 import type { FeatureCollection, Geometry } from 'geojson';
+import {
+    PILOT_REGION_ORDER,
+    regionForCity,
+    type PilotRegionId,
+} from '../../contexts/CityContext';
 
 export interface BarangayBoundaryProperties {
     adm4_psgc: number | string;
@@ -22,37 +27,48 @@ export type BorderFeatureCollection = FeatureCollection<
 >;
 
 let allBoundariesPromise: Promise<BarangayBoundaries> | null = null;
+const regionBoundaryPromises = new Map<PilotRegionId, Promise<BarangayBoundaries>>();
 const cityBoundaryPromises = new Map<string, Promise<BarangayBoundaries>>();
 
-const BOUNDARY_FILES = [
-    '/geo/barangays-ncr.geojson',
-    '/geo/barangays-oriental-mindoro.geojson',
-] as const;
+const BOUNDARY_FILES: Record<PilotRegionId, string> = {
+    ncr: '/geo/barangays-ncr.geojson',
+    'oriental-mindoro': '/geo/barangays-oriental-mindoro.geojson',
+};
+
+async function fetchBoundaries(url: string): Promise<BarangayBoundaries> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Unable to load barangay boundaries (${response.status})`);
+    }
+    const data = (await response.json()) as BarangayBoundaries;
+    if (
+        !data ||
+        data.type !== 'FeatureCollection' ||
+        !Array.isArray(data.features)
+    ) {
+        throw new Error('Barangay boundaries were not a FeatureCollection');
+    }
+    return data;
+}
+
+/** One region's boundaries, so a single-city page never loads the other. */
+function loadRegionBoundaries(region: PilotRegionId): Promise<BarangayBoundaries> {
+    const existing = regionBoundaryPromises.get(region);
+    if (existing) return existing;
+    const promise = fetchBoundaries(BOUNDARY_FILES[region]);
+    regionBoundaryPromises.set(region, promise);
+    promise.catch(() => {
+        regionBoundaryPromises.delete(region);
+    });
+    return promise;
+}
 
 /** Full pilot boundary collection (NCR + Oriental Mindoro), cached for the
  *  atlas overview and city/municipality slices. */
 export function loadAllPilotBoundaries(): Promise<BarangayBoundaries> {
     if (!allBoundariesPromise) {
         allBoundariesPromise = Promise.all(
-            BOUNDARY_FILES.map(async (url) => {
-                const response = await fetch(url);
-                if (!response.ok) {
-                    throw new Error(
-                        `Unable to load barangay boundaries (${response.status})`,
-                    );
-                }
-                const data = (await response.json()) as BarangayBoundaries;
-                if (
-                    !data ||
-                    data.type !== 'FeatureCollection' ||
-                    !Array.isArray(data.features)
-                ) {
-                    throw new Error(
-                        'Barangay boundaries were not a FeatureCollection',
-                    );
-                }
-                return data;
-            }),
+            PILOT_REGION_ORDER.map(loadRegionBoundaries),
         ).then((collections) => ({
             type: 'FeatureCollection',
             features: collections.flatMap((collection) => collection.features),
@@ -84,7 +100,7 @@ export function barangayBoundariesForCity(
 export function loadBarangayBoundaries(city: string): Promise<BarangayBoundaries> {
     const existing = cityBoundaryPromises.get(city);
     if (existing) return existing;
-    const promise = loadAllNcrBoundaries().then((all) =>
+    const promise = loadRegionBoundaries(regionForCity(city) ?? 'ncr').then((all) =>
         barangayBoundariesForCity(all, city),
     );
     cityBoundaryPromises.set(city, promise);

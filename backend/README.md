@@ -100,6 +100,13 @@ If the database has none, it serves the bundled snapshot from
 `app/data/hotspots_qc_latest.json` remains as a Quezon City compatibility
 alias. Unsupported LGUs return 404. There is no mock hotspot fallback.
 
+`/api/hotspots/overview` returns the same newest snapshot for all 32 LGUs in
+one compact payload (summary plus barangay rows as arrays, column order in
+`row_fields`). The Heat Map overview uses it instead of 32 `latest` requests
+and falls back to those when the endpoint is missing. Both endpoints are
+cacheable for five minutes, so a refreshed snapshot can take a few minutes to
+appear.
+
 Refresh from `backend/`:
 
 ```bash
@@ -199,6 +206,7 @@ All routes are mounted under `/api`.
 | POST   | /api/auth/logout | – | Invalidates the session and clears the cookie |
 | GET    | /api/auth/me | – | Current authenticated user (401 if none) |
 | GET    | /api/health | - | Service health check |
+| GET    | /api/hotspots/overview | - | Compact newest snapshots for all pilot LGUs (Heat Map overview) |
 | GET    | /api/hotspots/latest?city=Quezon%20City | - | Newest real hotspot snapshot (DB, else bundled JSON) |
 | GET    | /api/preferences | ✓ | Get the current user's preferences |
 | PUT    | /api/preferences | ✓ | Update the current user's preferences |

@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import DashboardLayout from './components/layout/DashboardLayout';
 import RequireAuth from './auth/RequireAuth';
+import { AuthCardSkeleton, LandingSkeleton } from './components/common/Skeleton';
 
 const Landing = lazy(() => import('./pages/Landing'));
 const Login = lazy(() => import('./pages/Login'));
@@ -14,11 +15,8 @@ const VerifyEmailChange = lazy(() => import('./pages/VerifyEmailChange'));
 const PublicVerify = lazy(() => import('./pages/PublicVerify'));
 
 function PageLoader() {
-    return (
-        <div className="flex h-screen items-center justify-center text-sm text-[#888]">
-            Loading…
-        </div>
-    );
+    const { pathname } = useLocation();
+    return pathname === '/' ? <LandingSkeleton /> : <AuthCardSkeleton />;
 }
 
 function ProtectedLayout() {

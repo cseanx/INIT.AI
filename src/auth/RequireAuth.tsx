@@ -1,12 +1,18 @@
 import type { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
+import { ShellSkeleton } from '../components/common/Skeleton';
+import { usePreferences } from '../preferences/PreferencesContext';
+import { pageKey } from '../routes';
 import { useAuth } from './AuthContext';
 
 function AuthLoader() {
+    const { pathname } = useLocation();
+    const { preferences } = usePreferences();
     return (
-        <div className="flex h-screen items-center justify-center text-sm text-[#888]">
-            Loading…
-        </div>
+        <ShellSkeleton
+            page={pageKey(pathname)}
+            collapsed={preferences.sidebar_collapsed}
+        />
     );
 }
 

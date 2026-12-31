@@ -77,6 +77,52 @@ def test_serves_bundled_snapshot_for_oriental_mindoro_lgu(client):
     assert len(payload["barangays"]) == 62
 
 
+def test_overview_matches_every_latest_snapshot(client):
+    http, TestingSession = client
+    with TestingSession() as db:
+        for day, digest in ((30, "a" * 64), (31, "b" * 64)):
+            period = f"2026-12-{day - 20}"
+            db.add(
+                HotspotSnapshot(
+                    city="Quezon City",
+                    period_start=period,
+                    period_end=period,
+                    generated_at=datetime(2026, 12, day, tzinfo=timezone.utc),
+                    source="test",
+                    method_version="test-v1",
+                    payload=_pinned_test_payload(period, period, digest),
+                )
+            )
+        db.commit()
+
+    response = http.get("/api/hotspots/overview")
+    assert response.status_code == 200
+    assert "s-maxage" in response.headers["cache-control"]
+    overview = response.json()
+    assert overview["format"] == "atlas-overview-v1"
+    assert len(overview["cities"]) == 32
+
+    for entry in overview["cities"]:
+        latest = http.get(
+            "/api/hotspots/latest", params={"city": entry["city"]}
+        ).json()
+        assert entry["summary"] == latest["summary"]
+        assert entry["meta"]["snapshot_hash"] == latest["meta"]["snapshot_hash"]
+        assert entry["rows"] == [
+            [row.get(field) for field in overview["row_fields"]]
+            for row in latest["barangays"]
+        ]
+    quezon = next(c for c in overview["cities"] if c["city"] == "Quezon City")
+    assert quezon["meta"]["snapshot_hash"] == "b" * 64
+
+
+def test_errors_are_not_cached(client):
+    http, _ = client
+    response = http.get("/api/hotspots/latest", params={"city": "Cebu City"})
+    assert response.status_code == 404
+    assert "cache-control" not in response.headers
+
+
 def test_rejects_city_outside_pilot_areas(client):
     http, _ = client
     response = http.get("/api/hotspots/latest", params={"city": "Cebu City"})

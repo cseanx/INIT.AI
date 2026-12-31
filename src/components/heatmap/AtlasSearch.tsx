@@ -338,7 +338,7 @@ export default function AtlasSearch({
     return (
         <div className="atlas-search-wrap" ref={wrapRef}>
             <div
-                className="atlas-search atlas-glass bento-card bento-card--border-glow"
+                className="atlas-search atlas-glass bento-card"
                 role="search"
             >
                 <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>

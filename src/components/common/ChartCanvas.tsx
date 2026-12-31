@@ -1,11 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import {
     Chart,
-    registerables,
+    LinearScale,
+    LineController,
+    LineElement,
+    PointElement,
+    ScatterController,
+    Tooltip,
     type ChartConfiguration,
 } from 'chart.js';
+import { isLitePerf } from '../../utils/perfTier';
 
-Chart.register(...registerables);
+// Register only what the app draws. A new chart type or plugin (bars, legend,
+// area fill) must be added here, or Chart.js throws when it renders.
+Chart.register(
+    ScatterController,
+    LineController,
+    PointElement,
+    LineElement,
+    LinearScale,
+    Tooltip,
+);
 
 // Chart.js otherwise falls back to a system sans, so axis labels and
 // tooltips read as a different typeface from the rest of the console.
@@ -52,14 +67,22 @@ export default function ChartCanvas({
             if (created) return;
             created = true;
             let chart: Chart | undefined;
+            const lite = isLitePerf();
             try {
-                chart = new Chart(canvas, config);
+                chart = new Chart(
+                    canvas,
+                    lite
+                        ? { ...config, options: { ...config.options, animation: false } }
+                        : config,
+                );
             } catch (err) {
                 console.error(`Chart "${id}" failed to render:`, err);
                 setFailed(true);
                 return;
             }
             chartRef.current = chart;
+            // Low-end devices get the finished chart in a single draw.
+            if (lite) return;
             // The constructor may draw the final frame immediately and skip
             // the animator, so play the entrance on our own terms: cancel
             // pending animation work, wipe the canvas, return elements to

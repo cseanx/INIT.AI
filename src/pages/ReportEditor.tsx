@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import Page from '../components/layout/Page';
 import Card from '../components/common/Card';
+import { DocumentSkeleton } from '../components/common/Skeleton';
 import PanelHead from '../components/common/PanelHead';
 import Toast, { type ToastMessage } from '../components/common/Toast';
 import StellarVerifyPanel from '../components/reports/StellarVerifyPanel';
@@ -199,9 +200,7 @@ export default function ReportEditor() {
         return (
             <Page>
                 <Card>
-                    <div className="flex items-center justify-center gap-[10px] p-[60px_20px] text-sm text-[#888]">
-                        <i className="fa-solid fa-spinner fa-spin text-accent"></i> Loading report…
-                    </div>
+                    <DocumentSkeleton label="Loading report" />
                 </Card>
             </Page>
         );

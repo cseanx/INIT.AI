@@ -47,6 +47,7 @@ import {
 } from './gibsLst';
 import { sampleGibsLstPoint, type GibsLstSample } from './gibsLstSample';
 import { lstRecolorUrl, registerLstRecolorProtocol } from './lstRecolor';
+import { isLitePerf } from '../../utils/perfTier';
 
 // MapLibre needs its worker resolved by the bundler when using a vector style.
 setWorkerUrl(workerUrl);
@@ -565,6 +566,8 @@ export default function MapView({
             maxPitch: 0,
             renderWorldCopies: false,
             trackResize: true,
+            // Fewer pixels and no symbol cross-fades on low-end devices.
+            ...(isLitePerf() ? { pixelRatio: 1, fadeDuration: 0 } : {}),
         });
         mapRef.current = map;
 

@@ -1,7 +1,7 @@
 import type { StatCardData } from '../../types';
 import { STAT_ICON_TONES, TREND_TONES } from '../../utils/toneClasses';
 import InfoPopover from '../common/InfoPopover';
-import { useBentoFx } from '../common/BentoCard';
+import { BENTO_STYLE } from '../common/BentoCard';
 
 const CARD_CLASSES =
     'flex flex-col rounded-[20px] border border-white/8 bg-white/5 p-[18px] backdrop-blur-2xl sm:rounded-[22px] sm:p-[22px]';
@@ -19,10 +19,8 @@ export default function StatCard({
     stat: StatCardData;
     className?: string;
 }) {
-    const { ref, className: bentoClassName, style } = useBentoFx({ particleCount: 0 });
-
     return (
-        <div ref={ref} style={style} className={`${CARD_CLASSES} ${bentoClassName} ${className}`}>
+        <div style={BENTO_STYLE} className={`${CARD_CLASSES} bento-card ${className}`}>
             <div className="flex min-w-0 items-center gap-3">
                 <span
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] text-[15px] sm:h-11 sm:w-11 sm:rounded-[14px] sm:text-[16px] ${STAT_ICON_TONES[stat.tone]}`}

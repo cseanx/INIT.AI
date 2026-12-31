@@ -42,7 +42,6 @@
         var(--landing-bg);
     filter: blur(34px);
     opacity: 0.72;
-    animation: landing-ambient 34s ease-in-out infinite alternate;
 }
 
 .landing-root::after {
@@ -1054,6 +1053,175 @@
     color: var(--landing-faint);
 }
 
+/* ---------- Instawards band ---------- */
+
+.landing-instawards-band {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    border-top: 1px solid var(--landing-line);
+    border-bottom: 1px solid var(--landing-line);
+    background:
+        radial-gradient(
+            58% 120% at 6% 50%,
+            rgba(126, 19, 42, 0.26),
+            transparent 70%
+        ),
+        radial-gradient(
+            42% 110% at 94% 72%,
+            rgba(255, 45, 85, 0.1),
+            transparent 72%
+        ),
+        linear-gradient(180deg, rgba(20, 13, 16, 0.97), rgba(11, 9, 12, 0.98));
+}
+
+.landing-instawards {
+    position: relative;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 64px 28px 66px;
+}
+
+.landing-instawards-inner {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: clamp(32px, 6vw, 88px);
+    align-items: start;
+}
+
+.landing-instawards-title {
+    margin: 0;
+    font-size: clamp(2rem, 3.45vw, 3.15rem);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    color: var(--landing-ink);
+    text-wrap: balance;
+}
+
+.landing-instawards-title span,
+.landing-instawards-title em {
+    display: block;
+}
+
+.landing-instawards-title em {
+    font-style: normal;
+    color: var(--landing-rose);
+}
+
+.landing-instawards-copy {
+    max-width: 46ch;
+    padding-top: 5px;
+}
+
+.landing-instawards-copy p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--landing-muted);
+    text-wrap: pretty;
+}
+
+.landing-instawards-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 15px;
+    color: #ff9aae;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 85, 119, 0.32);
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.landing-instawards-link i {
+    font-size: 11px;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing-instawards-link:hover,
+.landing-instawards-link:focus-visible {
+    color: #ffffff;
+    border-color: var(--landing-rose);
+}
+
+.landing-instawards-link:hover i,
+.landing-instawards-link:focus-visible i {
+    transform: translate(2px, -2px);
+}
+
+.landing-instawards-cube {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.landing-instawards-cube .instawards-cube-top,
+.landing-instawards-cube .instawards-cube-left,
+.landing-instawards-cube .instawards-cube-right {
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 0.8;
+    stroke-linejoin: round;
+}
+
+.landing-instawards-cube .instawards-cube-edge {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.22);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+}
+
+.landing-instawards-cube--top {
+    top: -38px;
+    right: -26px;
+    width: clamp(96px, 10vw, 140px);
+    filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.42));
+    opacity: 0.92;
+    animation: landing-cube-top 13s ease-in-out infinite alternate;
+}
+
+.landing-instawards-cube--top .instawards-cube-top {
+    fill: #7a1a34;
+}
+
+.landing-instawards-cube--top .instawards-cube-left {
+    fill: #a5284a;
+}
+
+.landing-instawards-cube--top .instawards-cube-right {
+    fill: #350915;
+}
+
+.landing-instawards-cube--bottom {
+    right: clamp(48px, 10%, 148px);
+    bottom: -12px;
+    width: clamp(58px, 6vw, 82px);
+    filter:
+        drop-shadow(0 0 26px rgba(255, 45, 85, 0.45))
+        drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
+    animation: landing-cube-bottom 9s ease-in-out infinite alternate;
+}
+
+.landing-instawards-cube--bottom .instawards-cube-top {
+    fill: #ffb067;
+}
+
+.landing-instawards-cube--bottom .instawards-cube-left {
+    fill: #ff5577;
+}
+
+.landing-instawards-cube--bottom .instawards-cube-right {
+    fill: #c21b44;
+}
+
 /* ---------- Evidence & limits ---------- */
 
 .landing-evidence-grid {
@@ -1419,12 +1587,56 @@
 
 /* ---------- Motion ---------- */
 
-@keyframes landing-ambient {
+/* Lite tier: the map keeps its data and hover states, minus the looping
+   overlays and per-path transitions (142 SVG paths repaint on layer change). */
+html[data-perf='lite'] .landing-root .landing-field.glass-panel,
+html[data-perf='lite'] .landing-root .landing-proof-card.glass-panel {
+    background: rgba(20, 17, 20, 0.92);
+}
+
+html[data-perf='lite'] .landing-header {
+    background: rgba(9, 7, 9, 0.98);
+}
+
+html[data-perf='lite'] .landing-map-scan {
+    display: none;
+}
+
+html[data-perf='lite'] .landing-map-ping {
+    animation: none;
+}
+
+html[data-perf='lite'] .landing-map-path {
+    animation: none;
+    opacity: 1;
+    transition: none;
+}
+
+html[data-perf='lite'] .landing-map-path:hover,
+html[data-perf='lite'] .landing-map-path.is-selected,
+html[data-perf='lite'] .landing-map-outline {
+    filter: none;
+}
+
+html[data-perf='lite'] .landing-instawards-cube {
+    animation: none;
+}
+
+@keyframes landing-cube-top {
     from {
-        transform: translate3d(-1.2%, -0.8%, 0) scale(1.02);
+        transform: translate3d(0, 0, 0) rotate(8deg);
     }
     to {
-        transform: translate3d(1.2%, 0.8%, 0) scale(1.05);
+        transform: translate3d(-9px, 13px, 0) rotate(14deg);
+    }
+}
+
+@keyframes landing-cube-bottom {
+    from {
+        transform: translate3d(0, 0, 0) rotate(-7deg);
+    }
+    to {
+        transform: translate3d(5px, -11px, 0) rotate(-2deg);
     }
 }
 
@@ -1546,6 +1758,33 @@
 
     .landing-proof-copy {
         max-width: 660px;
+    }
+
+    .landing-instawards {
+        padding: 52px 20px 54px;
+    }
+
+    .landing-instawards-inner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+    }
+
+    .landing-instawards-copy {
+        max-width: 54ch;
+        padding-top: 0;
+    }
+
+    .landing-instawards-cube--top {
+        top: -26px;
+        right: -20px;
+        width: 92px;
+    }
+
+    .landing-instawards-cube--bottom {
+        right: 22px;
+        bottom: -10px;
+        width: 56px;
+        opacity: 0.8;
     }
 
     .landing-roles-grid {
@@ -1774,6 +2013,29 @@
         font-size: 13.5px;
     }
 
+    .landing-instawards {
+        padding: 46px 20px 48px;
+    }
+
+    .landing-instawards-title {
+        font-size: clamp(2rem, 9vw, 2.7rem);
+    }
+
+    .landing-instawards-copy p {
+        font-size: 14px;
+    }
+
+    .landing-instawards-cube--top {
+        top: -18px;
+        right: -16px;
+        width: 70px;
+        opacity: 0.65;
+    }
+
+    .landing-instawards-cube--bottom {
+        display: none;
+    }
+
     .landing-closer {
         padding: 64px 0 62px;
     }
@@ -1792,7 +2054,6 @@
         scroll-behavior: auto;
     }
 
-    .landing-root::before,
     .landing-title-line > span,
     .landing-lede,
     .landing-actions,
@@ -1800,8 +2061,13 @@
     .landing-field,
     .landing-map-path,
     .landing-map-ping,
-    .landing-map-scan {
+    .landing-map-scan,
+    .landing-instawards-cube {
         animation: none !important;
+    }
+
+    .landing-instawards-cube {
+        transform: none !important;
     }
 
     .landing-title-line > span,

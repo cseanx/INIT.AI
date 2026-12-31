@@ -1,0 +1,108 @@
+/* ==========================
+   RENDERING TIER
+   `<html data-perf="full|lite">` decides whether the UI pays for frosted
+   glass and looping decoration. The first decision is made by the inline
+   script in index.html (before first paint) from device hints. Browsers that
+   expose no hints (Safari, Firefox) and machines with a weak GPU behind a
+   capable CPU are caught here instead, by measuring real frame times.
+
+   Support override: localStorage.initai_perf = 'lite' | 'full'.
+========================== */
+
+const FORCE_KEY = 'initai_perf';
+/** Session-scoped so one bad session (battery saver) is not permanent. */
+const AUTO_KEY = 'initai_perf_auto';
+
+const SAMPLE_FRAMES = 40;
+/** Median frame time above this is under ~33 fps: visibly janky. */
+const JANK_MEDIAN_MS = 30;
+/** Stop measuring once a device has proven itself. */
+const CLEAN_WINDOWS_TO_STOP = 5;
+const SCROLL_TAIL_MS = 400;
+const FIRST_SAMPLE_DELAY_MS = 3000;
+const FIRST_SAMPLE_MS = 2000;
+
+export function isLitePerf(): boolean {
+    return (
+        typeof document !== 'undefined' &&
+        document.documentElement.dataset.perf === 'lite'
+    );
+}
+
+/** Median, not mean: one long task must not demote a healthy device. */
+export function isSustainedJank(frameTimes: number[]): boolean {
+    if (frameTimes.length < SAMPLE_FRAMES) return false;
+    const sorted = [...frameTimes].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)] > JANK_MEDIAN_MS;
+}
+
+function demote(): void {
+    document.documentElement.dataset.perf = 'lite';
+    try {
+        sessionStorage.setItem(AUTO_KEY, 'lite');
+    } catch {
+        /* storage unavailable - the choice still applies to this page */
+    }
+}
+
+/**
+ * Measure frame times shortly after load and while the user scrolls, and drop
+ * to the lite tier when they stay slow. Idle static pages are not sampled:
+ * they always look fast because nothing repaints.
+ */
+export function watchFrameRate(): void {
+    if (isLitePerf()) return;
+    try {
+        if (localStorage.getItem(FORCE_KEY) === 'full') return;
+    } catch {
+        /* storage unavailable */
+    }
+
+    let samples: number[] = [];
+    let cleanWindows = 0;
+    let frame = 0;
+    let last = 0;
+    let until = 0;
+
+    const stop = () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener('scroll', onScroll, true);
+    };
+    const tick = (now: number) => {
+        const delta = now - last;
+        // A gap over a second is a suspended tab, not a slow frame.
+        if (last && delta < 1000) samples.push(delta);
+        last = now;
+        if (samples.length >= SAMPLE_FRAMES) {
+            if (isSustainedJank(samples)) {
+                demote();
+                stop();
+                return;
+            }
+            samples = [];
+            cleanWindows += 1;
+            if (cleanWindows >= CLEAN_WINDOWS_TO_STOP) {
+                stop();
+                return;
+            }
+        }
+        frame = now < until ? requestAnimationFrame(tick) : 0;
+    };
+    const sampleFor = (ms: number) => {
+        until = performance.now() + ms;
+        if (frame) return;
+        last = 0;
+        frame = requestAnimationFrame(tick);
+    };
+    function onScroll() {
+        sampleFor(SCROLL_TAIL_MS);
+    }
+
+    // Capture: the app scrolls inside containers, and scroll does not bubble.
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.setTimeout(() => {
+        if (cleanWindows < CLEAN_WINDOWS_TO_STOP && !isLitePerf()) {
+            sampleFor(FIRST_SAMPLE_MS);
+        }
+    }, FIRST_SAMPLE_DELAY_MS);
+}

@@ -14,8 +14,6 @@
     --animate-float: float linear infinite;
     --animate-glow-one: moveOne 12s infinite alternate ease-in-out;
     --animate-glow-two: moveTwo 15s infinite alternate ease-in-out;
-    /* Ambient drift is the slowest motion on the page. */
-    --animate-ambient: ambientGlow 44s ease-in-out infinite alternate;
     --animate-status-pulse: statusPulse 2s infinite;
     --animate-status-pulse-fast: statusPulse 1.6s infinite;
     --animate-view-in: viewIn 0.35s ease;
@@ -49,15 +47,6 @@
         }
         to {
             transform: translate(-150px, -120px);
-        }
-    }
-
-    @keyframes ambientGlow {
-        from {
-            transform: translate3d(-1.4%, -1%, 0) scale(1.02);
-        }
-        to {
-            transform: translate3d(1.4%, 1%, 0) scale(1.05);
         }
     }
 
@@ -131,7 +120,8 @@
    AMBIENT FIELD — BLURRED RED SCENE + STRUCTURE
    Layer 0 (this block) is the background scene the glass frosts:
      near-black #0b0b0d base + 4 large, soft crimson/wine radial blobs,
-     blur(40px), ~0.55 opacity, slow transform-only drift.
+     blur(40px), ~0.55 opacity. Deliberately static: every glass card
+     samples this layer, so animating it re-blurs the whole page each frame.
    Layer 1 (.app::after) carries the isotherm contours + grain finish.
 ========================== */
 
@@ -152,7 +142,6 @@
         #0b0b0d;
     filter: blur(40px);
     opacity: .45;
-    animation: var(--animate-ambient);
     pointer-events: none;
     z-index: -1;
 }
@@ -189,12 +178,6 @@
     box-shadow: 0 14px 36px rgba(0, 0, 0, .32);
     backdrop-filter: blur(24px) saturate(120%);
     -webkit-backdrop-filter: blur(24px) saturate(120%);
-}
-
-/* Hover stays a whisper of crimson, never a painted edge. */
-.glass-panel.bento-card--border-glow::after,
-.bento-card.bento-card--border-glow::after {
-    opacity: .55;
 }
 
 [data-theme='light'] .glass-panel,
@@ -1127,7 +1110,7 @@ nav a span,
 ========================== */
 
 .particle {
-    @apply animate-float absolute rounded-full bg-white/25;
+    @apply animate-float pointer-events-none absolute z-[100] rounded-full bg-white/25;
 }
 
 /* ==========================
@@ -1835,11 +1818,6 @@ p {
 
 /* Respect the OS motion preference: keep state meaning, drop decoration. */
 @media (prefers-reduced-motion: reduce) {
-    .app::before,
-    .app::after {
-        animation: none !important;
-    }
-
     .animate-view-in,
     [class*='animate-'] {
         animation: none !important;
@@ -1853,7 +1831,6 @@ p {
         animation-duration: 0.01ms !important;
     }
 
-    .global-spotlight,
     .particle {
         display: none !important;
     }
@@ -2093,6 +2070,116 @@ html[data-theme='light'] {
 
 [data-theme='light'] .hero-demo-note i {
     color: #b03048;
+}
+
+/* ==========================
+   LITE RENDERING TIER (low-end devices)
+   Set as <html data-perf="lite"> by index.html / utils/perfTier.ts. Backdrop
+   blur is the most expensive thing this UI draws, so the lite tier swaps
+   frost for denser fills of the same hue and drops looping decoration.
+   Layout, colour, and every state signal stay identical.
+========================== */
+
+html[data-perf='lite'] *,
+html[data-perf='lite'] ::before,
+html[data-perf='lite'] ::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html[data-perf='lite'] .glass-panel,
+html[data-perf='lite'] .bento-card,
+html[data-perf='lite'] .sidebar,
+html[data-perf='lite'] .background main > section {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(255, 255, 255, .012)),
+        rgba(20, 16, 18, .88);
+}
+
+html[data-perf='lite'][data-theme='light'] .glass-panel,
+html[data-perf='lite'][data-theme='light'] .bento-card,
+html[data-perf='lite'][data-theme='light'] .sidebar,
+html[data-perf='lite'][data-theme='light'] .background main > section {
+    background: rgba(253, 251, 249, .93);
+}
+
+/* Glass that floats over live content needs to be nearly opaque. */
+html[data-perf='lite'] .atlas.keep-dark .bento-card,
+html[data-perf='lite'] .atlas .atlas-city-label {
+    background: rgba(18, 16, 17, .94);
+}
+
+html[data-perf='lite'] .sidebar.atlas-sidebar {
+    background: rgb(18, 16, 17);
+}
+
+html[data-perf='lite'][data-theme='light'] .sidebar.atlas-sidebar {
+    background: rgb(250, 247, 244);
+}
+
+@media (max-width: 899px) {
+    html[data-perf='lite'] .sidebar {
+        background: rgb(18, 16, 17);
+    }
+
+    html[data-perf='lite'][data-theme='light'] .sidebar {
+        background: rgb(250, 247, 244);
+    }
+}
+
+html[data-perf='lite'] .particle {
+    display: none;
+}
+
+html[data-perf='lite'] .animate-glow-one,
+html[data-perf='lite'] .animate-glow-two,
+html[data-perf='lite'] [class*='animate-ping'],
+html[data-perf='lite'] [class*='animate-pulse'] {
+    animation: none;
+}
+
+/* ==========================
+   SKELETONS
+   One opacity animation on the wrapper, never one per bar. The short delay
+   keeps cached pages from flashing a placeholder.
+========================== */
+
+@keyframes skeleton-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes skeleton-pulse {
+    50% {
+        opacity: .65;
+    }
+}
+
+.skeleton-group {
+    animation:
+        skeleton-in 160ms ease-out 120ms both,
+        skeleton-pulse 1.8s ease-in-out 600ms infinite;
+}
+
+/* Card surface without the backdrop blur, so waiting never costs frames. */
+.skeleton-panel {
+    background: rgba(20, 16, 18, .82);
+}
+
+[data-theme='light'] .skeleton-panel {
+    background: rgba(253, 251, 249, .93);
+}
+
+html[data-perf='lite'] .skeleton-group {
+    animation: skeleton-in 160ms ease-out 120ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-group,
+    html[data-perf='lite'] .skeleton-group {
+        animation: none;
+    }
 }
 
 /* Print-only proof certificate on /verify: white archival sheet, interactive

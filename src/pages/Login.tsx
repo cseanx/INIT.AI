@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Particles from '../components/common/Particles';
+import { AuthCardSkeleton } from '../components/common/Skeleton';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError, api } from '../services/api';
 import { useStellarNetwork } from '../services/stellar/NetworkContext';
@@ -62,7 +63,7 @@ export default function Login() {
     }, [cooldown > 0]);
 
     if (loading) {
-        return null;
+        return <AuthCardSkeleton />;
     }
     if (user) {
         return <Navigate to="/dashboard" replace />;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CopyButton from '../common/CopyButton';
+import { RowsSkeleton } from '../common/Skeleton';
 import { api } from '../../services/api';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
@@ -398,7 +399,7 @@ export default function WalletLinkCard({
             ) : null}
 
             {loading ? (
-                <p className="text-[12.5px] text-[#888]">Loading linked wallets…</p>
+                <RowsSkeleton label="Loading linked wallets" rows={2} media={false} />
             ) : wallets.length === 0 ? (
                 <p className="text-[12.5px] leading-relaxed text-[#888]">
                     No linked wallets yet. A wallet is linked automatically the first time you
