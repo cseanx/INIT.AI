@@ -9,10 +9,7 @@ This five-minute tour takes you from sign-in to the core INIT.AI workflow. You d
 
 Go to [www.initai.site](https://www.initai.site). You will land on the sign-in screen.
 
-- Enter your email and password, **or**
-- Choose one of the three **Demo access** buttons: **Admin**, **Analyst**, or **Coordinator**.
-
-The demo buttons sign you in instantly with a sample LGU account. See [Demo roles & access](/docs/roles-and-demo/) for what each role represents.
+Enter your email and password. New here? Select **Create account** below the form, then open the verification link sent to your email. See [Roles & access](/docs/roles-and-demo/) for what each role represents.
 
 ## 2. Confirm your selected LGU
 

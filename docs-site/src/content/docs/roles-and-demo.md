@@ -1,6 +1,6 @@
 ---
-title: Demo roles & access
-description: Understand the three LGU roles, use demo access, create an account, and manage your sign-in details.
+title: Roles & access
+description: Understand the three LGU roles, create an account, and manage your sign-in details.
 ---
 
 INIT.AI is designed for three LGU roles. In this prototype, the role label describes your organizational responsibility; screens are not locked by role.
@@ -12,16 +12,6 @@ INIT.AI is designed for three LGU roles. In this prototype, the role label descr
 | **LGU Administrator** | Citywide picture, priority hotspots, reports, and directing response. In production this role is invitation-only. |
 | **Climate Analyst** | Heat map, hotspot, canopy, mitigation, and report analysis; composes reports that can be attested. |
 | **Field Coordinator** | Barangay-level conditions, maps, and advisories used in the field. |
-
-## Demo access
-
-The sign-in screen includes three one-tap demo buttons:
-
-- **Admin:** signs in as the LGU Administrator demo account.
-- **Analyst:** signs in as the Climate Analyst demo account.
-- **Coordinator:** signs in as the Field Coordinator demo account.
-
-Use them to explore the full workspace without creating an account. Demo accounts share the same visible workspace in this prototype, so switch roles only when you want to see a different name, role label, or starting context.
 
 ## Creating an account
 

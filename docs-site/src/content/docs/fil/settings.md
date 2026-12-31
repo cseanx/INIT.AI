@@ -45,5 +45,5 @@ Ipinapakita ng huling card ang bersyon ng app (**v0.1 Prototype**), developer cr
 
 ## Mga kaugnay na pahina
 
-- [Mga demo role at pag-access](/docs/fil/roles-and-demo/): paggawa ng account at tulong sa sign-in.
+- [Mga role at pag-access](/docs/fil/roles-and-demo/): paggawa ng account at tulong sa sign-in.
 - [Mga pangunahing kaalaman sa workspace](/docs/fil/workspace-basics/): paano nakakaapekto ang tema at sidebar sa workspace.

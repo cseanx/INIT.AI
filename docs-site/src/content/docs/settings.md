@@ -45,5 +45,5 @@ The final card shows the app version (**v0.1 Prototype**), the developer credit,
 
 ## Related pages
 
-- [Demo roles & access](/docs/roles-and-demo/): account creation and sign-in help.
+- [Roles & access](/docs/roles-and-demo/): account creation and sign-in help.
 - [Workspace basics](/docs/workspace-basics/): how the theme and sidebar affect the workspace.

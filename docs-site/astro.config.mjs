@@ -70,8 +70,8 @@ export default defineConfig({
                             slug: 'workspace-basics',
                         },
                         {
-                            label: 'Demo roles & access',
-                            translations: { fil: 'Mga demo role at pag-access' },
+                            label: 'Roles & access',
+                            translations: { fil: 'Mga role at pag-access' },
                             slug: 'roles-and-demo',
                         },
                     ],

@@ -9,10 +9,7 @@ Dadalahin ka ng limang minutong tour na ito mula sa sign-in hanggang sa mga pang
 
 Pumunta sa [www.initai.site](https://www.initai.site). Mapupunta ka sa sign-in screen.
 
-- Ilagay ang iyong email at password, **o**
-- Pumili sa tatlong **Demo access** button: **Admin**, **Analyst**, o **Coordinator**.
-
-Awtomatikong magsi-sign in ang mga demo button gamit ang sample LGU account. Tingnan ang [Mga demo role at pag-access](/docs/fil/roles-and-demo/) para malaman kung ano ang kinakatawan ng bawat role.
+Ilagay ang iyong email at password. Bago ka pa lang? Piliin ang **Create account** sa ibaba ng form, saka buksan ang verification link na ipinadala sa email mo. Tingnan ang [Mga role at pag-access](/docs/fil/roles-and-demo/) para malaman kung ano ang kinakatawan ng bawat role.
 
 ## 2. Tiyaking nakapili ng LGU
 

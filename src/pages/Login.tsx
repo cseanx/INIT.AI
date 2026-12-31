@@ -11,30 +11,6 @@ import { NOINDEX_ROBOTS, usePageSeo } from '../hooks/usePageSeo';
 const INPUT_CLASSES =
     'w-full rounded-[14px] border border-white/8 bg-white/[.04] p-[15px] text-[16px] text-white outline-none transition duration-300 focus:border-primary focus:shadow-[0_0_25px_rgba(var(--accent-glow),.25)]';
 
-const DEMO_ROLES = [
-    {
-        role: 'LGU Administrator',
-        short: 'Admin',
-        email: 'admin@init.ai',
-        password: 'admin123',
-        icon: 'fa-user-tie',
-    },
-    {
-        role: 'Climate Analyst',
-        short: 'Analyst',
-        email: 'analyst@init.ai',
-        password: 'analyst123',
-        icon: 'fa-chart-line',
-    },
-    {
-        role: 'Field Coordinator',
-        short: 'Coordinator',
-        email: 'coordinator@init.ai',
-        password: 'coordinator123',
-        icon: 'fa-person-walking',
-    },
-] as const;
-
 export default function Login() {
     const navigate = useNavigate();
     const { config } = useStellarNetwork();
@@ -42,7 +18,6 @@ export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loggingIn, setLoggingIn] = useState(false);
-    const [demoRole, setDemoRole] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [info, setInfo] = useState<string | null>(null);
     const [cooldown, setCooldown] = useState(0);
@@ -69,8 +44,6 @@ export default function Login() {
         return <Navigate to="/dashboard" replace />;
     }
 
-    const busy = loggingIn || demoRole !== null;
-
     function describeError(err: unknown): string {
         if (err instanceof ApiError && err.status === 429 && err.retryAfter) {
             setCooldown(err.retryAfter);
@@ -85,7 +58,7 @@ export default function Login() {
 
     async function handleLogin(e: FormEvent) {
         e.preventDefault();
-        if (busy || cooldown > 0) return;
+        if (loggingIn || cooldown > 0) return;
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailPattern.test(email.trim())) {
             setError('Enter a valid email address');
@@ -101,21 +74,6 @@ export default function Login() {
         } catch (err) {
             setError(describeError(err));
             setLoggingIn(false);
-        }
-    }
-
-    async function handleDemoLogin(account: (typeof DEMO_ROLES)[number]) {
-        if (busy || cooldown > 0) return;
-        setDemoRole(account.role);
-        setError(null);
-        setInfo(null);
-        setShowResend(false);
-        try {
-            await login(account.email, account.password);
-            navigate('/dashboard', { replace: true });
-        } catch (err) {
-            setError(describeError(err));
-            setDemoRole(null);
         }
     }
 
@@ -243,7 +201,7 @@ export default function Login() {
                         <button
                             id="loginBtn"
                             type="submit"
-                            disabled={busy || cooldown > 0}
+                            disabled={loggingIn || cooldown > 0}
                             className="mt-1 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[14px] text-[15px] font-semibold text-white transition duration-300 hover:-translate-y-[2px] hover:shadow-[0_10px_35px_rgba(var(--accent-glow),.45)] disabled:cursor-not-allowed disabled:opacity-70"
                         >
                             {loggingIn ? (
@@ -258,33 +216,6 @@ export default function Login() {
                             )}
                         </button>
                     </form>
-
-                    <div className="mt-6 border-t border-white/8 pt-4">
-                        <p className="mb-2 text-[12px] font-semibold uppercase tracking-[.08em] text-[#999]">
-                            Demo access
-                        </p>
-                        <div className="grid grid-cols-3 gap-2">
-                            {DEMO_ROLES.map((account) => (
-                                <button
-                                    key={account.role}
-                                    type="button"
-                                    onClick={() => void handleDemoLogin(account)}
-                                    disabled={busy || cooldown > 0}
-                                    title={`Sign in as ${account.role} (${account.email})`}
-                                    className="flex min-h-[52px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[12px] border border-white/10 bg-white/[.04] px-2 py-2 text-[12px] font-semibold text-[#ddd] transition hover:border-[rgba(var(--accent-glow),.4)] hover:bg-white/8 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    <i
-                                        className={`fa-solid ${
-                                            demoRole === account.role
-                                                ? 'fa-spinner fa-spin'
-                                                : account.icon
-                                        } text-[13px] text-accent`}
-                                    ></i>
-                                    {demoRole === account.role ? 'Signing in…' : account.short}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
 
                     <p className="mt-5 text-center text-[13px] text-[#9f9f9f]">
                         Don&apos;t have an account?{' '}
