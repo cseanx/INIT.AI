@@ -231,42 +231,6 @@ function compactNumber(value: number | null): string {
     return value.toLocaleString('en-US');
 }
 
-function FacetedCube({ className }: { className: string }) {
-    return (
-        <svg
-            viewBox="0 0 120 120"
-            className={className}
-            aria-hidden="true"
-            focusable="false"
-        >
-            <polygon
-                points="60,6 108,33 60,60 12,33"
-                className="instawards-cube-top"
-            />
-            <polygon
-                points="108,33 108,87 60,114 60,60"
-                className="instawards-cube-right"
-            />
-            <polygon
-                points="12,33 60,60 60,114 12,87"
-                className="instawards-cube-left"
-            />
-            <polyline
-                points="60,6 60,60 108,33"
-                className="instawards-cube-edge"
-            />
-            <polyline
-                points="60,60 12,33"
-                className="instawards-cube-edge"
-            />
-            <polyline
-                points="60,60 60,114"
-                className="instawards-cube-edge"
-            />
-        </svg>
-    );
-}
-
 export default function Landing() {
     const { user, loading } = useAuth();
     const [layer, setLayer] = useState<LayerKey>('heat');
@@ -663,13 +627,25 @@ export default function Landing() {
 
                 <div className="landing-source-band">
                     <div className="landing-wrap landing-source-inner">
-                        <span className="landing-source-label">Built from</span>
-                        <div className="landing-source-grid">
-                            {SOURCES.map((source) => (
-                                <span key={source.name} className="landing-source-item">
-                                    {source.name}
-                                </span>
-                            ))}
+                        <div className="landing-source-marquee">
+                            <div className="landing-source-track">
+                                {[0, 1].map((copy) => (
+                                    <div
+                                        key={copy}
+                                        className="landing-source-group"
+                                        aria-hidden={copy === 1 ? true : undefined}
+                                    >
+                                        {SOURCES.map((source) => (
+                                            <span
+                                                key={`${copy}-${source.name}`}
+                                                className="landing-source-item"
+                                            >
+                                                {source.name}
+                                            </span>
+                                        ))}
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -860,47 +836,6 @@ export default function Landing() {
                         </div>
                         </div>
                     </section>
-                </div>
-
-                <div className="landing-instawards-band">
-                    <section
-                        className="landing-instawards"
-                        aria-labelledby="instawards-title"
-                    >
-                        <div className="landing-instawards-inner landing-reveal">
-                            <h2
-                                id="instawards-title"
-                                className="landing-instawards-title"
-                            >
-                                <span>INIT.AI is part of the</span>
-                                <em>Stellar Instawards.</em>
-                            </h2>
-                            <div className="landing-instawards-copy">
-                                <p>
-                                    Instawards are small grants from the Stellar
-                                    Community Fund for early builders, offered
-                                    through local Stellar Ambassador Chapters.
-                                </p>
-                                <a
-                                    href="https://stellar.gitbook.io/scf-handbook/scf-awards/instawards"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="landing-instawards-link"
-                                >
-                                    About Instawards
-                                    <i
-                                        className="fa-solid fa-arrow-up-right-from-square"
-                                        aria-hidden="true"
-                                    ></i>
-                                </a>
-                            </div>
-                        </div>
-                        <FacetedCube className="landing-instawards-cube landing-instawards-cube--top" />
-                        <FacetedCube className="landing-instawards-cube landing-instawards-cube--bottom" />
-                    </section>
-                </div>
-
-                <div className="landing-wrap">
                     <section
                         id="evidence"
                         className="landing-section landing-evidence"
@@ -1084,6 +1019,81 @@ export default function Landing() {
                         </div>
                     </div>
                 </section>
+
+                <div className="landing-instawards-band">
+                    <section
+                        className="landing-instawards"
+                        aria-labelledby="instawards-title"
+                    >
+                        <div className="landing-instawards-inner landing-reveal">
+                            <div className="landing-instawards-lead">
+                                <h2
+                                    id="instawards-title"
+                                    className="landing-instawards-title"
+                                >
+                                    <span>INIT.AI is part of the</span>
+                                    <em>Stellar Instawards.</em>
+                                </h2>
+                                <div
+                                    className="landing-instawards-lockup"
+                                    aria-label="INIT.AI and Stellar"
+                                >
+                                    <span className="landing-lockup-brand">
+                                        <img
+                                            src="/assets/images/logo.svg"
+                                            alt=""
+                                            width={44}
+                                            height={44}
+                                            className="landing-lockup-mark"
+                                        />
+                                        <span className="landing-lockup-wordmark">
+                                            INIT.AI
+                                        </span>
+                                    </span>
+                                    <span
+                                        className="landing-lockup-x"
+                                        aria-hidden="true"
+                                    >
+                                        ×
+                                    </span>
+                                    <img
+                                        src="/assets/images/stellar-logo.svg"
+                                        alt="Stellar"
+                                        width={124}
+                                        height={30}
+                                        className="landing-lockup-stellar"
+                                    />
+                                </div>
+                            </div>
+                            <div className="landing-instawards-copy">
+                                <p>
+                                    Instawards are small grants from the Stellar
+                                    Community Fund for early builders, offered
+                                    through local Stellar Ambassador Chapters.
+                                </p>
+                                <a
+                                    href="https://stellar.gitbook.io/scf-handbook/scf-awards/instawards"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="landing-instawards-link"
+                                >
+                                    About Instawards
+                                    <i
+                                        className="fa-solid fa-arrow-up-right-from-square"
+                                        aria-hidden="true"
+                                    ></i>
+                                </a>
+                                <p className="landing-instawards-legal">
+                                    “Stellar” is a trademark of the Stellar
+                                    Development Foundation. INIT.AI is an
+                                    independent project, not affiliated with,
+                                    sponsored or endorsed by the Stellar
+                                    Development Foundation.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
             </main>
 
             <footer className="landing-footer">
