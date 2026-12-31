@@ -99,6 +99,42 @@ CITY_SLUGS: dict[str, str] = {
 }
 PILOT_CITIES: tuple[str, ...] = tuple(CITY_SLUGS)
 
+# Official PSGC codes, as carried by each snapshot.
+CITY_PSGC: dict[str, str] = {
+    "Caloocan": "1380100000",
+    "Las Piñas": "1380200000",
+    "Makati": "1380300000",
+    "Malabon": "1380400000",
+    "Mandaluyong": "1380500000",
+    "Manila": "1380600000",
+    "Marikina": "1380700000",
+    "Muntinlupa": "1380800000",
+    "Navotas": "1380900000",
+    "Parañaque": "1381000000",
+    "Pasay": "1381100000",
+    "Pasig": "1381200000",
+    "Pateros": "1381701000",
+    "Quezon City": "1381300000",
+    "San Juan": "1381400000",
+    "Taguig": "1381500000",
+    "Valenzuela": "1381600000",
+    "Baco": "1705201000",
+    "Bansud": "1705202000",
+    "Bongabong": "1705203000",
+    "Bulalacao": "1705204000",
+    "Calapan City": "1705205000",
+    "Gloria": "1705206000",
+    "Mansalay": "1705207000",
+    "Naujan": "1705208000",
+    "Pinamalayan": "1705209000",
+    "Pola": "1705210000",
+    "Puerto Galera": "1705211000",
+    "Roxas": "1705212000",
+    "San Teodoro": "1705213000",
+    "Socorro": "1705214000",
+    "Victoria": "1705215000",
+}
+
 CITY_REGION: dict[str, str] = {
     **{city: "ncr" for city in NCR_CITY_SLUGS},
     **{city: "oriental-mindoro" for city in ORIENTAL_MINDORO_CITY_SLUGS},
@@ -151,6 +187,12 @@ def is_oriental_mindoro_city(city: str | None) -> bool:
 
 def is_pilot_city(city: str | None) -> bool:
     return bool(city) and city in CITY_SLUGS
+
+
+def place_filter(model, city: str):
+    """Match stored rows for a city by its code, or by name if it has none."""
+    code = CITY_PSGC.get(city)
+    return model.city_psgc == code if code else model.city == city
 
 
 def slug_for_city(city: str) -> str | None:

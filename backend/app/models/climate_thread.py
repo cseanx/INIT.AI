@@ -5,12 +5,13 @@ from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.place import PlaceCoded
 
 if TYPE_CHECKING:
     from app.models.user import User
 
 
-class ClimateThread(Base):
+class ClimateThread(PlaceCoded, Base):
     """One persisted Climate Intelligence conversation for one user/city."""
 
     __tablename__ = "climate_threads"

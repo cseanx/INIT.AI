@@ -5,12 +5,13 @@ from sqlalchemy import JSON, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.place import PlaceCoded
 
 if TYPE_CHECKING:
     from app.models.user import User
 
 
-class Report(Base):
+class Report(PlaceCoded, Base):
     """A generated INIT.AI report.
 
     Every field the frontend report builder captures is stored here so

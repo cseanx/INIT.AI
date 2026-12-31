@@ -35,6 +35,7 @@ from app.jobs import canopy_series
 from app.jobs import decision_layers as layers
 from app.jobs import hotspots_qc as qc
 from app.services.pilot_areas import (
+    place_filter,
     CITIES_BY_REGION,
     DATA_DIR,
     LEGACY_QC_PUBLIC_SNAPSHOT,
@@ -580,16 +581,18 @@ def persist_snapshots(
         from sqlalchemy import select
 
         from app.db.base import Base
+        from app.db.ensure import ensure_place_codes
         from app.db.session import SessionLocal, engine
         from app.models import HotspotSnapshot
 
         Base.metadata.create_all(engine)
+        ensure_place_codes(engine)
         with SessionLocal() as db:
             for payload in payloads.values():
                 meta = payload["meta"]
                 existing = db.scalar(
                     select(HotspotSnapshot).where(
-                        HotspotSnapshot.city == meta["city"],
+                        place_filter(HotspotSnapshot, meta["city"]),
                         HotspotSnapshot.period_start == meta["period_start"],
                         HotspotSnapshot.method_version == meta["method_version"],
                     )

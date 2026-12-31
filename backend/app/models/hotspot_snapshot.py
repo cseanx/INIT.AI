@@ -4,9 +4,10 @@ from sqlalchemy import DateTime, JSON, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.models.place import PlaceCoded
 
 
-class HotspotSnapshot(Base):
+class HotspotSnapshot(PlaceCoded, Base):
     """One versioned, real hotspot snapshot for a city.
 
     The payload holds the API/frontend shape (meta + items); the columns make
@@ -16,10 +17,10 @@ class HotspotSnapshot(Base):
     __tablename__ = "hotspot_snapshots"
     __table_args__ = (
         UniqueConstraint(
-            "city",
+            "city_psgc",
             "period_start",
             "method_version",
-            name="uq_hotspot_snapshots_city_period_method",
+            name="uq_hotspot_snapshots_psgc_period_method",
         ),
     )
 

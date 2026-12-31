@@ -42,7 +42,7 @@ from app.services.climate_threads import (
     thread_history,
 )
 from app.services.hotspot_data import PILOT_CITY, add_freshness, load_latest_snapshot
-from app.services.pilot_areas import is_pilot_city
+from app.services.pilot_areas import is_pilot_city, place_filter
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +99,7 @@ def climate_status(
         db.scalar(
             select(func.count())
             .select_from(Report)
-            .where(Report.city == selected_city)
+            .where(place_filter(Report, selected_city))
         )
         or 0
     )
@@ -148,7 +148,7 @@ def climate_mentions(
     reports = list(
         db.scalars(
             select(Report)
-            .where(Report.city == selected_city)
+            .where(place_filter(Report, selected_city))
             .order_by(Report.created_at.desc(), Report.id.desc())
             .limit(100)
         )
@@ -279,7 +279,7 @@ def list_climate_threads(
         .outerjoin(ClimateTurn, ClimateTurn.thread_id == ClimateThread.id)
         .where(
             ClimateThread.user_id == user.id,
-            ClimateThread.city == selected_city,
+            place_filter(ClimateThread, selected_city),
         )
         .group_by(ClimateThread.id)
         .order_by(ClimateThread.updated_at.desc(), ClimateThread.id.desc())

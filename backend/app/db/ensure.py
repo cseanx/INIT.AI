@@ -8,7 +8,9 @@ manual migration step. Alembic migrations (see alembic/) remain the canonical
 source for local development and fresh databases.
 """
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, inspect, text
+
+from app.services.pilot_areas import CITY_PSGC
 
 _REPORTS_ALTERS = [
     "ALTER TABLE reports ADD COLUMN IF NOT EXISTS city VARCHAR(120)",
@@ -141,6 +143,65 @@ def ensure_user_columns(engine: Engine) -> None:
     with engine.begin() as connection:
         for statement in _USER_ALTERS:
             connection.execute(text(statement))
+
+
+_PLACE_TABLES = (
+    "reports",
+    "mitigation_tracking_projects",
+    "climate_threads",
+    "hotspot_snapshots",
+)
+
+
+def add_place_codes(connection: Connection) -> None:
+    """Give city rows their PSGC code and backfill older ones (idempotent)."""
+    postgres = connection.dialect.name == "postgresql"
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    names = {f"n{i}": name for i, name in enumerate(CITY_PSGC)}
+    codes = {f"c{i}": code for i, code in enumerate(CITY_PSGC.values())}
+    cases = " ".join(f"WHEN :n{i} THEN :c{i}" for i in range(len(names)))
+    listed = ", ".join(f":n{i}" for i in range(len(names)))
+
+    for table in _PLACE_TABLES:
+        if table not in tables:
+            continue
+        if "city_psgc" not in {c["name"] for c in inspector.get_columns(table)}:
+            guard = "IF NOT EXISTS " if postgres else ""
+            connection.execute(
+                text(f"ALTER TABLE {table} ADD COLUMN {guard}city_psgc VARCHAR(10)")
+            )
+        connection.execute(
+            text(f"CREATE INDEX IF NOT EXISTS ix_{table}_city_psgc ON {table} (city_psgc)")
+        )
+        connection.execute(
+            text(
+                f"UPDATE {table} SET city_psgc = CASE city {cases} END "
+                f"WHERE city_psgc IS NULL AND city IN ({listed})"
+            ),
+            {**names, **codes},
+        )
+
+    if "hotspot_snapshots" in tables:
+        # Two places with one name must be able to hold the same period.
+        connection.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_hotspot_snapshots_psgc_period_method "
+                "ON hotspot_snapshots (city_psgc, period_start, method_version)"
+            )
+        )
+        if postgres:
+            connection.execute(
+                text(
+                    "ALTER TABLE hotspot_snapshots "
+                    "DROP CONSTRAINT IF EXISTS uq_hotspot_snapshots_city_period_method"
+                )
+            )
+
+
+def ensure_place_codes(engine: Engine) -> None:
+    with engine.begin() as connection:
+        add_place_codes(connection)
 
 
 _LEGACY_DROP_STATEMENTS = [

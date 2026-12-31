@@ -25,7 +25,7 @@ from app.models import Report, ReportAttestation
 from app.schemas.climate import ClimateAnswer, ClimateCitation, ClimateMention
 from app.services.gemini_client import GeminiClient, GeminiError
 from app.services.hotspot_data import PILOT_CITY, add_freshness, load_latest_snapshot
-from app.services.pilot_areas import PILOT_CITIES, region_for_city
+from app.services.pilot_areas import PILOT_CITIES, place_filter, region_for_city
 from app.services.report_hash import attestation_hash
 
 logger = logging.getLogger(__name__)
@@ -127,7 +127,7 @@ def load_grounding(
         db.scalars(
             select(Report)
             .options(joinedload(Report.owner))
-            .where(Report.city == city)
+            .where(place_filter(Report, city))
             .order_by(Report.created_at.desc())
             .limit(8)
         )
@@ -142,7 +142,7 @@ def load_grounding(
             db.scalars(
                 select(Report)
                 .options(joinedload(Report.owner))
-                .where(Report.city == city, Report.id.in_(extra_ids))
+                .where(place_filter(Report, city), Report.id.in_(extra_ids))
                 .order_by(Report.created_at.desc())
             )
         )
@@ -225,7 +225,7 @@ def normalize_climate_mentions(
         found = set(
             db.scalars(
                 select(Report.id).where(
-                    Report.city == city,
+                    place_filter(Report, city),
                     Report.id.in_(report_ids),
                 )
             )

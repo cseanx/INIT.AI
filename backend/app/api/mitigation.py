@@ -13,7 +13,7 @@ from app.schemas.mitigation import (
     MitigationProjectUpdate,
 )
 from app.services.hotspot_data import load_latest_snapshot
-from app.services.pilot_areas import is_pilot_city
+from app.services.pilot_areas import is_pilot_city, place_filter
 from app.services.permissions import can_manage_mitigation_project
 
 router = APIRouter(prefix="/mitigation", tags=["mitigation"])
@@ -145,7 +145,7 @@ def list_projects(
         .order_by(MitigationProject.created_at.desc(), MitigationProject.id.desc())
     )
     if city:
-        statement = statement.where(MitigationProject.city == city)
+        statement = statement.where(place_filter(MitigationProject, city))
     if report_id is not None:
         statement = statement.where(MitigationProject.report_id == report_id)
     rows = db.scalars(statement).unique().all()

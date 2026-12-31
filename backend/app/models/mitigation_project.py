@@ -6,13 +6,14 @@ from sqlalchemy import DateTime, ForeignKey, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.place import PlaceCoded
 
 if TYPE_CHECKING:
     from app.models.report import Report
     from app.models.user import User
 
 
-class MitigationProject(Base):
+class MitigationProject(PlaceCoded, Base):
     """A tracked mitigation intervention owned by a user.
 
     Distinct from rule-based snapshot recommendations: teams turn a

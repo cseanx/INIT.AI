@@ -17,9 +17,11 @@ from sqlalchemy.orm import Session
 
 from app.models import HotspotSnapshot
 from app.services.pilot_areas import (
+    CITY_PSGC,
     PILOT_CITIES,
     bundled_snapshot_path,
     is_pilot_city,
+    place_filter,
 )
 
 PILOT_CITY = "Quezon City"
@@ -134,7 +136,7 @@ def load_latest_snapshot(
     if snapshot_hash:
         rows = db.scalars(
             select(HotspotSnapshot)
-            .where(HotspotSnapshot.city == city)
+            .where(place_filter(HotspotSnapshot, city))
             .order_by(HotspotSnapshot.generated_at.desc())
         ).all()
         for snapshot in rows:
@@ -152,7 +154,7 @@ def load_latest_snapshot(
 
     snapshot = db.scalars(
         select(HotspotSnapshot)
-        .where(HotspotSnapshot.city == city)
+        .where(place_filter(HotspotSnapshot, city))
         .order_by(HotspotSnapshot.generated_at.desc())
         .limit(1)
     ).first()
@@ -179,11 +181,11 @@ def load_overview(db: Session) -> dict[str, Any]:
     """
     newest = (
         select(
-            HotspotSnapshot.city.label("city"),
+            HotspotSnapshot.city_psgc.label("city_psgc"),
             func.max(HotspotSnapshot.generated_at).label("generated_at"),
         )
-        .where(HotspotSnapshot.city.in_(PILOT_CITIES))
-        .group_by(HotspotSnapshot.city)
+        .where(HotspotSnapshot.city_psgc.in_(tuple(CITY_PSGC.values())))
+        .group_by(HotspotSnapshot.city_psgc)
         .subquery()
     )
     stored = {
@@ -191,7 +193,7 @@ def load_overview(db: Session) -> dict[str, Any]:
         for snapshot in db.scalars(
             select(HotspotSnapshot).join(
                 newest,
-                (HotspotSnapshot.city == newest.c.city)
+                (HotspotSnapshot.city_psgc == newest.c.city_psgc)
                 & (HotspotSnapshot.generated_at == newest.c.generated_at),
             )
         )
