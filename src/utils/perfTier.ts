@@ -36,6 +36,9 @@ export function isLitePerf(): boolean {
 export function applyVisualEffectsPreference(pref: 'auto' | 'full' | 'lite'): void {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
+    // The lens treatment is opt-in: a capable device on Auto does not get it.
+    if (pref === 'full') root.dataset.glassFx = 'full';
+    else delete root.dataset.glassFx;
     if (pref === 'full' || pref === 'lite') {
         try {
             localStorage.setItem(FORCE_KEY, pref);

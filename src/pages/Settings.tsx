@@ -1349,8 +1349,9 @@ export default function Settings() {
                                     />
                                     <p id="settings-visual-effects-helper" className={HELPER_CLASSES}>
                                         Auto follows device capabilities and lowers visual effects when
-                                        frames drop. Lite removes frosted glass and decorative motion for
-                                        slower field devices.
+                                        frames drop. Full adds lens-like glass edges and slow background
+                                        drift, and uses more graphics power. Lite removes frosted glass
+                                        and decorative motion for slower field devices.
                                     </p>
                                 </div>
 

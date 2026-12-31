@@ -234,6 +234,7 @@
             } catch (e) { /* storage unavailable */ }
             var accountPerf = prefs && (prefs.visual_effects === 'lite' || prefs.visual_effects === 'full' || prefs.visual_effects === 'auto')
                 ? prefs.visual_effects : null;
+            if (accountPerf === 'full') root.dataset.glassFx = 'full';
             if (accountPerf === 'lite' || accountPerf === 'full') {
                 root.dataset.perf = accountPerf;
             } else {
