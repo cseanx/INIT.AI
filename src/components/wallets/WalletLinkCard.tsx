@@ -5,7 +5,12 @@ import { RowsSkeleton } from '../common/Skeleton';
 import { api } from '../../services/api';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
-import { normalizeWalletError, signMessage } from '../../services/stellar/wallet';
+import {
+    ALBEDO_WALLET_ID,
+    getStoredWalletId,
+    normalizeWalletError,
+    signMessage,
+} from '../../services/stellar/wallet';
 import { describeChallengeExpiry } from '../../utils/walletLinkChallenge';
 import type { LinkedWallet, WalletLinkChallenge } from '../../types/wallets';
 
@@ -98,6 +103,8 @@ export default function WalletLinkCard({
     }, [confirmUnlinkId]);
 
     const connected = wallet.address;
+    // Albedo cannot sign messages, so it links through a verified report instead.
+    const linksOnVerify = wallet.walletId === ALBEDO_WALLET_ID;
     const alreadyLinked = connected
         ? wallets.find((w) => w.publicKey === connected && w.network === network) ?? null
         : null;
@@ -114,9 +121,10 @@ export default function WalletLinkCard({
             if (!address) {
                 address = await wallet.connect();
                 if (!address) {
-                    setError(wallet.error ?? 'Could not connect to your wallet.');
+                    setError(wallet.error);
                     return;
                 }
+                if (getStoredWalletId() === ALBEDO_WALLET_ID) return;
             }
             if (!wallet.enabled) {
                 setError('Stellar wallet support is disabled in this deployment.');
@@ -220,10 +228,14 @@ export default function WalletLinkCard({
                         </div>
                     ) : (
                         <span className="block text-[13px] text-[#aaa]">
-                            No wallet connected yet. Connect and sign a one-time message to link it.
+                            No wallet connected yet. Set one up to link it to your account.
                         </span>
                     )}
-                    {!alreadyLinked && !challenge ? (
+                    {linksOnVerify && !alreadyLinked ? (
+                        <span className="mt-1.5 block text-[12px] leading-relaxed text-[#aaa]">
+                            This wallet links to your account the first time you verify a report.
+                        </span>
+                    ) : !alreadyLinked && !challenge ? (
                         <span className="mt-1.5 block text-[11.5px] leading-relaxed text-[#888]">
                             Linking proves wallet ownership with a signed message — not a
                             transaction, no network fee.
@@ -235,7 +247,7 @@ export default function WalletLinkCard({
                         <i className="fa-solid fa-circle-check" aria-hidden="true"></i>
                         Linked
                     </span>
-                ) : challenge ? null : (
+                ) : challenge || linksOnVerify ? null : (
                     <button
                         type="button"
                         onClick={() => void handleCreateChallenge()}
@@ -402,9 +414,8 @@ export default function WalletLinkCard({
                 <RowsSkeleton label="Loading linked wallets" rows={2} media={false} />
             ) : wallets.length === 0 ? (
                 <p className="text-[12.5px] leading-relaxed text-[#888]">
-                    No linked wallets yet. A wallet is linked automatically the first time you
-                    attest a report with it, or manually above by signing a one-time message (no
-                    transaction, no fee).
+                    No linked wallets yet. A wallet links automatically the first time you
+                    verify a report with it.
                 </p>
             ) : (
                 <ul className="flex flex-col gap-2">
@@ -441,7 +452,7 @@ export default function WalletLinkCard({
                                         {w.network === 'mainnet' ? 'Mainnet' : 'Testnet'} · linked via{' '}
                                         {w.verifiedVia === 'signature'
                                             ? 'signed message'
-                                            : 'report attestation'}{' '}
+                                            : 'verified report'}{' '}
                                         · {formatDate(w.linkedAt)}
                                         {w.lastSyncedAt
                                             ? ` · synced ${formatDate(w.lastSyncedAt)}`

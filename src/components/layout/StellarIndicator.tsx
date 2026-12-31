@@ -71,8 +71,8 @@ export default function StellarIndicator() {
                     aria-expanded={openMenu === 'network'}
                     title={
                         config.isMainnet
-                            ? 'Stellar Mainnet — attestations cost real XLM. Click to switch.'
-                            : 'Stellar Testnet — free test XLM. Click to switch.'
+                            ? 'Stellar Mainnet — verifying costs real XLM. Click to switch.'
+                            : 'Stellar Testnet — free practice funds. Click to switch.'
                     }
                     className={`inline-flex min-h-11 cursor-pointer items-center gap-[5px] rounded-full border px-[10px] py-[3px] text-[12px] font-bold uppercase tracking-[.08em] transition duration-200 sm:px-[10px] sm:text-[12px] min-[900px]:min-h-0 ${
                         config.isMainnet
@@ -134,10 +134,10 @@ export default function StellarIndicator() {
                                         <span className="block text-[11px] leading-snug text-[#888]">
                                             {option === 'mainnet'
                                                 ? isAvailable
-                                                    ? 'Real XLM fees. Proofs are permanent.'
+                                                    ? 'Real money fees. Records are permanent.'
                                                     : 'No Mainnet contract configured yet.'
                                                 : isAvailable
-                                                  ? 'Free test XLM via friendbot.'
+                                                  ? 'Practice network. Free test funds.'
                                                   : 'No Testnet contract configured.'}
                                         </span>
                                     </span>

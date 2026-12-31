@@ -619,7 +619,7 @@ export default function Transactions() {
                     <p className="text-[13px] leading-relaxed text-[#999]">
                         {hasFilters
                             ? 'No transactions match the current filters.'
-                            : 'No project transactions recorded yet. Attest a report with a connected Stellar wallet and it will appear here — confirmed proofs and failed attempts alike.'}
+                            : 'No project transactions recorded yet. Verify a report with a connected Stellar wallet and it will appear here — confirmed proofs and failed attempts alike.'}
                     </p>
                     {hasFilters ? (
                         <button

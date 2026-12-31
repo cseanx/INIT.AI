@@ -21,6 +21,8 @@ import {
 import { useAttestationPreparation } from '../../hooks/useAttestationPreparation';
 import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
+import { useWalletReadiness } from '../../hooks/useWalletReadiness';
+import WalletChecklist from '../wallets/WalletChecklist';
 import { useStellarVerification } from '../../hooks/useStellarVerification';
 import CopyButton from '../common/CopyButton';
 import { SkeletonText } from '../common/Skeleton';
@@ -191,6 +193,7 @@ export default function StellarVerifyPanel({
     // SOW review step: the wallet prompt only opens after the user has seen
     // exactly what will be signed.
     const [reviewing, setReviewing] = useState(false);
+    const readiness = useWalletReadiness(reviewing);
 
     // Re-fetch the server-authoritative digest whenever the report content
     // changes (e.g. after saving an edit) so stale proofs are detected.
@@ -464,18 +467,18 @@ export default function StellarVerifyPanel({
     /* ---------- unverified / in-progress / failed ---------- */
     const phaseLabel: Record<string, string> = {
         connecting: 'Connecting wallet…',
-        preparing: 'Preparing attestation…',
-        signing: 'Awaiting wallet signature…',
-        submitting: 'Submitting to Stellar…',
+        preparing: 'Preparing your report…',
+        signing: 'Waiting for your approval…',
+        submitting: 'Sending to Stellar…',
         confirming: `Confirming on ${config.label}…`,
-        verifying: 'Verifying on-chain…',
+        verifying: 'Checking the record…',
     };
     const inFlight = busy ? (phaseLabel[att.phase] ?? 'Working…') : null;
 
     return (
         <section
             className={PANEL_CLASSES}
-            aria-label="Stellar attestation"
+            aria-label="Stellar verification"
             aria-busy={Boolean(inFlight)}
         >
             <PendingAttestationNotice
@@ -486,7 +489,7 @@ export default function StellarVerifyPanel({
             <div className="mb-[12px] flex flex-wrap items-center justify-between gap-[10px]">
                 <h4 className="flex items-center gap-[9px] text-[14px] font-semibold">
                     <i className="fa-solid fa-cubes text-[13px] text-accent" aria-hidden="true"></i>
-                    Stellar attestation
+                    Stellar verification
                 </h4>
                 {!inFlight ? (
                     <span className={`${CHIP_CLASSES} border border-white/10 bg-white/[.04] text-[#bbb]`}>
@@ -506,8 +509,8 @@ export default function StellarVerifyPanel({
 
             {inFlight ? (
                 <p className="text-[12.5px] leading-relaxed text-[#bbb]">
-                    Follow the prompts in your wallet extension. Keep this tab open until the
-                    transaction is confirmed.
+                    Follow the prompts in your wallet. Keep this tab open until Stellar
+                    confirms.
                 </p>
             ) : (
                 <>
@@ -515,11 +518,11 @@ export default function StellarVerifyPanel({
                         <div className="mb-[12px] rounded-[12px] border border-[#ffb03a]/25 bg-[#ffb03a]/10 p-[10px_12px] text-[12px] leading-relaxed text-[#ffb03a]">
                             <p className="flex items-start gap-[7px] font-semibold">
                                 <i className="fa-solid fa-pen-to-square mt-[2px]" aria-hidden="true"></i>
-                                Edited since the last attestation
+                                Edited since it was last verified
                             </p>
                             <p className="mt-[5px] pl-[19px]">
-                                This report&apos;s current content has a new digest and no longer matches
-                                the latest on-chain proof (version {confirmed.length}).{' '}
+                                This report has changed and no longer matches the last verified version
+                                (version {confirmed.length}).{' '}
                                 <a
                                     href={explorerTxUrl(summary.latestProof.txHash, network)}
                                     target="_blank"
@@ -528,8 +531,8 @@ export default function StellarVerifyPanel({
                                 >
                                     View the previous proof
                                 </a>
-                                . Attesting now records version {confirmed.length + 1}, linked to the
-                                previous digest.
+                                . Verifying now records version {confirmed.length + 1}, linked to the
+                                previous one.
                             </p>
                             {fieldDiff?.available ? (
                                 fieldDiff.changes.length > 0 ? (
@@ -594,20 +597,20 @@ export default function StellarVerifyPanel({
                     <div className="mt-[14px] grid grid-cols-1 gap-x-6 gap-y-4 border-t border-white/6 pt-[14px] sm:grid-cols-2">
                         <div className="sm:col-span-2">
                             <ProofField
-                                label="Digest to attest · SHA-256"
+                                label="Report fingerprint · SHA-256"
                                 value={messageHash ?? undefined}
-                                copyLabel="Copy digest to attest"
+                                copyLabel="Copy report fingerprint"
                             >
                                 {messageHash ? undefined : loading ? (
                                     <SkeletonText
-                                        label="Loading digest"
+                                        label="Loading report fingerprint"
                                         className="h-[13px] w-[320px]"
                                     />
                                 ) : (
                                     <span className="mt-1 block text-[12.5px] text-[#999]">
                                         {prepError
                                             ? `Could not prepare this report: ${prepError}`
-                                            : 'Digest unavailable — reload the report.'}
+                                            : 'Fingerprint unavailable — reload the report.'}
                                     </span>
                                 )}
                             </ProofField>
@@ -624,45 +627,32 @@ export default function StellarVerifyPanel({
                             href={explorerContractUrl(config.contractId, network)}
                         />
                         <ProofField
-                            label="Revision link"
+                            label="Previous version"
                             value={prep?.prevHash ?? undefined}
-                            copyLabel={prep?.prevHash ? 'Copy previous digest' : undefined}
+                            copyLabel={prep?.prevHash ? 'Copy previous fingerprint' : undefined}
                         >
                             {prep?.prevHash ? undefined : loading ? (
-                                <SkeletonText label="Resolving revision link" />
+                                <SkeletonText label="Looking up the previous version" />
                             ) : (
                                 <span className="mt-1 block text-[13px] text-[#bbb]">
-                                    First version — no previous hash.
+                                    None — this is the first.
                                 </span>
                             )}
                         </ProofField>
                     </div>
-                    {wallet.address ? (
-                        <p className="mt-[12px] flex flex-wrap items-center gap-[7px] text-[12px] text-[#aaa]">
-                            <i className="fa-solid fa-wallet text-accent" aria-hidden="true"></i>
-                            Connected wallet:
-                            <span className="break-all font-mono">{wallet.address}</span>
-                            <button
-                                type="button"
-                                className={`${LINK_CLASSES} cursor-pointer font-semibold`}
-                                onClick={refresh}
-                            >
-                                Refresh
-                            </button>
-                        </p>
-                    ) : null}
                     {!canAttest ? (
                         <p className="mt-[12px] flex items-start gap-[8px] rounded-[10px] border border-white/8 bg-white/[.03] p-[10px_12px] text-[12px] leading-relaxed text-[#aaa]">
                             <i className="fa-solid fa-lock mt-[2px] text-[12px]" aria-hidden="true"></i>
-                            Only the report owner or an LGU Administrator can record an
-                            attestation for this report.
+                            Only the report owner or an LGU Administrator can verify this
+                            report.
                         </p>
                     ) : !reviewing ? (
                         <>
                             <p className="mb-[14px] mt-[10px] max-w-[640px] text-[12.5px] leading-relaxed text-[#bbb]">
-                                Record a timestamped SHA-256 fingerprint of this exact report on
-                                Stellar {config.label}. Anyone can later check that the report has
-                                not been altered; the chain proves existence, not the science.
+                                Save a dated fingerprint of this exact report on Stellar{' '}
+                                {config.label}. Anyone can later check that the report has not
+                                changed. It proves the report existed, not that the science is
+                                right.
                             </p>
 
                             {att.error ? (
@@ -734,13 +724,13 @@ export default function StellarVerifyPanel({
                                 Review before signing
                             </p>
                             <p className="mt-1 text-[12px] leading-relaxed text-[#aaa]">
-                                Signing opens your wallet for one Soroban attestation. Nothing is
-                                written until you confirm there.
+                                Your wallet opens once for approval. Nothing is saved until you
+                                approve it there.
                             </p>
                             <ul className="mt-3 flex flex-col gap-2 text-[12px] leading-snug text-[#bbb]">
                                 <li className="flex items-start gap-2">
                                     <i className="fa-solid fa-check mt-[3px] text-[10px] text-mint" aria-hidden="true"></i>
-                                    The digest shown above is written once and can never be changed.
+                                    The fingerprint above is saved once and can never be changed.
                                 </li>
                                 <li className="flex items-start gap-2">
                                     <i className="fa-solid fa-check mt-[3px] text-[10px] text-mint" aria-hidden="true"></i>
@@ -757,30 +747,26 @@ export default function StellarVerifyPanel({
                                     <i className="fa-solid fa-link mt-[3px] text-[10px] text-accent" aria-hidden="true"></i>
                                     {prep?.prevHash ? (
                                         <>
-                                            Revision linked to previous digest{' '}
+                                            Linked to the previous version{' '}
                                             <span className="break-all font-mono">{prep.prevHash}</span>
                                         </>
                                     ) : (
-                                        'First version — no previous digest is linked.'
-                                    )}
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <i className="fa-solid fa-wallet mt-[2px] text-[10px] text-accent" aria-hidden="true"></i>
-                                    {wallet.address ? (
-                                        <>Signing wallet <span className="break-all font-mono">{wallet.address}</span></>
-                                    ) : (
-                                        'Your wallet will be requested when you confirm.'
+                                        'This is the first version of the report.'
                                     )}
                                 </li>
                             </ul>
+                            <div className="mt-3">
+                                <WalletChecklist readiness={readiness} />
+                            </div>
                             <div className="mt-4 flex flex-wrap items-center gap-2">
                                 <button
                                     type="button"
                                     onClick={() => void handleVerify()}
-                                    className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border-none bg-gradient-to-r from-primary to-accent px-5 text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition hover:-translate-y-0.5 disabled:opacity-40"
+                                    disabled={readiness.blocked}
+                                    className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border-none bg-gradient-to-r from-primary to-accent px-5 text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                                 >
                                     <i className="fa-solid fa-pen-nib text-[12px]" aria-hidden="true"></i>
-                                    Confirm &amp; sign in your wallet
+                                    Approve in wallet
                                 </button>
                                 <button
                                     type="button"

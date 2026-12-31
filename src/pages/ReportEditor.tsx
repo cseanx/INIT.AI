@@ -409,7 +409,7 @@ export default function ReportEditor() {
                                 {report.ownerName ? (
                                     <span
                                         className="rounded-full border border-white/10 bg-white/[.04] px-[10px] py-[4px]"
-                                        title="Account that can edit, delete, or attest this report"
+                                        title="Account that can edit, delete, or verify this report"
                                     >
                                         <i className="fa-solid fa-user-lock mr-[5px] text-accent"></i>
                                         Owner: {report.ownerName}

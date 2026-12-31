@@ -15,6 +15,8 @@ import { useStellarAttestation } from '../../hooks/useStellarAttestation';
 import { explorerTxUrl } from '../../services/stellar/client';
 import { useStellarNetwork } from '../../services/stellar/NetworkContext';
 import { useStellarWallet } from '../../hooks/useStellarWallet';
+import { useWalletReadiness } from '../../hooks/useWalletReadiness';
+import WalletChecklist from '../wallets/WalletChecklist';
 import type { Report } from '../../types';
 import type { AttestationPhase } from '../../types/stellar';
 import { reportPeriod, reportScope } from '../../utils/reportScope';
@@ -58,11 +60,11 @@ type StepKey = 'preparing' | 'awaiting-signature' | 'submitting' | 'confirming' 
 
 function progressSteps(networkLabel: string): { key: StepKey; label: string }[] {
     return [
-        { key: 'preparing', label: 'Preparing attestation' },
-        { key: 'awaiting-signature', label: 'Awaiting wallet signature' },
-        { key: 'submitting', label: 'Submitting to Stellar' },
+        { key: 'preparing', label: 'Preparing your report' },
+        { key: 'awaiting-signature', label: 'Waiting for your approval' },
+        { key: 'submitting', label: 'Sending to Stellar' },
         { key: 'confirming', label: `Confirming on ${networkLabel}` },
-        { key: 'verifying', label: 'Verifying on-chain' },
+        { key: 'verifying', label: 'Checking the record' },
     ];
 }
 
@@ -98,15 +100,15 @@ function phaseAnnouncement(phase: AttestationPhase, networkLabel: string): strin
         case 'connecting':
             return 'Connecting to your Stellar wallet.';
         case 'preparing':
-            return 'Preparing the attestation transaction and simulating it on Stellar.';
+            return 'Preparing your report for Stellar.';
         case 'signing':
-            return 'Waiting for your wallet signature. Check your wallet for the signature prompt.';
+            return 'Waiting for your approval. Check your wallet for the request.';
         case 'submitting':
-            return 'Submitting the signed transaction to Stellar.';
+            return 'Sending your approved record to Stellar.';
         case 'confirming':
-            return `Waiting for the transaction to be confirmed on Stellar ${networkLabel}.`;
+            return `Waiting for Stellar ${networkLabel} to confirm the record.`;
         case 'verifying':
-            return 'Transaction confirmed. Verifying the proof on-chain with verify.';
+            return 'Confirmed. Checking the saved record.';
         case 'verified':
             return 'Report verified on Stellar.';
         case 'failed':
@@ -164,7 +166,7 @@ function ProgressStepper({ phase, networkLabel }: { phase: AttestationPhase; net
     const activeStep = stepForPhase(phase);
     const currentIndex = steps.findIndex((step) => step.key === activeStep);
     return (
-        <ol className="flex flex-col gap-[8px]" aria-label="Attestation progress">
+        <ol className="flex flex-col gap-[8px]" aria-label="Verification progress">
             {steps.map((step, index) => {
                 const done = currentIndex > index;
                 const current = currentIndex === index;
@@ -217,6 +219,7 @@ export default function VerifyReportModal({
     } = flow;
 
     const busy = BUSY_PHASES.includes(phase);
+    const readiness = useWalletReadiness(open && !busy);
 
     // Fresh flow + server-authoritative parameters whenever the dialog opens
     // for a report (closing clears the prep key, so reopening re-fetches).
@@ -378,10 +381,10 @@ export default function VerifyReportModal({
                     <p className="mt-[16px] flex items-start gap-[8px] text-[12px] leading-relaxed text-[#888]">
                         <i className="fa-solid fa-lightbulb mt-[2px] text-[12px] text-accent"></i>
                         {phase === 'verifying'
-                            ? 'Transaction landed — reading the proof back from the contract (verify(hash)) to confirm it.'
+                            ? 'Confirmed. Reading the record back from Stellar to check it.'
                             : phase === 'signing'
-                              ? 'Check your wallet for the signature prompt. Declining leaves the report unattested.'
-                              : 'Keep this tab open until the transaction is confirmed.'}
+                              ? 'Approve the request in your wallet. If you decline, the report stays unverified.'
+                              : 'Keep this tab open until Stellar confirms.'}
                     </p>
                 </div>
             </div>,
@@ -425,7 +428,7 @@ export default function VerifyReportModal({
                     {chainRecord ? (
                         <div className="mb-[6px] rounded-[10px] border border-mint/25 bg-mint/[.07] p-[10px_12px] text-[12px] leading-relaxed text-mint">
                             <i className="fa-solid fa-circle-check mr-[6px] text-[12px]"></i>
-                            Contract-verified on-chain — ledger {chainRecord.ledgerSequence}
+                            Checked against the Stellar record — ledger {chainRecord.ledgerSequence}
                             {chainRecord.prevHash ? (
                                 <>
                                     {' '}
@@ -565,8 +568,7 @@ export default function VerifyReportModal({
     }
 
     /* ---------- confirmation ---------- */
-    const continueDisabled =
-        prepLoading || !prep || !activeWalletAddress || isAlreadyVerified;
+    const continueDisabled = prepLoading || !prep || isAlreadyVerified || readiness.blocked;
     const lastUpdated =
         formatDateLabel(report.generatedAt) || report.date || '—';
     const datasetsLabel =
@@ -609,34 +611,33 @@ export default function VerifyReportModal({
                     <InfoRow label="Data included" wide>
                         {datasetsLabel}
                     </InfoRow>
-                    <InfoRow label="Report hash">
+                    <InfoRow label="Report fingerprint">
                         {prepLoading ? (
-                            <SkeletonText label="Loading report hash" />
+                            <SkeletonText label="Loading report fingerprint" />
                         ) : prep?.hash && !prepError ? (
                             <span className="font-mono" title={prep.hash}>
                                 {shorten(prep.hash)}
                             </span>
                         ) : (
-                            <span className="text-[#ffb03a]">Unavailable — cannot attest right now</span>
+                            <span className="text-[#ffb03a]">Unavailable — cannot verify right now</span>
                         )}
                     </InfoRow>
-                    <InfoRow label="On-chain revision">
+                    <InfoRow label="Previous version">
                         {prepLoading ? (
-                            <SkeletonText label="Loading on-chain revision" />
+                            <SkeletonText label="Loading previous version" />
                         ) : prep && !prepError ? (
                             prep.prevHash ? (
                                 <span className="font-mono" title={prep.prevHash}>
-                                    {shorten(prep.prevHash)}{' '}
-                                    <span className="text-[#999]">→ on-chain prev_hash</span>
+                                    {shorten(prep.prevHash)}
                                 </span>
                             ) : (
                                 <span className="text-[#ccc]">
-                                    First version — no previous hash
+                                    None — this is the first
                                 </span>
                             )
                         ) : (
                             <span className="text-[#ccc]">
-                                Unknown until attestation can be prepared
+                                Unknown until the report is ready
                             </span>
                         )}
                     </InfoRow>
@@ -644,35 +645,21 @@ export default function VerifyReportModal({
                         {typeof report.id === 'number' ? `#${report.id}` : 'Local draft'}
                     </InfoRow>
                     <InfoRow label="Last updated">{lastUpdated}</InfoRow>
-                    {!isAlreadyVerified ? (
-                        <InfoRow label="Connected wallet" wide>
-                            {activeWalletAddress ? (
-                                <span className="font-mono" title={activeWalletAddress}>
-                                    {shorten(activeWalletAddress, 6, 4)}
-                                </span>
-                            ) : (
-                                <span className="text-[#ffb03a]">Not connected</span>
-                            )}
-                        </InfoRow>
-                    ) : null}
                 </div>
 
                 {!isAlreadyVerified ? (
                     <>
                         <p className="mb-[12px] text-[12.5px] leading-relaxed text-[#bbb]">
-                            Create an on-chain attestation for this INIT.AI report on Stellar{' '}
-                            {config.label}.
+                            Save this report&apos;s fingerprint on Stellar {config.label}, so anyone can
+                            check later that it has not changed.
                         </p>
 
                         <div className={`${FEE_NOTE_CLASSES} mb-[16px]`}>
                             <i className="fa-solid fa-coins mt-[2px] text-[12px]"></i>
                             <span>
-                                A small network fee is charged by Stellar for the attestation transaction,
-                                paid from your wallet&apos;s{' '}
-                                {config.isMainnet ? 'XLM' : 'Testnet XLM'} balance.{' '}
                                 {config.isMainnet
-                                    ? 'Mainnet fees are paid in real XLM and have monetary value.'
-                                    : 'Testnet XLM is free and has no monetary value.'}
+                                    ? 'Stellar charges a small network fee, paid from your wallet in real XLM.'
+                                    : 'Stellar charges a small network fee. On Testnet you pay it with free test funds.'}
                             </span>
                         </div>
                     </>
@@ -695,7 +682,7 @@ export default function VerifyReportModal({
                         className="mb-[10px] flex items-start gap-[7px] rounded-[12px] border border-[rgba(255,45,85,.3)] bg-[rgba(255,45,85,.08)] p-[10px_12px] text-[12px] leading-relaxed text-[#ff7a94]"
                     >
                         <i className="fa-solid fa-triangle-exclamation mt-[2px] text-[12px]" aria-hidden="true"></i>
-                        <span>Could not prepare this attestation: {prepError}</span>
+                        <span>Could not prepare this report: {prepError}</span>
                     </p>
                 ) : null}
 
@@ -703,8 +690,8 @@ export default function VerifyReportModal({
                     <p className="mb-[10px] flex items-start gap-[7px] rounded-[12px] border border-mint/30 bg-mint/10 p-[10px_12px] text-[12px] leading-relaxed text-mint">
                         <i className="fa-solid fa-circle-check mt-[2px] text-[12px]"></i>
                         <span>
-                            This version is already verified on Stellar {config.label}. The proof is greenlit on-chain — no
-                            new transaction is needed. Edit the report to attest a new version.
+                            This version is already verified on Stellar {config.label}. Nothing more to
+                            sign. Edit the report to verify a new version.
                             {existingAttestation ? (
                                 <>
                                     {' '}
@@ -721,32 +708,9 @@ export default function VerifyReportModal({
                         </span>
                     </p>
                 ) : null}
-
-                {!activeWalletAddress && !isAlreadyVerified ? (
-                    <div className="mb-[10px] flex flex-wrap items-center gap-2 text-[12px] text-[#bbb]">
-                        <span className="flex items-center gap-[7px]">
-                            <i className="fa-solid fa-wallet text-accent" aria-hidden="true"></i>
-                            Connect a Stellar wallet to continue.
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() => void wallet.connect()}
-                            disabled={wallet.connecting}
-                            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] border border-white/12 bg-white/[.05] px-3 text-[12px] font-semibold text-white transition duration-200 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-[36px]"
-                        >
-                            <i
-                                className={`fa-solid ${
-                                    wallet.connecting ? 'fa-spinner fa-spin' : 'fa-wallet'
-                                } text-[12px]`}
-                                aria-hidden="true"
-                            ></i>
-                            {wallet.connecting ? 'Connecting…' : 'Connect wallet'}
-                        </button>
-                        {wallet.error ? (
-                            <span role="alert" className="w-full text-[#ff7a94]">
-                                {wallet.error}
-                            </span>
-                        ) : null}
+                {!isAlreadyVerified ? (
+                    <div className="mb-[14px]">
+                        <WalletChecklist readiness={readiness} />
                     </div>
                 ) : null}
 
@@ -764,13 +728,11 @@ export default function VerifyReportModal({
                             className={PRIMARY_BTN_CLASSES}
                             disabled={continueDisabled}
                             title={
-                                !activeWalletAddress
-                                    ? 'Connect a Stellar wallet first'
+                                readiness.blocked
+                                    ? 'Finish the setup steps above first'
                                     : prepError
-                                      ? 'The attestation could not be prepared'
-                                      : !prep && !prepLoading
-                                        ? 'Attestation details are not ready yet'
-                                        : undefined
+                                      ? 'The report could not be prepared'
+                                      : undefined
                             }
                             onClick={() => void handleContinue()}
                         >
@@ -778,7 +740,7 @@ export default function VerifyReportModal({
                                 className="fa-solid fa-shield-halved text-[12px]"
                                 aria-hidden="true"
                             ></i>
-                            {prepLoading ? 'Preparing…' : 'Sign attestation in wallet'}
+                            {prepLoading ? 'Preparing…' : 'Approve in wallet'}
                         </button>
                     ) : null}
                 </div>

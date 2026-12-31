@@ -65,7 +65,7 @@ export function useAttestationPreparation(
                     error =
                         reason instanceof Error
                             ? reason.message
-                            : 'Could not prepare this report for attestation.';
+                            : 'Could not prepare this report for verification.';
                 }
                 setState({ key, prep, history, error });
             })

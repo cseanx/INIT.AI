@@ -14,6 +14,11 @@ import {
 } from './client';
 
 const STORE_KEY = 'initai_stellar_address';
+/** Which wallet the address belongs to, so a reload signs with the same one. */
+const WALLET_KEY = 'initai_stellar_wallet';
+
+/** The browser-based wallet offered to people who do not have one yet. */
+export const ALBEDO_WALLET_ID = 'albedo';
 
 type Kit = typeof import('@creit.tech/stellar-wallets-kit');
 
@@ -43,7 +48,7 @@ async function getKit(): Promise<Kit> {
                 new hana.HanaModule(),
             ],
             // Freighter is the primary/demo wallet — highlighted in the modal.
-            selectedWalletId: freighter.FREIGHTER_ID,
+            selectedWalletId: getStoredWalletId() ?? freighter.FREIGHTER_ID,
             // Kit-side network awareness follows the active runtime network so
             // Freighter asks for signatures on the chain the app is showing.
             network: getActiveConfig().isMainnet
@@ -77,6 +82,42 @@ export function getStoredAddress(): string | null {
     }
 }
 
+export function getStoredWalletId(): string | null {
+    try {
+        return localStorage.getItem(WALLET_KEY);
+    } catch {
+        return null;
+    }
+}
+
+function remember(address: string, walletId: string): void {
+    try {
+        localStorage.setItem(STORE_KEY, address);
+        localStorage.setItem(WALLET_KEY, walletId);
+    } catch {
+        /* private mode - session-only persistence */
+    }
+}
+
+/** Load the kit ahead of a click, so the Albedo pop-up opens while the
+ *  browser still treats it as a response to that click. */
+export function preloadWalletKit(): void {
+    void getKit().catch(() => undefined);
+}
+
+/** Connect one specific wallet without showing the kit's wallet list. */
+export async function connectWallet(walletId: string): Promise<string> {
+    const { StellarWalletsKit } = await getKit();
+    try {
+        StellarWalletsKit.setWallet(walletId);
+        const { address } = await StellarWalletsKit.fetchAddress();
+        remember(address, walletId);
+        return address;
+    } catch (err) {
+        throw normalizeWalletError(err);
+    }
+}
+
 /**
  * Open the StellarWalletsKit selection popup. After the user picks a wallet
  * (Freighter, Albedo, xBull, Rabet, LOBSTR, Hana) the kit requests the
@@ -87,11 +128,7 @@ export async function connect(): Promise<string> {
     const { StellarWalletsKit } = kit;
     try {
         const { address } = await StellarWalletsKit.authModal();
-        try {
-            localStorage.setItem(STORE_KEY, address);
-        } catch {
-            /* private mode — session-only persistence */
-        }
+        remember(address, StellarWalletsKit.selectedModule.productId);
         return address;
     } catch (err) {
         throw normalizeWalletError(err);
@@ -103,6 +140,7 @@ export async function connect(): Promise<string> {
 export async function disconnect(): Promise<void> {
     try {
         localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem(WALLET_KEY);
     } catch {
         /* ignore */
     }
@@ -158,11 +196,24 @@ export async function signMessage(message: string, address: string): Promise<str
 export async function signTransaction(xdr: string, address: string): Promise<string> {
     const { StellarWalletsKit } = await getKit();
     const config = getActiveConfig();
-    const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
-        networkPassphrase: config.networkPassphrase,
-        address,
-    });
-    return signedTxXdr;
+    try {
+        const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
+            networkPassphrase: config.networkPassphrase,
+            address,
+        });
+        return signedTxXdr;
+    } catch (err) {
+        // A blocked pop-up surfaces from Albedo as an unreadable null error.
+        if (
+            getStoredWalletId() === ALBEDO_WALLET_ID &&
+            /null|popup|postmessage/i.test(normalizeWalletError(err).message)
+        ) {
+            throw new Error(
+                'The Albedo pop-up is unavailable. Allow pop-ups for this site, then try again.',
+            );
+        }
+        throw err;
+    }
 }
 
 /* ---------- internals ---------- */
@@ -207,7 +258,7 @@ export function normalizeWalletError(err: unknown): Error {
         return new Error(
             config.isMainnet
                 ? 'Insufficient XLM for the network fee and storage reserve. Top up your Mainnet wallet with real XLM and try again.'
-                : 'Insufficient Testnet XLM for the network fee. Fund your wallet via the friendbot faucet and try again \u2014 Testnet XLM is free.',
+                : 'Insufficient test funds for the network fee. Get free test funds, then try again.',
         );
     }
     if (

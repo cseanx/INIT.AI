@@ -49,7 +49,7 @@ export default function PendingAttestationNotice({
             <div className="mb-[12px] rounded-[12px] border border-mint/25 bg-mint/[.07] p-[10px_12px] text-[12px] leading-relaxed text-mint">
                 <p className="flex items-start gap-[7px]">
                     <i className="fa-solid fa-circle-check mt-[2px]" aria-hidden="true"></i>
-                    <span>{notice ?? 'Attestation recovered.'}</span>
+                    <span>{notice ?? 'Verification recovered.'}</span>
                 </p>
                 {error ? <p className="mt-[4px] pl-[19px] text-[#ff7a94]">{error}</p> : null}
             </div>
@@ -60,11 +60,11 @@ export default function PendingAttestationNotice({
         <div className="mb-[12px] rounded-[12px] border border-[#ffb03a]/30 bg-[#ffb03a]/10 p-[10px_12px] text-[12px] leading-relaxed text-[#ffb03a]">
             <p className="flex items-start gap-[7px] font-semibold">
                 <i className="fa-solid fa-clock mt-[2px]" aria-hidden="true"></i>
-                Attestation awaiting confirmation
+                Verification awaiting confirmation
             </p>
             <div className="mt-[5px] space-y-1 pl-[19px]">
                 <p>
-                    Started {formatWhen(pending.startedAt)} · digest{' '}
+                    Started {formatWhen(pending.startedAt)} · fingerprint{' '}
                     <span className="font-mono" title={pending.reportHash}>
                         {shorten(pending.reportHash)}
                     </span>{' '}
@@ -89,7 +89,7 @@ export default function PendingAttestationNotice({
                 ) : (
                     <p>
                         No transaction hash was recorded before this page was interrupted. Re-check
-                        to see whether a proof exists on-chain.
+                        to see whether Stellar has a record of it.
                     </p>
                 )}
                 {notice ? (
@@ -114,7 +114,7 @@ export default function PendingAttestationNotice({
                         className={`fa-solid ${busy ? 'fa-spinner fa-spin' : 'fa-rotate-right'} text-[11px]`}
                         aria-hidden="true"
                     ></i>
-                    {busy ? 'Checking on-chain…' : 'Re-check confirmation'}
+                    {busy ? 'Checking Stellar…' : 'Re-check confirmation'}
                 </button>
                 <button
                     type="button"

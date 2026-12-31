@@ -130,13 +130,14 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'duplicate',
             'DUPLICATE_HASH',
-            'This exact report version is already recorded on-chain. Edit the report to create a new version, then attest the revision.',
+            'This exact version is already recorded on Stellar. Edit the report to create a new version, then verify it.',
         );
     }
 
     // Revision linkage errors from the contract.
     if (
         msg.includes('previous version has not been attested') ||
+        msg.includes('previous version has not been verified') ||
         msg.includes('prev_hash references unknown') ||
         (msg.includes('prev_hash') && msg.includes('unknown')) ||
         msg.includes('unknown attestation')
@@ -144,7 +145,7 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'unknown-previous',
             'UNKNOWN_PREV',
-            'The previous version is not recorded on-chain yet. Attest the previous version first, then retry this revision.',
+            'The previous version is not on Stellar yet. Verify it first, then try this version again.',
         );
     }
     if (
@@ -156,7 +157,7 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'report-mismatch',
             'REPORT_MISMATCH',
-            'The previous hash belongs to a different report. Revisions must link only to an earlier proof for this same report.',
+            'The previous version belongs to a different report. Reload this report and try again.',
         );
     }
 
@@ -166,7 +167,7 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'expired',
             'TX_EXPIRED',
-            `The signed transaction's time bounds expired before Stellar ${networkLabel} accepted it. Nothing was recorded — try again to build and sign a fresh transaction.`,
+            `The approval took too long for Stellar ${networkLabel} to accept it. Nothing was recorded - try again to approve a fresh transaction.`,
         );
     }
 
@@ -192,7 +193,7 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'declined',
             'USER_DECLINED',
-            'You declined the signature in your wallet. Nothing was submitted — try again when ready to sign.',
+            'You declined the request in your wallet. Nothing was sent - try again when you are ready.',
         );
     }
 
@@ -210,7 +211,7 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
             'INSUFFICIENT_BALANCE',
             ctx.isMainnet
                 ? `${networkLabel} requires a small real XLM balance for the network fee and storage reserve. Top up the wallet and try again.`
-                : 'Fund the wallet with free Testnet XLM (friendbot), then try again.',
+                : 'Use "Get free test funds" (from the Stellar friendbot), then try again.',
         );
     }
 
@@ -290,7 +291,7 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'simulation',
             'SIMULATION_FAILED',
-            `The contract call could not be simulated on Stellar ${networkLabel}. Nothing was signed — check the report digest and try again shortly.`,
+            `Stellar ${networkLabel} could not prepare this record. Nothing was signed - try again shortly.`,
         );
     }
 
@@ -305,13 +306,13 @@ export function classifyAttestationError(input: unknown, ctx: ErrorContext): Att
         return make(
             'invalid-input',
             'INVALID_INPUT',
-            'The report is missing a valid digest or revision link. Reload the report and try again.',
+            'The report details are incomplete. Reload the report and try again.',
         );
     }
 
     return make(
         'unknown',
         'UNKNOWN',
-        'Nothing was written to the blockchain by this attempt. Check the details above and try again.',
+        'Nothing was written to Stellar. Check the details above and try again.',
     );
 }

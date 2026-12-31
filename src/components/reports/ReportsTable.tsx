@@ -173,7 +173,7 @@ function VerificationEvidence({
             <div className="flex flex-col items-start gap-1">
                 <span
                     className={OUTDATED_PILL}
-                    title={`Recorded proof no longer matches the current report content (${count} recorded). Re-verify to attest the current form.`}
+                    title={`Recorded proof no longer matches the current report content (${count} recorded). Verify again to record the current version.`}
                 >
                     <i
                         className="fa-solid fa-clock-rotate-left text-[12px]"

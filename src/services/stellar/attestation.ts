@@ -81,12 +81,14 @@ export async function prepareSignedAttestation({
     const source = await server.getAccount(address).catch((err: unknown) => {
         // 404 = the account doesn't exist on the selected network; anything
         // else is RPC/network trouble.
+        // The RPC client reports a missing account by message, without a status.
         const status = (err as { status?: number } | null)?.status;
-        if (status === 404) {
+        const missing = err instanceof Error && err.message.includes('Account not found');
+        if (status === 404 || missing) {
             throw new Error(
                 config.isMainnet
-                    ? 'Your Stellar account is not funded on Mainnet. Send real XLM to it before attesting.'
-                    : 'Your Stellar account is not reachable on Testnet. Fund it via the friendbot faucet and try again.',
+                    ? 'Your Stellar account is not funded on Mainnet. Send real XLM to it, then try again.'
+                    : 'Your account is not funded yet. Get free test funds, then try again.',
             );
         }
         throw new Error(
@@ -155,7 +157,7 @@ export async function prepareSignedAttestation({
         const haystack = `${raw} ${flattened}`.toLowerCase();
         if (haystack.includes('already exists') || haystack.includes('already attested')) {
             throw new Error(
-                `This report has already been verified on Stellar ${config.label}. Each report version can only be attested once — edit the report to create a new version to verify.`,
+                `This report has already been verified on Stellar ${config.label}. Each version can only be verified once - edit the report to create a new version.`,
             );
         }
         if (
@@ -163,7 +165,7 @@ export async function prepareSignedAttestation({
             (haystack.includes('prev_hash') && haystack.includes('unknown'))
         ) {
             throw new Error(
-                'The previous version has not been attested yet — attest the previous version first, then retry this revision.',
+                'The previous version has not been verified yet - verify it first, then try this version again.',
             );
         }
         if (
@@ -182,11 +184,11 @@ export async function prepareSignedAttestation({
             throw new Error(
                 config.isMainnet
                     ? 'Insufficient XLM for the network fee and storage reserve. Top up your Mainnet wallet with real XLM and try again.'
-                    : 'Insufficient Testnet XLM for the network fee. Fund your wallet via the friendbot faucet and try again — Testnet XLM is free.',
+                    : 'Insufficient test funds for the network fee. Get free test funds, then try again.',
             );
         }
         throw new Error(
-            `The attestation transaction could not be simulated on Stellar ${config.label}. The contract may be unavailable, or the network is unreachable — try again shortly.`,
+            `Stellar ${config.label} could not simulate this request. The contract may be unavailable, or the network is unreachable - try again shortly.`,
         );
     }
 
