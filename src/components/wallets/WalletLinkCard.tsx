@@ -15,9 +15,9 @@ import { describeChallengeExpiry } from '../../utils/walletLinkChallenge';
 import type { LinkedWallet, WalletLinkChallenge } from '../../types/wallets';
 
 const SECONDARY_BTN_CLASSES =
-    'min-h-[40px] cursor-pointer rounded-[12px] border border-white/12 bg-white/[.04] px-4 text-[12.5px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[12px] border border-white/12 bg-white/[.04] px-4 text-[12.5px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50';
 const PRIMARY_BTN_CLASSES =
-    'flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-[14px] border-none bg-gradient-to-r from-primary to-accent p-[10px_18px] text-[13px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0';
+    'primary-cta flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[14px] border-none px-[18px] py-[11px] text-[13px] font-semibold text-white shadow-[0_10px_30px_rgba(var(--accent-glow),.3)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_36px_rgba(var(--accent-glow),.42)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0';
 
 function shortKey(key: string): string {
     return key.length > 14 ? `${key.slice(0, 6)}…${key.slice(-6)}` : key;
@@ -57,6 +57,7 @@ export default function WalletLinkCard({
     const { network, config } = useStellarNetwork();
     const [wallets, setWallets] = useState<LinkedWallet[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [busy, setBusy] = useState<'requesting' | 'signing' | 'unlink' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -66,11 +67,15 @@ export default function WalletLinkCard({
     const [confirmUnlinkId, setConfirmUnlinkId] = useState<number | null>(null);
 
     const load = useCallback(async () => {
+        setLoading(true);
+        setLoadError(null);
         try {
             const rows = await api.wallets.list();
             setWallets(rows);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not load linked wallets.');
+            setLoadError(
+                err instanceof Error ? err.message : 'Could not load linked wallets.',
+            );
         } finally {
             setLoading(false);
         }
@@ -95,11 +100,13 @@ export default function WalletLinkCard({
         return () => window.clearInterval(timer);
     }, [challenge]);
 
-    // Auto-cancel a pending inline unlink confirmation so it cannot linger.
+    // Move focus into an inline unlink confirmation and keep it until the user decides.
     useEffect(() => {
         if (confirmUnlinkId === null) return;
-        const timer = window.setTimeout(() => setConfirmUnlinkId(null), 6000);
-        return () => window.clearTimeout(timer);
+        const frame = window.requestAnimationFrame(() => {
+            document.getElementById(`unlink-cancel-${confirmUnlinkId}`)?.focus();
+        });
+        return () => window.cancelAnimationFrame(frame);
     }, [confirmUnlinkId]);
 
     const connected = wallet.address;
@@ -192,29 +199,37 @@ export default function WalletLinkCard({
         setError(null);
     }
 
+    function closeUnlinkConfirm(id: number) {
+        setConfirmUnlinkId(null);
+        setError(null);
+        window.requestAnimationFrame(() => {
+            document.getElementById(`unlink-button-${id}`)?.focus();
+        });
+    }
+
     async function handleUnlink(id: number) {
         setError(null);
         setNotice(null);
         setBusy('unlink');
         try {
             await api.wallets.unlink(id);
+            setConfirmUnlinkId(null);
             setNotice('Wallet unlinked. Its recorded transactions and on-chain proofs are kept.');
             await load();
             onChanged?.();
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Could not unlink this wallet.');
         } finally {
-            setConfirmUnlinkId(null);
             setBusy(null);
         }
     }
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-white/8 bg-white/[.03] p-4">
-                <div className="min-w-0">
-                    <span className="mb-[4px] block text-[11.5px] uppercase tracking-[.05em] text-[#999]">
-                        Connected wallet · {config.label}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/6 py-4">
+                <div className="min-w-0 flex-1">
+                    <span className="mb-[4px] block text-[12px] uppercase tracking-[.05em] text-[#999]">
+                        {connected ? 'Connected wallet' : 'Wallet status'} · {config.label}
                     </span>
                     {connected ? (
                         <div className="flex flex-wrap items-center gap-2">
@@ -225,10 +240,15 @@ export default function WalletLinkCard({
                                 value={connected}
                                 label="Copy connected wallet address"
                             />
+                            {!alreadyLinked && !linksOnVerify ? (
+                                <span className="rounded-full border border-[#ffb03a]/30 bg-[#ffb03a]/10 px-[9px] py-[2px] text-[12px] font-semibold text-[#ffb03a]">
+                                    Not linked yet
+                                </span>
+                            ) : null}
                         </div>
                     ) : (
                         <span className="block text-[13px] text-[#aaa]">
-                            No wallet connected yet. Set one up to link it to your account.
+                            No wallet connected yet. Use the button to connect and link it.
                         </span>
                     )}
                     {linksOnVerify && !alreadyLinked ? (
@@ -236,9 +256,9 @@ export default function WalletLinkCard({
                             This wallet links to your account the first time you verify a report.
                         </span>
                     ) : !alreadyLinked && !challenge ? (
-                        <span className="mt-1.5 block text-[11.5px] leading-relaxed text-[#888]">
-                            Linking proves wallet ownership with a signed message — not a
-                            transaction, no network fee.
+                        <span className="mt-1.5 block text-[12px] leading-relaxed text-[#888]">
+                            Linking proves wallet ownership with a signed message — no
+                            transaction, no funds move, no network fee.
                         </span>
                     ) : null}
                 </div>
@@ -258,17 +278,11 @@ export default function WalletLinkCard({
                             className={`fa-solid ${
                                 busy === 'requesting'
                                     ? 'fa-spinner fa-spin'
-                                    : connected
-                                      ? 'fa-link'
-                                      : 'fa-wallet'
+                                    : 'fa-link'
                             }`}
                             aria-hidden="true"
                         ></i>
-                        {busy === 'requesting'
-                            ? 'Preparing message…'
-                            : connected
-                              ? 'Link this wallet'
-                              : 'Connect & link wallet'}
+                        {busy === 'requesting' ? 'Preparing message…' : 'Link wallet to account'}
                     </button>
                 )}
             </div>
@@ -276,10 +290,8 @@ export default function WalletLinkCard({
             {challenge && expiry ? (
                 <section
                     aria-label="Wallet linking message to sign"
-                    className={`rounded-[16px] border p-4 ${
-                        challengeIsExpired
-                            ? 'border-[#ffb03a]/35 bg-[#ffb03a]/[.07]'
-                            : 'border-primary/30 bg-white/[.04]'
+                    className={`border-y py-4 ${
+                        challengeIsExpired ? 'border-[#ffb03a]/35' : 'border-white/8'
                     }`}
                 >
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -317,10 +329,10 @@ export default function WalletLinkCard({
                     </div>
 
                     <div className="mt-3">
-                        <span className="block text-[11px] font-medium uppercase tracking-[.06em] text-[#999]">
+                        <span className="block text-[12px] font-medium uppercase tracking-[.06em] text-[#999]">
                             Message to sign
                         </span>
-                        <pre className="mt-1 max-h-[170px] overflow-auto whitespace-pre-wrap break-words rounded-[12px] border border-white/8 bg-black/25 p-[10px_12px] font-mono text-[11.5px] leading-relaxed text-[#ccc]">
+                        <pre className="mt-1 max-h-[170px] overflow-auto whitespace-pre-wrap break-words rounded-[12px] border border-white/8 bg-black/25 p-[10px_12px] font-mono text-[12px] leading-relaxed text-[#ccc]">
                             {challenge.message}
                         </pre>
                     </div>
@@ -337,14 +349,14 @@ export default function WalletLinkCard({
                             </span>
                         </p>
                     ) : (
-                        <p className="mt-2 flex items-start gap-[7px] text-[11.5px] leading-relaxed text-[#888]">
+                        <p className="mt-2 flex items-start gap-[7px] text-[12px] leading-relaxed text-[#888]">
                             <i
                                 className="fa-solid fa-shield-halved mt-[2px] text-accent"
                                 aria-hidden="true"
                             ></i>
                             <span>
-                                Signing this message proves wallet ownership only. It does not submit
-                                a transaction, move funds, or authorize an attestation.
+                                Signing only proves wallet ownership. It does not authorize an
+                                attestation.
                             </span>
                         </p>
                     )}
@@ -412,43 +424,52 @@ export default function WalletLinkCard({
 
             {loading ? (
                 <RowsSkeleton label="Loading linked wallets" rows={2} media={false} />
+            ) : loadError ? (
+                <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 border-y border-accent/25 py-3 text-[12.5px] leading-relaxed text-accent"
+                >
+                    <span className="min-w-0 flex-1">
+                        {loadError} We couldn&apos;t check your linked wallets.
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => void load()}
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-[12px] border border-white/12 bg-white/[.04] px-4 text-[12.5px] font-semibold text-white transition hover:bg-white/10"
+                    >
+                        Retry
+                    </button>
+                </div>
             ) : wallets.length === 0 ? (
                 <p className="text-[12.5px] leading-relaxed text-[#888]">
                     No linked wallets yet. A wallet links automatically the first time you
                     verify a report with it.
                 </p>
             ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-white/6 border-t border-white/6">
                     {wallets.map((w) => {
                         const confirming = confirmUnlinkId === w.id;
                         return (
                             <li
                                 key={w.id}
-                                className={`flex flex-wrap items-start justify-between gap-3 rounded-[14px] border p-[12px_14px] ${
-                                    confirming
-                                        ? 'border-[rgba(255,45,85,.35)] bg-[rgba(255,45,85,.05)]'
-                                        : 'border-white/7 bg-white/[.02]'
-                                }`}
+                                className="flex flex-wrap items-start justify-between gap-3 py-3"
                             >
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span
-                                            className="font-mono text-[12.5px] text-white"
-                                            title={w.publicKey}
-                                        >
-                                            {shortKey(w.publicKey)}
+                                        <span className="break-all font-mono text-[12.5px] text-white">
+                                            {w.publicKey}
                                         </span>
                                         <CopyButton
                                             value={w.publicKey}
                                             label={`Copy wallet address ${shortKey(w.publicKey)}`}
                                         />
                                         {connected === w.publicKey && network === w.network ? (
-                                            <span className="rounded-full border border-mint/25 bg-mint/10 px-[8px] py-[2px] text-[11px] font-semibold text-mint">
+                                            <span className="rounded-full border border-mint/25 bg-mint/10 px-[8px] py-[2px] text-[12px] font-semibold text-mint">
                                                 Connected
                                             </span>
                                         ) : null}
                                     </div>
-                                    <span className="mt-[3px] block text-[11.5px] text-[#999]">
+                                    <span className="mt-[3px] block text-[12px] text-[#999]">
                                         {w.network === 'mainnet' ? 'Mainnet' : 'Testnet'} · linked via{' '}
                                         {w.verifiedVia === 'signature'
                                             ? 'signed message'
@@ -459,7 +480,10 @@ export default function WalletLinkCard({
                                             : ''}
                                     </span>
                                     {confirming ? (
-                                        <p className="mt-[6px] text-[11.5px] leading-relaxed text-[#ffb03a]">
+                                        <p
+                                            role="status"
+                                            className="mt-[6px] text-[12px] leading-relaxed text-[#ffb03a]"
+                                        >
                                             Unlinking removes this wallet from your account. Its
                                             recorded transactions and on-chain proofs are kept, and
                                             you can link it again later.
@@ -472,23 +496,24 @@ export default function WalletLinkCard({
                                             type="button"
                                             onClick={() => void handleUnlink(w.id)}
                                             disabled={busy !== null}
-                                            className="flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[11px] border-none bg-[#ff2d55] px-3 text-[12px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="primary-cta flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[12px] border-none px-4 text-[12px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <i
                                                 className={`fa-solid ${
                                                     busy === 'unlink'
                                                         ? 'fa-spinner fa-spin'
                                                         : 'fa-link-slash'
-                                                } text-[11px]`}
+                                                } text-[12px]`}
                                                 aria-hidden="true"
                                             ></i>
                                             {busy === 'unlink' ? 'Unlinking…' : 'Confirm unlink'}
                                         </button>
                                         <button
                                             type="button"
-                                            onClick={() => setConfirmUnlinkId(null)}
+                                            id={`unlink-cancel-${w.id}`}
+                                            onClick={() => closeUnlinkConfirm(w.id)}
                                             disabled={busy !== null}
-                                            className="min-h-[36px] cursor-pointer rounded-[11px] border border-white/12 bg-white/[.04] px-3 text-[12px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
+                                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[12px] border border-white/12 bg-white/[.04] px-4 text-[12px] font-semibold text-white transition hover:bg-white/10 disabled:opacity-50"
                                         >
                                             Cancel
                                         </button>
@@ -496,13 +521,14 @@ export default function WalletLinkCard({
                                 ) : (
                                     <button
                                         type="button"
+                                        id={`unlink-button-${w.id}`}
                                         onClick={() => {
                                             setConfirmUnlinkId(w.id);
                                             setError(null);
                                             setNotice(null);
                                         }}
                                         disabled={busy !== null}
-                                        className="min-h-[36px] cursor-pointer rounded-[11px] border border-white/10 bg-white/[.03] px-3 text-[12px] font-medium text-[#ccc] transition hover:bg-white/10 hover:text-white disabled:opacity-50"
+                                        className="inline-flex min-h-11 cursor-pointer items-center rounded-[12px] border border-white/10 bg-white/[.03] px-4 text-[12px] font-medium text-[#ccc] transition hover:bg-white/10 hover:text-white disabled:opacity-50"
                                     >
                                         Unlink
                                     </button>
@@ -516,10 +542,10 @@ export default function WalletLinkCard({
             {showHistoryLink ? (
                 <Link
                     to="/transactions"
-                    className="inline-flex w-fit items-center gap-2 text-[12.5px] font-semibold text-accent hover:text-white hover:underline"
+                    className="inline-flex min-h-11 w-fit items-center gap-2 text-[12.5px] font-semibold text-[#ccc] hover:text-white hover:underline"
                 >
                     View transaction history
-                    <i className="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+                    <i className="fa-solid fa-arrow-right text-[12px] text-accent" aria-hidden="true"></i>
                 </Link>
             ) : null}
         </div>
