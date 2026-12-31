@@ -351,7 +351,7 @@ export default function ClimateHistoryMenu({
                                                                   ? 'true'
                                                                   : undefined
                                                           }
-                                                          className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center rounded-[10px] px-2.5 py-2 text-left transition hover:bg-white/[.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[900px]:min-h-[48px]"
+                                                          className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center rounded-[10px] px-2.5 py-2 text-left transition hover:bg-white/[.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 min-[900px]:min-h-[48px] ${isActive ? 'is-chosen' : ''}`}
                                                       >
                                                           <span className="truncate text-[12.5px] font-medium text-white">
                                                               {thread.title}

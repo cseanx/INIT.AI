@@ -76,7 +76,7 @@ export default function HotspotList({
                             onClick={() => onSelect(barangay.name)}
                             onKeyDown={(event) => onKeyDown(event, index)}
                             className={`flex w-full cursor-pointer items-center gap-3 border-b border-white/6 px-3 py-[10px] text-left transition duration-200 last:border-b-0 hover:bg-white/[.04] focus-visible:bg-white/[.06] focus-visible:outline-none ${
-                                isSelected ? 'bg-white/[.07]' : ''
+                                isSelected ? 'is-chosen' : ''
                             }`}
                         >
                             <span className="w-[22px] shrink-0 text-right text-[11px] font-semibold tabular-nums text-[#777]">

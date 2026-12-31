@@ -985,6 +985,21 @@ nav a span,
     color: #fff;
 }
 
+/* The chosen item in a list, menu, tab bar or picker wears the sidebar's red.
+   Hover and keyboard position stay neutral, so the two never look alike.
+   Unlayered on purpose: it has to beat the utility classes on the element. */
+.is-chosen,
+.is-chosen:hover {
+    background: linear-gradient(135deg, rgba(var(--accent-glow), .22), rgba(var(--accent-glow), .15));
+    color: #fff;
+}
+
+[data-theme='light'] .is-chosen,
+[data-theme='light'] .is-chosen:hover {
+    background: linear-gradient(135deg, rgba(var(--accent-glow), .13), rgba(var(--accent-glow), .09));
+    color: #181a20;
+}
+
 /* The muted base label colour is an unlayered override, so hover/focus colour
    needs the same treatment to win over it in both themes. */
 .sidebar nav a:hover,
@@ -1051,8 +1066,8 @@ nav a span,
 ========================== */
 
 .theme-card.active {
-    border-color: rgba(255, 255, 255, .26);
-    background: rgba(255, 255, 255, .08);
+    border-color: rgba(var(--accent-glow), .4);
+    background: linear-gradient(135deg, rgba(var(--accent-glow), .22), rgba(var(--accent-glow), .15));
     color: #fff;
 }
 
@@ -1961,8 +1976,8 @@ html[data-theme='light'] {
 }
 
 [data-theme='light'] .theme-card.active {
-    border-color: rgba(20, 25, 35, .28);
-    background: rgba(20, 25, 35, .07);
+    border-color: rgba(var(--accent-glow), .4);
+    background: linear-gradient(135deg, rgba(var(--accent-glow), .13), rgba(var(--accent-glow), .09));
 }
 
 [data-theme='light'] .theme-card.active i {

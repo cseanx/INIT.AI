@@ -432,7 +432,7 @@ export default function Transactions() {
                                             }}
                                             className={`min-h-[40px] cursor-pointer rounded-[9px] border-none px-[12px] py-[6px] text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                                                 scope === option
-                                                    ? 'bg-white/12 text-white'
+                                                    ? 'is-chosen'
                                                     : 'bg-transparent text-[#999] hover:text-white'
                                             }`}
                                         >

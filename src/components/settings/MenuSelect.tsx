@@ -107,7 +107,7 @@ export default function MenuSelect({ value, options, onChange, ariaLabel }: Menu
                                   type="button"
                                   role="option"
                                   aria-selected={option.value === value}
-                                  className={OPTION_CLASSES}
+                                  className={`${OPTION_CLASSES} ${option.value === value ? 'is-chosen' : ''}`}
                                   onClick={() => {
                                       onChange(option.value);
                                       setOpen(false);

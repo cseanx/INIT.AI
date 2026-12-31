@@ -42,7 +42,7 @@ const SECONDARY_BTN_CLASSES =
     'inline-flex min-h-11 w-auto cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-white/12 bg-white/[.04] px-4 py-[11px] text-[13px] font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-55';
 const CHIP_CLASSES =
     'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[12.5px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60';
-const CHIP_ACTIVE_CLASSES = 'border-white/25 bg-white/10 text-white';
+const CHIP_ACTIVE_CLASSES = 'is-chosen border-primary/40 text-white';
 const CHIP_INACTIVE_CLASSES =
     'border-white/10 bg-white/[.03] text-[#ccc] hover:bg-white/8 hover:text-white';
 
@@ -609,7 +609,7 @@ export default function Settings() {
                                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                                 className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[13px] border px-4 py-2.5 text-[13px] font-semibold transition ${
                                     selected
-                                        ? 'border-white/20 bg-white/10 text-white'
+                                        ? 'is-chosen border-primary/40 text-white'
                                         : 'border-transparent text-[#999] hover:bg-white/5 hover:text-white'
                                 }`}
                             >

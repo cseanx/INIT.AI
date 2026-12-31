@@ -342,7 +342,7 @@ export function PlacePicker({ value, onSelect, variant = 'topbar', id, label }: 
                                             aria-disabled={row.disabled}
                                             onPointerMove={() => setActive(position)}
                                             onClick={row.run}
-                                            className={`${ROW_CLASSES} ${row.disabled ? 'cursor-default' : 'cursor-pointer'} ${position === activeIndex ? 'bg-white/8' : ''}`}
+                                            className={`${ROW_CLASSES} ${row.disabled ? 'cursor-default' : 'cursor-pointer'} ${row.selected ? 'is-chosen' : position === activeIndex ? 'bg-white/8' : ''}`}
                                         >
                                             {row.kind === 'back' ? (
                                                 <i className="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>

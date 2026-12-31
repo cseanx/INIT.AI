@@ -673,7 +673,7 @@ export default function PublicVerify() {
                                         onClick={() => chooseNetwork(option)}
                                         className={`min-h-[40px] cursor-pointer rounded-[9px] border-none px-3 py-[6px] text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 ${
                                             network === option
-                                                ? 'bg-white/12 text-white'
+                                                ? 'is-chosen'
                                                 : 'bg-transparent text-[#999] hover:text-white'
                                         }`}
                                     >
@@ -712,7 +712,7 @@ export default function PublicVerify() {
                                     onClick={() => switchMode(option)}
                                     className={`min-h-[40px] cursor-pointer rounded-[9px] border-none px-3 py-[6px] text-[12px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                                         mode === option
-                                            ? 'bg-white/12 text-white'
+                                            ? 'is-chosen'
                                             : 'bg-transparent text-[#999] hover:text-white'
                                     }`}
                                 >

@@ -62,13 +62,13 @@ const SELECT_CLASSES = `min-h-[44px] w-full cursor-pointer rounded-[10px] border
 const PRESET_CLASSES = (active: boolean) =>
     `inline-flex min-h-[44px] cursor-pointer items-center rounded-[9px] border px-3 text-[12.5px] font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[36px] ${
         active
-            ? 'border-mint/40 bg-mint/5 text-mint'
+            ? 'is-chosen border-primary/40'
             : 'border-white/10 bg-white/[.04] text-[#bbb] hover:bg-white/8 hover:text-white'
     }`;
 const SEGMENT_CLASSES = (active: boolean) =>
     `inline-flex min-h-[44px] cursor-pointer items-center rounded-[8px] px-3 text-[12.5px] font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-[36px] ${
         active
-            ? 'border border-mint/40 bg-mint/5 text-mint'
+            ? 'is-chosen border border-primary/40'
             : 'border border-white/10 bg-white/[.04] text-[#bbb] hover:bg-white/8 hover:text-white'
     }`;
 const EXPORT_BTN_CLASSES = `inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] border border-white/[.14] bg-white/5 p-[9px_14px] text-[12.5px] font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/9 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:bg-white/5 sm:min-h-[40px] ${FOCUS_RING}`;
@@ -1027,7 +1027,7 @@ export default function Canopy() {
                                                         }
                                                         className={`border-b border-white/5 transition duration-150 last:border-b-0 ${
                                                             selected
-                                                                ? 'bg-white/[.07]'
+                                                                ? 'is-chosen'
                                                                 : 'hover:bg-white/[.035]'
                                                         }`}
                                                     >

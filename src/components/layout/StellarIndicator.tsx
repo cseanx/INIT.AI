@@ -118,7 +118,7 @@ export default function StellarIndicator() {
                                     onClick={() => chooseNetwork(option)}
                                     className={`flex w-full items-start gap-[9px] rounded-[10px] px-[9px] py-[8px] text-left transition ${
                                         isActive
-                                            ? 'bg-white/[.07]'
+                                            ? 'is-chosen'
                                             : 'hover:bg-white/[.04]'
                                     } ${isAvailable ? 'cursor-pointer' : 'cursor-not-allowed opacity-45'}`}
                                 >

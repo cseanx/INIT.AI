@@ -149,7 +149,7 @@ export default function Province() {
                                 {rows.map((row, position) => (
                                     <tr
                                         key={row.city}
-                                        className={`border-b border-white/6 ${row.city === selected ? 'bg-white/[.06]' : ''}`}
+                                        className={`border-b border-white/6 ${row.city === selected ? 'is-chosen' : ''}`}
                                     >
                                         <td className="py-1.5 pr-2 pl-1 text-[#999] tabular-nums">{position + 1}</td>
                                         <th scope="row" className="py-1.5 pr-3 font-semibold text-white">
