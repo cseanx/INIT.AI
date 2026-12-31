@@ -57,6 +57,15 @@ def create_password_reset_token(db: DBSession, user: User) -> str:
 def create_email_change_token(db: DBSession, user: User, new_email: str) -> str:
     raw = secrets.token_urlsafe(32)
     expires_at = _now() + timedelta(hours=settings.email_change_ttl_hours)
+    # Only one pending address per account: a new request supersedes old links.
+    pending = db.scalars(
+        select(EmailChangeToken).where(
+            EmailChangeToken.user_id == user.id,
+            EmailChangeToken.used_at.is_(None),
+        )
+    ).all()
+    for token in pending:
+        token.used_at = _now()
     db.add(
         EmailChangeToken(
             user_id=user.id,
@@ -67,6 +76,39 @@ def create_email_change_token(db: DBSession, user: User, new_email: str) -> str:
     )
     db.commit()
     return raw
+
+
+def get_pending_email_change(
+    db: DBSession, user_id: int
+) -> EmailChangeToken | None:
+    tokens = db.scalars(
+        select(EmailChangeToken)
+        .where(
+            EmailChangeToken.user_id == user_id,
+            EmailChangeToken.used_at.is_(None),
+        )
+        .order_by(EmailChangeToken.created_at.desc())
+    ).all()
+    for token in tokens:
+        if not _is_expired(token.expires_at):
+            return token
+    return None
+
+
+def cancel_pending_email_changes(db: DBSession, user_id: int) -> int:
+    tokens = db.scalars(
+        select(EmailChangeToken).where(
+            EmailChangeToken.user_id == user_id,
+            EmailChangeToken.used_at.is_(None),
+        )
+    ).all()
+    count = 0
+    for token in tokens:
+        if not _is_expired(token.expires_at):
+            token.used_at = _now()
+            count += 1
+    db.commit()
+    return count
 
 
 # ---------------------------------------------------------------------------

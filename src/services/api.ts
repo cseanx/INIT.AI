@@ -723,6 +723,10 @@ export const api = {
                 method: 'POST',
                 body: JSON.stringify({ new_email, current_password }),
             }),
+        pendingEmail: (): Promise<{ new_email: string | null; expires_at: string | null }> =>
+            authFetch('/api/account/email/pending'),
+        cancelPendingEmail: (): Promise<{ message: string }> =>
+            authFetch('/api/account/email/pending', { method: 'DELETE' }),
         verifyEmailChange: (token: string): Promise<AuthUser> =>
             authFetch('/api/account/email/verify', {
                 method: 'POST',

@@ -16,6 +16,7 @@ from app.schemas.auth import (
     ChangeNameRequest,
     ChangePasswordRequest,
     MessageOut,
+    PendingEmailOut,
     UserOut,
 )
 from app.services.auth import (
@@ -26,8 +27,10 @@ from app.services.auth import (
 )
 from app.services.email import send_email_change_verification
 from app.services.tokens import (
+    cancel_pending_email_changes,
     consume_email_change_token,
     create_email_change_token,
+    get_pending_email_change,
 )
 from app.services.validators import MIN_PASSWORD_LENGTH
 
@@ -51,6 +54,30 @@ def update_profile(
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.get("/email/pending", response_model=PendingEmailOut)
+def pending_email_change(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> PendingEmailOut:
+    token = get_pending_email_change(db, user.id)
+    if token is None:
+        return PendingEmailOut()
+    return PendingEmailOut(new_email=token.new_email, expires_at=token.expires_at)
+
+
+@router.delete("/email/pending", response_model=MessageOut)
+def cancel_pending_email(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> MessageOut:
+    cancelled = cancel_pending_email_changes(db, user.id)
+    if cancelled:
+        return MessageOut(
+            message="Pending email change cancelled. Your current email is unchanged."
+        )
+    return MessageOut(message="There is no pending email change to cancel.")
 
 
 @router.post("/email/request", response_model=MessageOut)

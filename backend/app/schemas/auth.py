@@ -127,3 +127,8 @@ class ChangePasswordRequest(BaseModel):
 
 class MessageOut(BaseModel):
     message: str
+
+
+class PendingEmailOut(BaseModel):
+    new_email: str | None = None
+    expires_at: datetime | None = None
