@@ -214,14 +214,14 @@ All routes are mounted under `/api`.
 | POST   | /api/mitigation/projects | ✓ | Create a tracked intervention (owner assigned server-side) |
 | PATCH  | /api/mitigation/projects/{id} | ✓ | Update status, budget, location, notes, or report link (owner or LGU Administrator) |
 | DELETE | /api/mitigation/projects/{id} | ✓ | Delete a tracked intervention (owner or LGU Administrator) |
-| GET    | /api/reports | – | Reports, newest first (incl. attestation summary) |
-| GET    | /api/reports/{id} | – | Single report |
+| GET    | /api/reports | ✓ | Reports, newest first (incl. attestation summary) |
+| GET    | /api/reports/{id} | ✓ | Single report |
 | POST   | /api/reports | ✓ | Create a report (owner assigned server-side) |
 | PUT    | /api/reports/{id} | ✓ | Update a report (owner or LGU Administrator) |
 | DELETE | /api/reports/{id} | ✓ | Delete a report (owner or LGU Administrator) |
-| GET    | /api/reports/{id}/attestation-message | – | Server-authoritative content hash + canonical payload |
-| GET    | /api/reports/{id}/xdr-prepare | – | Week 2: unsigned XDR preparation params (hash + prevHash + contract + args) |
-| GET    | /api/reports/{id}/attestation | – | Persisted Stellar proof history |
+| GET    | /api/reports/{id}/attestation-message | ✓ | Server-authoritative content hash + canonical payload |
+| GET    | /api/reports/{id}/xdr-prepare | ✓ | Week 2: unsigned XDR preparation params (hash + prevHash + contract + args) |
+| GET    | /api/reports/{id}/attestation | ✓ | Persisted Stellar proof history |
 | POST   | /api/reports/{id}/attestation | ✓ | Record a confirmed on-chain attestation (owner or LGU Administrator) |
 | GET    | /api/stellar/attestation/{hash} | – | Public lookup: proof by report hash |
 | POST   | /api/stellar/geojson-hash | – | Week 2: deterministic GeoJSON hashing pipeline |

@@ -7,7 +7,8 @@
  * Usage:
  *   node scripts/week4-validate.mjs [--out docs/week-4/validation-output.json]
  *
- * No keys or private credentials are used. All reads are public API/RPC calls.
+ * Proof and RPC reads are public. The report checks need a signed-in session:
+ * set INITAI_SESSION to the value of your `initai_session` cookie.
  */
 
 import { createHash } from 'node:crypto';
@@ -51,6 +52,11 @@ for (let i = 0; i < argv.length; i += 1) {
     }
 }
 
+const SESSION = process.env.INITAI_SESSION;
+/** The session cookie goes to the API only. */
+const sessionHeaders = (url) =>
+    SESSION && url.startsWith(`${API}/`) ? { cookie: `initai_session=${SESSION}` } : {};
+
 const checks = [];
 function addCheck(name, ok, detail) {
     checks.push({ name, ok: Boolean(ok), detail });
@@ -63,6 +69,7 @@ async function requestJson(url, options = {}) {
         headers: {
             accept: 'application/json',
             'user-agent': 'INIT.AI-week4-validate/1.0',
+            ...sessionHeaders(url),
             ...(options.headers ?? {}),
         },
     });

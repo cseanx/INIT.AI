@@ -307,6 +307,7 @@ def list_reports(
     limit: int = Query(100, ge=1, le=500),
     network: str | None = Query(None, description="testnet or mainnet"),
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ) -> list[ReportOut]:
     statement = (
         select(Report)
@@ -325,6 +326,7 @@ def get_report(
     report_id: int,
     network: str | None = Query(None, description="testnet or mainnet"),
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ) -> ReportOut:
     return _serialize_with_attestations(
         db, [_get_report(db, report_id)], _selected_network(network)
@@ -335,7 +337,11 @@ def get_report(
     "/{report_id}/attestation-message",
     response_model=ReportAttestationMessage,
 )
-def get_attestation_message(report_id: int, db: Session = Depends(get_db)) -> ReportAttestationMessage:
+def get_attestation_message(
+    report_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> ReportAttestationMessage:
     """Server-authoritative Stellar attestation message for a report.
 
     The hash covers report CONTENT only (no ids/timestamps added by the
@@ -354,6 +360,7 @@ def list_attestations(
     report_id: int,
     network: str | None = Query(None, description="testnet or mainnet"),
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ) -> list[ReportAttestation]:
     _get_report(db, report_id)  # 404 guard
     selected = _selected_network(network)
@@ -373,6 +380,7 @@ def get_xdr_prepare(
     report_id: int,
     network: str | None = Query(None, description="testnet or mainnet (default: deployment default)"),
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ) -> XdrPrepareResponse:
     """Week 2: unsigned XDR preparation parameters (server-authoritative).
 
@@ -384,8 +392,8 @@ def get_xdr_prepare(
     The full XDR envelope is intentionally built client-side
     (`src/services/stellar/attestation.ts :: prepareSignedAttestation`):
     it needs the source account sequence from Soroban RPC plus Freighter
-    signing, and the backend never holds keys. Public by design (no auth) —
-    same visibility as `attestation-message`.
+    signing, and the backend never holds keys. Requires a session: the
+    canonical payload is the full report content.
     """
     selected = (network or settings.stellar_network).strip().lower()
     try:

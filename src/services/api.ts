@@ -510,7 +510,7 @@ export const api = {
                 `/api/reports/${id}/xdr-prepare${network ? `?network=${encodeURIComponent(network)}` : ''}`,
             ),
 
-        /** Persisted proof history (public). */
+        /** Persisted proof history (needs a session). */
         listAttestations: (
             id: number | string,
             network?: string,

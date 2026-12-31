@@ -91,7 +91,7 @@ The canonicalization contract is specified in [`docs/canonical-v1.md`](canonical
 - Rules: recursive sorted keys, compact JSON, raw UTF-8 after Unicode NFC normalization, integral floats as integers, UTC ISO-8601 timestamps, SHA-256 rendered as 64 lowercase hex characters.
 - Tests: `backend/tests/test_report_hash.py` (10 report vectors) and `backend/tests/test_geojson_hash.py` (13 GeoJSON vectors), plus browser parity in `tests/canonical.test.ts`.
 
-The public endpoint `GET /api/reports/{id}/attestation-message` remains as a compatibility alias; the dashboard uses `GET /api/reports/{id}/xdr-prepare`.
+The signed-in endpoint `GET /api/reports/{id}/attestation-message` remains as a compatibility alias; the dashboard uses `GET /api/reports/{id}/xdr-prepare`.
 
 ---
 
@@ -147,9 +147,9 @@ All API routes are under `/api` (interactive OpenAPI docs at `https://api.initai
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | Public | Service health check |
-| `GET` | `/api/reports?network=testnet` | Public | Reports with attestation summary |
-| `GET` | `/api/reports/{id}/xdr-prepare?network=testnet` | Public | Authoritative digest, `prevHash`, contract, fee, timeout, ordered args |
-| `GET` | `/api/reports/{id}/attestation?network=testnet` | Public | Persisted proof/revision history for a report |
+| `GET` | `/api/reports?network=testnet` | Session | Reports with attestation summary |
+| `GET` | `/api/reports/{id}/xdr-prepare?network=testnet` | Session | Authoritative digest, `prevHash`, contract, fee, timeout, ordered args |
+| `GET` | `/api/reports/{id}/attestation?network=testnet` | Session | Persisted proof/revision history for a report |
 | `GET` | `/api/reports/{id}/attestation-message` | Public | Compatibility payload + hash endpoint |
 | `POST` | `/api/reports/{id}/attestation` | Owner/admin | Persist a confirmed proof after Horizon validation |
 | `POST` | `/api/reports/{id}/attestation-attempts` | Owner/admin | Record a pending signing attempt |

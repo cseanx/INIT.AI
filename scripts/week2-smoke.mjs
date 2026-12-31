@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Week 2 smoke check: prepare the unsigned `attest` XDR from the public
+ * Week 2 smoke check: prepare the unsigned `attest` XDR from the
  * xdr-prepare endpoint, simulate it through Soroban RPC and the backend
  * simulation proxy, and print the structured results.
  *
  * Usage:
- *   node scripts/week2-smoke.mjs [reportId]
+ *   INITAI_SESSION=<initai_session cookie> node scripts/week2-smoke.mjs [reportId]
  *
  * No keys are used. The source account only reads its sequence number so the
  * transaction can be built; the XDR remains unsigned.
@@ -37,7 +37,12 @@ async function json(url, options) {
     return body;
 }
 
-const prep = await json(`${API}/api/reports/${reportId}/xdr-prepare`);
+if (!process.env.INITAI_SESSION) {
+    throw new Error('Set INITAI_SESSION to your initai_session cookie: report reads need a session.');
+}
+const prep = await json(`${API}/api/reports/${reportId}/xdr-prepare`, {
+    headers: { cookie: `initai_session=${process.env.INITAI_SESSION}` },
+});
 if (!prep.contractId || !prep.hash) {
     throw new Error(`xdr-prepare returned an incomplete payload: ${JSON.stringify(prep)}`);
 }
