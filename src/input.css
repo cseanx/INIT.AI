@@ -186,8 +186,8 @@
 [data-theme='light'] .sidebar,
 [data-theme='light'] .background main > section {
     background:
-        linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .58)),
-        rgba(252, 249, 246, .6);
+        linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .4)),
+        rgba(252, 249, 246, .42);
     border-color: transparent;
     box-shadow: 0 12px 30px rgba(40, 25, 20, .08);
 }
@@ -2118,7 +2118,12 @@ html[data-theme='light'] {
 
 [data-theme='light'] .text-\[\#888\],
 [data-theme='light'] .text-\[\#777\] {
-    color: #5a5f69;
+    color: #50555f;
+}
+
+/* The briefing's muted rose, which had no light counterpart. */
+[data-theme='light'] .text-\[\#a88992\] {
+    color: #6f3b45;
 }
 
 [data-theme='light'] .text-\[\#666\] {
@@ -2180,18 +2185,19 @@ html[data-theme='light'] {
 /* Light mode: the same four-blob scene translated to soft rose over the pale
    field; no dark base so the light theme keeps its field. */
 [data-theme='light'] .app::before {
-    opacity: .5;
+    opacity: .8;
     background:
-        radial-gradient(34% 32% at 16% 20%, rgba(214, 132, 108, .5), transparent 66%),
-        radial-gradient(30% 28% at 82% 10%, rgba(196, 108, 92, .45), transparent 68%),
-        radial-gradient(30% 32% at 74% 82%, rgba(178, 88, 82, .4), transparent 70%),
-        radial-gradient(26% 24% at 30% 88%, rgba(214, 132, 108, .42), transparent 66%);
+        radial-gradient(38% 36% at 14% 18%, rgba(226, 66, 96, .62), transparent 68%),
+        radial-gradient(34% 32% at 84% 8%, rgba(244, 140, 66, .6), transparent 70%),
+        radial-gradient(34% 36% at 76% 84%, rgba(200, 54, 92, .55), transparent 72%),
+        radial-gradient(30% 28% at 26% 90%, rgba(244, 156, 70, .55), transparent 68%),
+        radial-gradient(28% 28% at 52% 48%, rgba(232, 96, 100, .38), transparent 72%);
 }
 
 [data-theme='light'] .app::after {
     background-image:
-        url("/assets/ambient/grain.svg"),
-        url("/assets/ambient/contours-light.svg");
+        url("/assets/ambient/contours-light.svg"),
+        url("/assets/ambient/grain.svg");
 }
 
 /* Deepen the hero's small red text on the pale light field so it keeps 4.5:1. */
@@ -2233,14 +2239,14 @@ html[data-glass-fx='full'][data-perf='full'] .keep-dark {
 
 html[data-glass-fx='full'][data-perf='full'][data-theme='light'] {
     --lens-rim:
-        inset 1px 1px 0 rgba(255, 255, 255, .95),
-        inset 2px 2px 4px -1px rgba(255, 45, 85, .2),
-        inset -1px -1px 0 rgba(90, 169, 255, .36),
-        inset -2px -2px 4px -1px rgba(255, 140, 66, .24),
-        inset 0 0 0 1px rgba(120, 60, 50, .08),
-        inset 0 0 22px rgba(255, 255, 255, .5);
-    --lens-drop: 0 14px 34px rgba(40, 25, 20, .1);
-    --lens-frost: blur(18px) saturate(160%);
+        inset 1px 1px 0 rgba(255, 255, 255, 1),
+        inset 3px 3px 5px -1px rgba(255, 45, 85, .38),
+        inset -1px -1px 0 rgba(48, 132, 240, .6),
+        inset -3px -3px 6px -1px rgba(255, 124, 40, .45),
+        inset 0 0 24px rgba(255, 255, 255, .6),
+        0 0 0 1px rgba(90, 40, 40, .2);
+    --lens-drop: 0 18px 38px rgba(70, 30, 30, .18);
+    --lens-frost: blur(10px) saturate(190%);
     --lens-sheen: rgba(255, 255, 255, .5);
 }
 
@@ -2249,6 +2255,18 @@ html[data-glass-fx='full'][data-perf='full'] .background main > section {
     box-shadow: var(--lens-rim), var(--lens-drop);
     -webkit-backdrop-filter: var(--lens-frost);
     backdrop-filter: var(--lens-frost);
+}
+
+/* Clearer than Frosted Acrylic. Map panels stay dark, so they are left out. */
+html[data-glass-fx='full'][data-perf='full'][data-theme='light'] .app :is(.glass-panel, .bento-card, .sidebar):not(.atlas *, .keep-dark),
+html[data-glass-fx='full'][data-perf='full'][data-theme='light'] .background main > section {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .12)),
+        rgba(252, 249, 246, .34);
+}
+
+html[data-glass-fx='full'][data-perf='full'][data-theme='light'] .app::before {
+    opacity: .9;
 }
 
 /* Anchor for the sheen. Zero specificity, so the mobile drawer and map rail
@@ -2338,7 +2356,8 @@ html[data-perf='lite'][data-theme='light'] .glass-panel,
 html[data-perf='lite'][data-theme='light'] .bento-card,
 html[data-perf='lite'][data-theme='light'] .sidebar,
 html[data-perf='lite'][data-theme='light'] .background main > section {
-    background: rgba(253, 251, 249, .93);
+    background: rgba(253, 251, 249, .96);
+    box-shadow: 0 0 0 1px rgba(60, 35, 30, .12);
 }
 
 /* Glass that floats over live content needs to be nearly opaque. */
