@@ -7,16 +7,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine, select, text
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_current_user
 from app.api import account as account_module
 from app.db.base import Base
+from app.db.ensure import ensure_preference_columns
 from app.db.session import get_db
 from app.main import app
-from app.models import User
+from app.models import User, UserPreference
 from app.services.auth import hash_password
 
 
@@ -95,6 +96,52 @@ def test_preferences_rejects_unknown_option(client):
     tc, _, _ = client
     res = tc.put("/api/preferences", json={"heatmap_layer": "elevation"})
     assert res.status_code == 422
+
+
+def test_older_sqlite_preferences_table_gains_new_columns():
+    engine = create_engine(
+        "sqlite://",
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text("DROP TABLE user_preferences"))
+        connection.execute(
+            text(
+                """
+                CREATE TABLE user_preferences (
+                    id INTEGER PRIMARY KEY,
+                    user_id INTEGER NOT NULL UNIQUE,
+                    theme VARCHAR(20) NOT NULL DEFAULT 'system',
+                    sidebar_collapsed BOOLEAN NOT NULL DEFAULT 0,
+                    updated_at DATETIME
+                )
+                """
+            )
+        )
+        connection.execute(
+            text("INSERT INTO user_preferences (user_id, theme) VALUES (1, 'dark')")
+        )
+
+    ensure_preference_columns(engine)
+    ensure_preference_columns(engine)
+
+    with Session(engine) as db:
+        pref = db.scalar(select(UserPreference))
+        assert pref is not None
+        assert pref.theme == "dark"
+        assert pref.default_landing == "dashboard"
+        assert pref.visual_effects == "auto"
+        assert pref.reduce_motion is False
+        assert pref.heatmap_layer == "surface"
+        assert pref.heatmap_pass == "day"
+        assert pref.heatmap_cadence == "daily"
+        assert pref.heatmap_borders is True
+        assert pref.report_type == "Heat Assessment"
+        assert pref.report_datasets == ["lst", "hotspots"]
+        assert "methodology" in pref.report_sections
+        assert pref.report_auto_priority_areas is False
 
 
 def test_pending_email_can_be_resent_and_cancelled(client):

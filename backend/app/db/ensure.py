@@ -159,13 +159,55 @@ def ensure_user_columns(engine: Engine) -> None:
             connection.execute(text(statement))
 
 
+_SQLITE_PREFERENCE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("default_landing", "VARCHAR(30) NOT NULL DEFAULT 'dashboard'"),
+    ("visual_effects", "VARCHAR(10) NOT NULL DEFAULT 'auto'"),
+    ("reduce_motion", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("heatmap_layer", "VARCHAR(20) NOT NULL DEFAULT 'surface'"),
+    ("heatmap_pass", "VARCHAR(10) NOT NULL DEFAULT 'day'"),
+    ("heatmap_cadence", "VARCHAR(10) NOT NULL DEFAULT 'daily'"),
+    ("heatmap_borders", "BOOLEAN NOT NULL DEFAULT 1"),
+    ("report_type", "VARCHAR(40) NOT NULL DEFAULT 'Heat Assessment'"),
+    (
+        "report_datasets",
+        "JSON NOT NULL DEFAULT '[\"lst\", \"hotspots\"]'",
+    ),
+    (
+        "report_sections",
+        "JSON NOT NULL DEFAULT "
+        "'[\"summary\", \"heat\", \"hotspots\", \"canopy\", \"mitigation\", "
+        "\"maps\", \"charts\", \"methodology\", \"sources\"]'",
+    ),
+    ("report_auto_priority_areas", "BOOLEAN NOT NULL DEFAULT 0"),
+)
+
+
 def ensure_preference_columns(engine: Engine) -> None:
-    """Add workspace preference columns on existing Postgres databases."""
-    if engine.dialect.name != "postgresql":
+    """Add missing workspace-preference columns on existing databases."""
+    dialect = engine.dialect.name
+    if dialect == "postgresql":
+        with engine.begin() as connection:
+            for statement in _PREFERENCE_ALTERS:
+                connection.execute(text(statement))
+        return
+    if dialect != "sqlite":
         return
     with engine.begin() as connection:
-        for statement in _PREFERENCE_ALTERS:
-            connection.execute(text(statement))
+        inspector = inspect(connection)
+        if "user_preferences" not in inspector.get_table_names():
+            return
+        existing = {
+            column["name"]
+            for column in inspector.get_columns("user_preferences")
+        }
+        for name, definition in _SQLITE_PREFERENCE_COLUMNS:
+            if name not in existing:
+                connection.execute(
+                    text(
+                        f"ALTER TABLE user_preferences ADD COLUMN "
+                        f"{name} {definition}"
+                    )
+                )
 
 
 _PLACE_TABLES = (
