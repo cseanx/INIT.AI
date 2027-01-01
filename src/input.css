@@ -1842,6 +1842,18 @@ p {
     color: #fff;
 }
 
+/* The brand red is too light behind white text (3.6:1), so every red fill that
+   carries white text takes the CTA red. Accents and charts keep the brand red.
+   Unlayered, to beat the colour utilities on the element. */
+.from-primary.to-accent.text-white {
+    background-image: linear-gradient(120deg, #b01239 0%, #c21b44 100%);
+}
+
+.bg-accent.text-white,
+.bg-\[\#ff2d55\].text-white {
+    background-color: #b01239;
+}
+
 [data-theme='light'] .primary-cta {
     color: #fff;
 }
